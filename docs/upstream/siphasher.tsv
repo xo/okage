@@ -7,3 +7,4 @@ de1e89ddbcb7568325998128742551bd1fe25cae	2026-09-25	not-applicable		Improve desc
 83d4fcd6793f8e3ee4a210b476db556e585ee5a5	2026-09-25	not-applicable		Bump to 1.1.0. It changes the version in Cargo.toml only
 ed028f01a16205b0819fa83b0cdc052e2d5ac3b7	2026-09-25	not-applicable		Bump to 1.0.4. It changes the version in Cargo.toml only
 2fcf2a742340824ee23328e6eba4bc7ea0e52613	2026-09-25	not-applicable		Fix stale documentation links. It changes links in comments that the port does not keep
+e8130b79b7c8dfb9a0add4f0ec14b43c6b5d1fc8	2026-11-26	not-applicable		update for rust-current. It removes the homepage from Cargo.toml only

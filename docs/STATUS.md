@@ -47,7 +47,7 @@ On 2026-11-25 each part of okage is in this state:
 The port starts from resvg `v0.49.0` and from the versions of the crates
 that it uses, such as tiny-skia `v0.12.0`. After each base port, okage
 follows each commit of the upstream. The column "Matched commit" names the
-last upstream commit that okage matches on 2026-11-25. A ledger in
+last upstream commit that okage matches on 2026-11-29. A ledger in
 [upstream/](upstream/) records what okage did with each commit after the
 base commit. [UPSTREAM.md](UPSTREAM.md) gives the rules.
 
@@ -65,11 +65,11 @@ base commit. [UPSTREAM.md](UPSTREAM.md) gives the rules.
 | [tinyhtml5](https://github.com/CourtBouillon/tinyhtml5) | tinyhtml5 2.1.0 | `html` | `2a933f5b` of 2026-10-25 |
 | [tinycss2](https://github.com/Kozea/tinycss2) | tinycss2 1.5.1 | `tinycss2` | `2cab2705` of 2026-10-25 |
 | [cssselect2](https://github.com/Kozea/cssselect2) | cssselect2 0.10.1 | `cssselect2` | `fc22accd` of 2026-10-25 |
-| [typesetting](https://github.com/go-text/typesetting) | github.com/go-text/typesetting v0.3.5 | `typesetting` | `79cc91be` of 2026-11-20 |
+| [typesetting](https://github.com/go-text/typesetting) | github.com/go-text/typesetting v0.3.5 | `typesetting` | `89b8eb0a` of 2026-11-25 |
 | [krilla](https://github.com/LaurenzV/krilla) | krilla 0.8.2, krilla-svg 0.8.1 | `pdf`, `pdfsvg` | `7b15610d` of 2026-11-24 |
 | [xmp-writer](https://github.com/typst/xmp-writer) | xmp-writer 0.3.3 at `9498ae2b` | `internal/xmpwriter` | `9498ae2b` of 2026-11-19 |
 | [pdf-writer](https://github.com/typst/pdf-writer) | pdf-writer 0.15.0 | `internal/pdfwriter` | none yet, see the ledger |
 | [subsetter](https://github.com/typst/subsetter) | subsetter 0.2.6 | `internal/subsetter` | `8221117c` of 2026-11-23 |
 | [siphasher](https://github.com/jedisct1/rust-siphash) | siphasher 1.0.2 | `internal/siphasher` | none yet, see the ledger |
 | [write-fonts](https://github.com/googlefonts/fontations) | write-fonts 0.48.0 | `internal/subsetter` | none yet, see the ledger |
-| [go-tex-math](https://github.com/go-tex/math) | github.com/go-tex/math v0.50.0+11 | `texmath`, `texmath/stixtwomath`, `typesetting/font` | `e33cf138` of 2026-11-22 |
+| [go-tex-math](https://github.com/go-tex/math) | github.com/go-tex/math v0.50.0+11 | `texmath`, `texmath/stixtwomath`, `typesetting/font` | `55c5deec` of 2026-11-28 |

@@ -677,7 +677,14 @@ On 2026-11-25 nineteen ledgers exist:
    last commit that changes code. `7479da34` moves svgtypes 0.16.2 into
    resvg. `e1a4c92d` raises harfrust to 0.15 and skrifa to 0.49. okage ports
    its change to `usvg/src/text`, with go-text in place of the crates, and
-   not the new versions of the crates (D9).
+   not the new versions of the crates (D9). On 2026-11-29 the ledger holds
+   6 more commits, up to `664c8dc1` of 2026-11-27. `d950e16b` replaces the
+   filters of resvg with the new crate filtra, and it is `pending` until the
+   maintainers decide on that upstream. okage ported the other 5. They take
+   numeric values of font-weight, the paint order of text decorations and
+   pathLength for dashes and for the start offset of a text path. They also
+   skip images too thin to place. The column `matched` stays `1938e970`, and the Rust oracle
+   stays at `deda5edb`, because the filters of filtra come before them.
 3. `strict-num.tsv` holds the 7 commits after the base commit. None of them
    changes code that okage ports, so each one is `not-applicable`, and the
    column `matched` is `76d36feb`.
@@ -719,7 +726,9 @@ On 2026-11-25 nineteen ledgers exist:
    skips for a missing font. On 2026-11-25 the ledger holds 127 commits, up
    to `79cc91be` of 2026-11-20, which fixes rule W5 of the bidi algorithm.
    okage ported it, so 101 commits are `ported`, and the column `matched`
-   is `79cc91be`.
+   is `79cc91be`. On 2026-11-29 okage applied `89b8eb0a`, which reuses the
+   buffers of the level runs and the isolating sequences of bidi, and the
+   column `matched` is `89b8eb0a`.
 8. `krilla.tsv`, `pdf-writer.tsv` and `subsetter.tsv` start at the base
    commits of D62. On 2026-11-18 krilla has no commit after `e3459d06`.
    On 2026-11-20 okage starts to port the commits of krilla after the base
@@ -727,7 +736,10 @@ On 2026-11-25 nineteen ledgers exist:
    one, and the Rust oracle of `test/krilla` links krilla and krilla-svg at
    that commit. On 2026-11-25 the ledger holds 13 commits after
    `e3459d06`. 7 are `ported`, and 6 are `not-applicable`, each with its
-   reason in its note.
+   reason in its note. On 2026-11-29 the ledger holds `70a0aa80` too. It
+   moves xmp-writer to a fork that adds a pretty mode, the open pull
+   request typst/xmp-writer#12. It is `pending` until the maintainers decide
+   on the source of xmp-writer, and the column `matched` stays `7b15610d`.
    pdf-writer has two commits after `fdf09012`. `a10fe0a3` changes only a
    comment of the forms, which the base port leaves out, so it is
    `not-applicable`. `12549ecf` reserves the capacity of a stream in
@@ -745,6 +757,8 @@ On 2026-11-25 nineteen ledgers exist:
    `pending`. The other 7 change the versions, the license files, the
    description or the links in comments, so they are `not-applicable`. The
    column `matched` is empty, because it cannot move past a pending commit.
+   On 2026-11-29 the ledger holds `e8130b79` too, which changes only
+   `Cargo.toml`, and it is `not-applicable`.
 10. `write-fonts.tsv` starts at `write-fonts-v0.48.0`, which is
     `9af3f318`. On 2026-11-25 it holds the 882 commits of fontations after
     it, up to 2026-11-23. 12 change a file that the port follows, and they
@@ -755,7 +769,13 @@ On 2026-11-25 nineteen ledgers exist:
     on 2026-11-18 (D78). On 2026-11-25 it holds the 2 commits after it.
     `6bf53a13` changes only the CI. `e33cf138` raises the version of
     go-opentype, and `texmath` reads fonts with `typesetting`. So both are
-    `not-applicable`, and the column `matched` is `e33cf138`.
+    `not-applicable`, and the column `matched` is `e33cf138`. On 2026-11-29
+    the ledger holds 10 more commits, up to `55c5deec` of 2026-11-28.
+    okage ported 4 of them. They size the delimiters of a fraction, set
+    the alternates of `ssty` for scripts and for `\scriptstyle`, and treat a
+    group of one character as that character before its scripts. The other
+    6 fix faults that `texmath` already fixed. The column `matched` is
+    `55c5deec`.
 
 ## A difference from upstream
 
