@@ -141,6 +141,19 @@
 // of TeX. The cells of aligned, alignedat, split and gathered, and of the
 // environments of KaTeX that take their layout, are in display style.
 //
+// Three commits of go-tex/math of 2026-11-28 are ported:
+//
+//   - A glyph of a script is the alternate of the feature ssty of the face.
+//     The style Script takes the first alternate, and the style
+//     ScriptScript takes the second one. So a letter of a script has the
+//     width that the face draws for that size.
+//   - The delimiters of \binom, \choose and \genfrac reach delim1 of TeX in
+//     display style and delim2 in the other styles. These are 2.39 em and
+//     1.01 em, whatever the fraction holds.
+//   - A group of one character of the class Ord, such as {x}, is that
+//     character before its scripts, as math_group of TeX says. So {x}^2 is
+//     x^2.
+//
 // The commands that KaTeX parses and Parse does not are in
 // test/texmath/katex_parse.txt, with their reasons.
 //

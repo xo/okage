@@ -1,9 +1,9 @@
 tex "\\substack x"
 
 style display
-box 3.983 4.2915 0 0
-glyph 3354 7 0 -0.9384999999999999 text "𝑥" color 0 0 0 1
+box 4.515000000000001 4.4245 0 0
+glyph 4450 7 0 -0.8054999999999999 text "𝑥" color 0 0 0 1
 
 style text
-box 3.983 4.2915 0 0
-glyph 3354 7 0 -0.9384999999999999 text "𝑥" color 0 0 0 1
+box 4.515000000000001 4.4245 0 0
+glyph 4450 7 0 -0.8054999999999999 text "𝑥" color 0 0 0 1

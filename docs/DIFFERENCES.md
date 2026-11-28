@@ -170,7 +170,11 @@ okage differs from upstream only where a decision says so:
     error. On 2026-11-26, D103 set the dots of `\ldots` and its kin, the
     primes, the scripts of an accented character, the drop of a subscript
     and the cells of `aligned` and `split` as TeX does, and added
-    `texmath.WithMathConstant` and `texmath.WithSubSupShiftDown`.
+    `texmath.WithMathConstant` and `texmath.WithSubSupShiftDown`. On
+    2026-11-29, okage ported three commits of go-tex/math. The glyph of a
+    script is its alternate of `ssty`. The delimiters of a fraction take
+    delim1 and delim2 of TeX. A group of one character is that character
+    before its scripts.
 25. A glyph of a TrueType CID font of `pdf` whose text differs from the
     text of its first use takes a second CID, with its own entry in the
     ToUnicode map, where krilla marks the use with ActualText. A

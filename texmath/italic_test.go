@@ -35,7 +35,7 @@ func TestItalicCorrection(t *testing.T) {
 	if icf == 0 {
 		t.Fatal("the italic f of STIX Two Math has no italic correction")
 	}
-	two := glyphOf(t, face, '2')
+	two := scriptGlyphOf(t, face, '2', 1)
 	if got := glyphItem(t, mustLayout(t, `f^2`, size, Text), two).X; !near(got, wf+icf) {
 		t.Errorf("f^2: the superscript is at %v, want %v", got, wf+icf)
 	}
@@ -71,21 +71,21 @@ func TestItalicCorrection(t *testing.T) {
 	b = mustLayout(t, `\int_0^1`, size, Text)
 	wi, _, _ := glyphMetrics(t, face, '∫', size)
 	ici := italicOf(t, face, '∫', size)
-	if x := glyphItem(t, b, glyphOf(t, face, '0')).X; !near(x, wi) {
+	if x := glyphItem(t, b, scriptGlyphOf(t, face, '0', 1)).X; !near(x, wi) {
 		t.Errorf(`\int_0^1: the subscript is at %v, want %v`, x, wi)
 	}
-	if x := glyphItem(t, b, glyphOf(t, face, '1')).X; !near(x, wi+ici) {
+	if x := glyphItem(t, b, scriptGlyphOf(t, face, '1', 1)).X; !near(x, wi+ici) {
 		t.Errorf(`\int_0^1: the superscript is at %v, want %v`, x, wi+ici)
 	}
 	// The limits of an integral are half of the correction apart from the
 	// middle.
 	b = mustLayout(t, `\int\limits_0^1`, size, Text)
-	w0, _, _ := glyphMetrics(t, face, '0', ss)
-	w1, _, _ := glyphMetrics(t, face, '1', ss)
-	if x := glyphItem(t, b, glyphOf(t, face, '0')).X; !near(x, (b.Width-w0)/2-ici/2) {
+	w0, _, _ := scriptMetrics(t, face, '0', ss, 1)
+	w1, _, _ := scriptMetrics(t, face, '1', ss, 1)
+	if x := glyphItem(t, b, scriptGlyphOf(t, face, '0', 1)).X; !near(x, (b.Width-w0)/2-ici/2) {
 		t.Errorf(`\int\limits_0^1: the lower limit is at %v, want %v`, x, (b.Width-w0)/2-ici/2)
 	}
-	if x := glyphItem(t, b, glyphOf(t, face, '1')).X; !near(x, (b.Width-w1)/2+ici/2) {
+	if x := glyphItem(t, b, scriptGlyphOf(t, face, '1', 1)).X; !near(x, (b.Width-w1)/2+ici/2) {
 		t.Errorf(`\int\limits_0^1: the upper limit is at %v, want %v`, x, (b.Width-w1)/2+ici/2)
 	}
 }
@@ -136,8 +136,8 @@ func TestMathKern(t *testing.T) {
 	V := mathItalic('V')
 	g := glyphOf(t, face, V)
 	wv, _, dv := glyphMetrics(t, face, V, size)
-	one := glyphOf(t, face, '1')
-	_, h1, _ := glyphMetrics(t, face, '1', ss)
+	one := scriptGlyphOf(t, face, '1', 1)
+	_, h1, _ := scriptMetrics(t, face, '1', ss, 1)
 	b := mustLayout(t, `V_1`, size, Text)
 	it := glyphItem(t, b, one)
 	v := it.Y

@@ -1,15 +1,15 @@
 tex "f''_{n}"
 
 style display
-box 16.245 7.11 2.25 0
+box 16.868000000000002 7.11 2.25 0
 glyph 3331 10 0 0 text "𝑓" color 0 0 0 1
 glyph 1209 10 5.970000000000001 0 text "′" color 0 0 0 1
 glyph 1209 10 8.93 0 text "′" color 0 0 0 1
-glyph 3341 7 11.89 2.1 text "𝑛" color 0 0 0 1
+glyph 4437 7 11.89 2.1 text "𝑛" color 0 0 0 1
 
 style text
-box 16.245 7.11 2.25 0
+box 16.868000000000002 7.11 2.25 0
 glyph 3331 10 0 0 text "𝑓" color 0 0 0 1
 glyph 1209 10 5.970000000000001 0 text "′" color 0 0 0 1
 glyph 1209 10 8.93 0 text "′" color 0 0 0 1
-glyph 3341 7 11.89 2.1 text "𝑛" color 0 0 0 1
+glyph 4437 7 11.89 2.1 text "𝑛" color 0 0 0 1

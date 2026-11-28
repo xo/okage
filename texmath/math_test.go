@@ -567,12 +567,13 @@ func TestLeftRightMatchesPlainDelimiters(t *testing.T) {
 // okage takes all the constants of Appendix G, rule 18, and sets one glyph
 // of a character without the drop, so here the height, the depth and the
 // width are computed again from the font. SpaceAfterScript follows the
-// script.
+// script. A group of one character, such as {x}, is that character
+// (tex.web §1186), and {\textstyle x} is a box.
 func TestSuperscriptBaselineDrops(t *testing.T) {
 	const size = 11
 	face := testFace(t)
 	ss := scriptSize(face, size)
-	w2, h2, d2 := glyphMetrics(t, face, '2', ss)
+	w2, h2, d2 := scriptMetrics(t, face, '2', ss, 1)
 	space := mathConst(face, font.SpaceAfterScript, size)
 	for _, c := range []struct {
 		tex     string
@@ -581,8 +582,10 @@ func TestSuperscriptBaselineDrops(t *testing.T) {
 	}{
 		{`x^2`, 'x', true},
 		{`f^2`, 'f', true},
-		{`{x}^2`, 'x', false},
-		{`{f}^2`, 'f', false},
+		{`{x}^2`, 'x', true},
+		{`{f}^2`, 'f', true},
+		{`{\textstyle x}^2`, 'x', false},
+		{`{\textstyle f}^2`, 'f', false},
 	} {
 		wn, hn, dn := glyphMetrics(t, face, mathItalic(c.nucleus), size)
 		// The superscript follows the italic correction of the nucleus, and
@@ -606,8 +609,8 @@ func TestSuperscriptBaselineDrops(t *testing.T) {
 	}
 	// The drop makes f^2 higher than {f}^2 is not: the tall f of a box
 	// lifts its superscript, and the glyph f does not.
-	if a, b := mustLayout(t, `f^2`, size, Text), mustLayout(t, `{f}^2`, size, Text); a.Height >= b.Height {
-		t.Errorf("f^2 is %v high and {f}^2 %v: one glyph takes no drop", a.Height, b.Height)
+	if a, b := mustLayout(t, `f^2`, size, Text), mustLayout(t, `{\textstyle f}^2`, size, Text); a.Height >= b.Height {
+		t.Errorf("f^2 is %v high and {\\textstyle f}^2 %v: one glyph takes no drop", a.Height, b.Height)
 	}
 	// The superscript is raised: it is not dropped to the baseline.
 	if sup, base := mustLayout(t, `x^2`, size, Text), mustLayout(t, `x`, size, Text); sup.Height <= base.Height {

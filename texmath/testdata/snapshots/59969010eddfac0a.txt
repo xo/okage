@@ -1,17 +1,17 @@
 tex "\\href{https://katex.org/}{\\KaTeX}"
 
 style display
-box 24.859 6.734 2.365 0
+box 25.398000000000003 7.063000000000001 2.365 0
 glyph 13 10 0 0 text "K" color 0 0 0 1
-glyph 3 7 5.32 -2.1 text "A" color 0 0 0 1
-glyph 22 10 8.846 0 text "T" color 0 0 0 1
-glyph 7 10 13.209 2.365 text "E" color 0 0 0 1
-glyph 26 10 18.219 0 text "X" color 0 0 0 1
+glyph 4290 7 5.32 -2.1 text "A" color 0 0 0 1
+glyph 22 10 9.385000000000002 0 text "T" color 0 0 0 1
+glyph 7 10 13.748000000000001 2.365 text "E" color 0 0 0 1
+glyph 26 10 18.758000000000003 0 text "X" color 0 0 0 1
 
 style text
-box 24.859 6.734 2.365 0
+box 25.398000000000003 7.063000000000001 2.365 0
 glyph 13 10 0 0 text "K" color 0 0 0 1
-glyph 3 7 5.32 -2.1 text "A" color 0 0 0 1
-glyph 22 10 8.846 0 text "T" color 0 0 0 1
-glyph 7 10 13.209 2.365 text "E" color 0 0 0 1
-glyph 26 10 18.219 0 text "X" color 0 0 0 1
+glyph 4290 7 5.32 -2.1 text "A" color 0 0 0 1
+glyph 22 10 9.385000000000002 0 text "T" color 0 0 0 1
+glyph 7 10 13.748000000000001 2.365 text "E" color 0 0 0 1
+glyph 26 10 18.758000000000003 0 text "X" color 0 0 0 1

@@ -8,6 +8,7 @@ import (
 
 	"github.com/xo/okage"
 	"github.com/xo/okage/typesetting/font"
+	"github.com/xo/okage/typesetting/font/opentype/tables"
 	"github.com/xo/okage/typesetting/shaping"
 )
 
@@ -185,6 +186,11 @@ type layout struct {
 	// their natural size.
 	middle    float64
 	measuring bool
+
+	// ssty holds the subtables of the lookups of the feature ssty of the
+	// face, which sstyRead reports as read, in ssty.go.
+	ssty     []tables.GSUBLookup
+	sstyRead bool
 }
 
 // fail records the first error of the layout. The walk then stops.
@@ -491,13 +497,13 @@ func (l *layout) atom(n Node, st Style) *box {
 			// baseline, so the variant of display style hung from the
 			// baseline (parse.go:1007).
 			r = mapVariant(r, a.Variant)
-			b = l.mustGlyph(r, px, a.Class)
+			b = l.mustGlyphLevel(r, px, scriptLevel(st), a.Class)
 			if st == Display {
 				b = l.displayOperator(r, px, a.Class, b)
 			}
 			b = l.axisCentre(b, px)
 		default:
-			b = l.opName(a.Text, a.Variant, px)
+			b = l.opName(a.Text, a.Variant, px, scriptLevel(st))
 		}
 	case a.Body != nil:
 		b = l.node(a.Body, st)
@@ -523,7 +529,16 @@ func (l *layout) scripts(n Node, st Style) *box {
 			return l.accentScripts(base, a, s, st)
 		}
 	}
-	nuc := l.node(s.Base, st)
+	// A group of one Ord atom of one character is that atom, as
+	// math_group of TeX says (tex.web §1186), so {x}^2 takes the scripts
+	// of x^2 (go-tex/math 55c5deec). The source collapses only a group of
+	// one character token. okage collapses each group of one such atom,
+	// such as {\alpha}, as TeX does.
+	base := s.Base
+	if a, ok := groupChar(base); ok {
+		base = a
+	}
+	nuc := l.node(base, st)
 	sst := scriptOf(st)
 	var sup, sub *box
 	if s.Sup != nil {
@@ -570,6 +585,35 @@ func single(n Node) Node {
 			return n
 		}
 		n = l[0]
+	}
+}
+
+// groupChar returns the Atom of one character of class Ord that the group
+// n holds, through each group and list of one node, and false when n is no
+// such group (tex.web §1186).
+func groupChar(n Node) (Atom, bool) {
+	grouped := false
+	for {
+		switch v := n.(type) {
+		case List:
+			if len(v) != 1 {
+				return Atom{}, false
+			}
+			n = v[0]
+			continue
+		case Atom:
+			if v.Class != Ord || v.Large {
+				return Atom{}, false
+			}
+			if v.Text == "" && v.Body != nil {
+				n, grouped = v.Body, true
+				continue
+			}
+			if grouped && v.Body == nil && utf8.RuneCountInString(v.Text) == 1 {
+				return v, true
+			}
+		}
+		return Atom{}, false
 	}
 }
 
@@ -734,7 +778,7 @@ func (l *layout) layoutFraction(n Node, st Style) *box {
 		b = l.fraction(num, den, st, f.NumAlign)
 	}
 	if f.Open != 0 || f.Close != 0 {
-		b = l.delimited(b, f.Open, f.Close, st)
+		b = l.fracDelimited(b, f.Open, f.Close, st)
 	}
 	b.cls = Inner
 	return b

@@ -150,7 +150,7 @@ func (l *layout) textRun(node Node, st Style) *box {
 	if f := l.cfg.textFace(n.Family, n.Bold, n.Italic); f != nil {
 		return l.shapeText(n.Text, f, px)
 	}
-	return l.opName(n.Text, textVariant(n.Family, n.Bold, n.Italic), px)
+	return l.opName(n.Text, textVariant(n.Family, n.Bold, n.Italic), px, scriptLevel(st))
 }
 
 // shapeText shapes s with the text face f at the size px. The shaper works at

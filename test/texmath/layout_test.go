@@ -55,7 +55,7 @@ var reasonRules = []struct {
 	{"brace", regexp.MustCompile(`\\(over|under)brace`)},
 	{"katex", regexp.MustCompile(`\\raisebox\{[^}]*\}\[|\\mskip[^ ]* *plus|\{18mu\}|\\char|[└┘┌┐]|\\html(Id|Class|Style|Data)\b|\\includegraphics\b`)},
 	{"unicode", regexp.MustCompile(`[∫∬∭∮∏∐∑⋀⋁⋂⋃⨀⨁⨂⨄⨆]`)},
-	{"arrow", regexp.MustCompile(`\\(x[a-zA-Z]*arrow|overrightarrow|overleftarrow|overleftrightarrow|vv|underrightarrow|underleftarrow|underleftrightarrow|overrightharpoon|overleftharpoon|overlinesegment|underlinesegment|varinjlim|varprojlim)\b`)},
+	{"arrow", regexp.MustCompile(`\\(x[a-zA-Z]*arrow|xmapsto|overrightarrow|overleftarrow|overleftrightarrow|vv|underrightarrow|underleftarrow|underleftrightarrow|overrightharpoon|overleftharpoon|overlinesegment|underlinesegment|varinjlim|varprojlim)\b`)},
 	{"boxed", regexp.MustCompile(`\\boxed\b`)},
 	{"stack", regexp.MustCompile(`\\(stackrel|overset|underset|buildrel)\b`)},
 	{"wide", regexp.MustCompile(`\\(widehat|widetilde|widecheck)\b`)},

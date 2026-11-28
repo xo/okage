@@ -89,6 +89,20 @@ func mathConst(face *font.Face, c font.MathConstant, size float64) float64 {
 }
 
 // scriptSize returns the size of script style for the text size size.
+// scriptGlyphOf returns the glyph of r at the script level level: its
+// alternate of ssty from level 1 up (D78, go-tex/math 63b461bd).
+func scriptGlyphOf(tb testing.TB, face *font.Face, r rune, level int) font.GID {
+	tb.Helper()
+	l := &layout{face: face}
+	return l.scriptAlternate(glyphOf(tb, face, r), level)
+}
+
+// scriptMetrics is glyphMetrics for the glyph of r at the script level level.
+func scriptMetrics(tb testing.TB, face *font.Face, r rune, size float64, level int) (w, h, d float64) {
+	tb.Helper()
+	return gidMetrics(face, scriptGlyphOf(tb, face, r, level), size)
+}
+
 func scriptSize(face *font.Face, size float64) float64 {
 	return float64(size*float64(face.MathConstant(font.ScriptPercentScaleDown))) / 100
 }

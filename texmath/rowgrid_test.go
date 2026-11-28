@@ -224,7 +224,8 @@ func TestSmallmatrixPitchIsSixExAt(t *testing.T) {
 // 2.58 at 10, where the source rounds it to 3 pixels and tectonic gives 2.50.
 // The script size is 7, as in tectonic. A grid is centered on the axis, so
 // the height of a grid of one row less the axis is half of the row:
-// 2(h - axis) is the height plus the depth of the x of the script size.
+// 2(h - axis) is the height plus the depth of the x of the script size,
+// which is the alternate of ssty of the x.
 func TestSmallmatrixResidualIsTheFaceNotTheGrid(t *testing.T) {
 	face := testFace(t)
 	axis := mathConst(face, font.AxisHeight, 10)
@@ -234,7 +235,7 @@ func TestSmallmatrixResidualIsTheFaceNotTheGrid(t *testing.T) {
 	if got := scriptSize(face, 10); got != 7 {
 		t.Errorf("script size = %v, tectonic uses 7", got)
 	}
-	_, xh, xd := glyphMetrics(t, face, mathItalic('x'), 7)
+	_, xh, xd := scriptMetrics(t, face, mathItalic('x'), 7, 1)
 	b := mustLayout(t, `\begin{smallmatrix}x\end{smallmatrix}`, 10, Text)
 	if T := 2 * (b.Height - axis); !near(T, xh+xd) {
 		t.Errorf("x at script size = %.4f, want %.4f (tectonic 3.0138)", T, xh+xd)

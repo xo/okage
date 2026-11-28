@@ -194,9 +194,21 @@ func (l *layout) axis(px float64) float64 { return l.mc(font.AxisHeight, px) }
 // glyphBox lays out the character r as a box of the class cls. It returns
 // false when the face has no glyph for r.
 func (l *layout) glyphBox(r rune, px float64, cls Class) (*box, bool) {
+	return l.glyphBoxLevel(r, px, 0, cls)
+}
+
+// glyphBoxLevel is glyphBox for a glyph at the script level level, which
+// scriptLevel gives: from level 1 up, it sets the alternate of the feature
+// ssty of the face, the first one for a script and the second one for a
+// script of a script. The face draws those forms for the size of a script,
+// so they are wider for each em than the glyph of the text.
+func (l *layout) glyphBoxLevel(r rune, px float64, level int, cls Class) (*box, bool) {
 	gid, ok := l.face.NominalGlyph(r)
 	if !ok {
 		return nil, false
+	}
+	if level > 0 {
+		gid = l.scriptAlternate(gid, level)
 	}
 	return l.gidBox(gid, px, cls, string(r)), true
 }
@@ -1441,8 +1453,37 @@ const (
 //
 //go:noinline
 func (l *layout) delimited(inner *box, open, close rune, st Style) *box {
+	return l.delimitedTo(inner, open, close, l.delimTarget(inner, l.px(st)), st)
+}
+
+// fracDelim1 and fracDelim2 are delim1 and delim2 of TeX, in em: the size of
+// the delimiters of a fraction in display style, and in the other styles.
+// They are the values of cmsy10, 23.9pt and 10.1pt at 10pt, as in the
+// source and in KaTeX. The MATH table has no such constant.
+const (
+	fracDelim1 = 2.39
+	fracDelim2 = 1.01
+)
+
+// fracDelimited puts the delimiters open and close around the fraction
+// inner. TeX sizes them by delim1 in display style and by delim2 in the
+// other styles, and not by the fraction (Appendix G, rule 15e, and
+// tex.web:14656). It is fracDelimited of the source (go-tex/math
+// a529d952).
+//
+//go:noinline
+func (l *layout) fracDelimited(inner *box, open, close rune, st Style) *box {
+	d := fracDelim2
+	if st == Display {
+		d = fracDelim1
+	}
+	return l.delimitedTo(inner, open, close, d*l.px(st), st)
+}
+
+// delimitedTo is delimited with the height target that each delimiter
+// must reach.
+func (l *layout) delimitedTo(inner *box, open, close rune, target float64, st Style) *box {
 	px := l.px(st)
-	target := l.delimTarget(inner, px)
 	out := newBox(Inner)
 	x := 0.0
 	add := func(b *box) {

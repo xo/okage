@@ -44,8 +44,8 @@ func TestFractionRuleSpansTheContentNotThePadding(t *testing.T) {
 	// \frac{x}{yyyyy}: the rule is as wide as the five letters y of the
 	// denominator, at the script size of a fraction in text style.
 	ss := scriptSize(face, size)
-	wy, _, _ := glyphMetrics(t, face, mathItalic('y'), ss)
-	wy += italicOf(t, face, mathItalic('y'), ss) // the italic correction follows each y
+	wy, _, _ := scriptMetrics(t, face, mathItalic('y'), ss, 1)
+	wy += gidItalic(face, scriptGlyphOf(t, face, mathItalic('y'), 1), ss) // the italic correction follows each y
 	r := fractionRule(t, `\frac{x}{yyyyy}`, mustLayout(t, `\frac{x}{yyyyy}`, size, Text))
 	if want := wy + wy + wy + wy + wy; !near(r.W, want) {
 		t.Errorf(`\frac{x}{yyyyy}: the rule is %v wide, want %v`, r.W, want)

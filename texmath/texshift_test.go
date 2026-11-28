@@ -125,7 +125,7 @@ func TestAccentScripts(t *testing.T) {
 func TestSubscriptShifts(t *testing.T) {
 	face := testFace(t)
 	upem := float64(face.Upem())
-	_, _, dn := glyphMetrics(t, face, mathItalic('n'), scriptSize(face, 10))
+	_, _, dn := scriptMetrics(t, face, mathItalic('n'), scriptSize(face, 10), 1)
 
 	// K_n with SubscriptShiftDown set to 0.4 em: n goes down 4 units.
 	shift := float32(0.4 * upem)
@@ -145,12 +145,14 @@ func TestSubscriptShifts(t *testing.T) {
 		t.Errorf("K_n^2: expected a depth of at least %v, got %v", 4+dn, b.Depth)
 	}
 
-	// The drop under a box is at the size of the script.
+	// The drop under a box is at the size of the script. A group of one
+	// character is that character (tex.web §1186), so the box is
+	// {\textstyle y}.
 	drop := mathConst(face, font.SubscriptBaselineDropMin, scriptSize(face, 10))
 	_, _, dy := glyphMetrics(t, face, mathItalic('y'), 10)
-	b := layoutWith(t, `{y}_n`, WithMathConstant(font.SubscriptShiftDown, 0))
+	b := layoutWith(t, `{\textstyle y}_n`, WithMathConstant(font.SubscriptShiftDown, 0))
 	if want := max(dy, dy+drop+dn); !near(b.Depth, want) {
-		t.Errorf("{y}_n: expected the depth %v, got %v", want, b.Depth)
+		t.Errorf("{\\textstyle y}_n: expected the depth %v, got %v", want, b.Depth)
 	}
 }
 

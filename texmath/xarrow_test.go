@@ -101,7 +101,7 @@ func TestXArrowMetrics(t *testing.T) {
 	face := testFace(t)
 	const size = 40.0
 	ss := scriptSize(face, size)
-	aw, ah, ad := glyphMetrics(t, face, mathItalic('a'), ss)
+	aw, ah, ad := scriptMetrics(t, face, mathItalic('a'), ss, 1)
 	labelW := 0.0
 	for range 8 {
 		labelW += aw

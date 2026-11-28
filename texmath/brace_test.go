@@ -52,12 +52,12 @@ func TestBraceGrows(t *testing.T) {
 	// under it, centered as limits in each style.
 	for _, st := range []Style{Display, Text} {
 		ob := mustLayout(t, `\overbrace{a+b}^{n}`, size, st)
-		n := glyphItem(t, ob, glyphOf(t, face, mathItalic('n')))
+		n := glyphItem(t, ob, scriptGlyphOf(t, face, mathItalic('n'), 1))
 		if !(n.Y < 0) || -n.Y < mustLayout(t, `\overbrace{a+b}`, size, st).Height {
 			t.Errorf("the label of \\overbrace is at %v", n.Y)
 		}
 		ub := mustLayout(t, `\underbrace{a+b}_{n}`, size, st)
-		n = glyphItem(t, ub, glyphOf(t, face, mathItalic('n')))
+		n = glyphItem(t, ub, scriptGlyphOf(t, face, mathItalic('n'), 1))
 		if n.Y < mustLayout(t, `\underbrace{a+b}`, size, st).Depth {
 			t.Errorf("the label of \\underbrace is at %v", n.Y)
 		}

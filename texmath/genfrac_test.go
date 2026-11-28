@@ -197,8 +197,8 @@ func TestInlineFractionIsShorterThanDisplay(t *testing.T) {
 		t.Errorf("widths %.3f (inline) and %.3f (display): the parts must shrink", inl.Width, dis.Width)
 	}
 	ss := scriptSize(face, size)
-	nw, nh, nd := glyphMetrics(t, face, mathItalic('a'), ss)
-	dw, dh, dd := glyphMetrics(t, face, mathItalic('b'), ss)
+	nw, nh, nd := scriptMetrics(t, face, mathItalic('a'), ss, 1)
+	dw, dh, dd := scriptMetrics(t, face, mathItalic('b'), ss, 1)
 	axis := mathConst(face, font.AxisHeight, size)
 	rt := mathConst(face, font.FractionRuleThickness, size)
 	up := max(mathConst(face, font.FractionNumeratorShiftUp, size), axis+rt/2+mathConst(face, font.FractionNumeratorGapMin, size)+nd)

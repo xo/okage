@@ -3524,7 +3524,13 @@ func (l *layout) primeBox(n int, st Style) *box {
 //
 //go:noinline
 func (l *layout) mustGlyph(r rune, px float64, cls Class) *box {
-	if b, ok := l.glyphBox(r, px, cls); ok {
+	return l.mustGlyphLevel(r, px, 0, cls)
+}
+
+// mustGlyphLevel is mustGlyph at the script level level, which selects the
+// alternate of ssty of the face (glyphBoxLevel).
+func (l *layout) mustGlyphLevel(r rune, px float64, level int, cls Class) *box {
+	if b, ok := l.glyphBoxLevel(r, px, level, cls); ok {
 		return b
 	}
 	l.missing(r)
@@ -3532,18 +3538,18 @@ func (l *layout) mustGlyph(r rune, px float64, cls Class) *box {
 }
 
 // opName sets the characters of s side by side, with no space between them,
-// each mapped to the variant v: the text of an Atom, such as "sin" or a
-// letter, and a TextRun. The box is an Ord. It is e.opName of the source,
-// and mapAlpha with e.mustGlyph for one character. The parser makes the thin
+// each mapped to the variant v, at the script level level: the text of an
+// Atom, such as "sin" or a letter, and a TextRun. The box is an Ord. It is
+// e.opName of the source, and mapAlpha with e.mustGlyphIn for one character. The parser makes the thin
 // space of "lim sup" a Space, so s holds no space between words, and a
 // space of a TextRun is the glyph of the space of the face.
 //
 //go:noinline
-func (l *layout) opName(s string, v Variant, px float64) *box {
+func (l *layout) opName(s string, v Variant, px float64, level int) *box {
 	out := newBox(Ord)
 	for i, c := range s {
 		r := mapVariant(c, v)
-		b := l.mustGlyph(r, px, Ord)
+		b := l.mustGlyphLevel(r, px, level, Ord)
 		if i == 0 && len(b.items) == 1 && utf8.RuneLen(c) == len(s) {
 			// One glyph of one character.
 			out.char = !l.face.IsMathExtendedShape(b.items[0].Glyph)

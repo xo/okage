@@ -48,7 +48,7 @@ func TestAWideRadicalDegreeWidensTheBox(t *testing.T) {
 // negative RadicalKernAfterDegree does not clamp the position of the sign at
 // zero. The source compares with the rounded widths of a digit at the two
 // sizes. Here the width is exact: the advance of the glyph of 8 at the
-// scriptscript size, from the font.
+// scriptscript size, from the font, with its second alternate of ssty.
 func TestRadicalDegreeIsSetInScriptScriptStyle(t *testing.T) {
 	const size = 20
 	face := testFace(t)
@@ -58,11 +58,11 @@ func TestRadicalDegreeIsSetInScriptScriptStyle(t *testing.T) {
 		t.Fatalf("the scriptscript size %v is not smaller than the script size %v", ss, s)
 	}
 	added := mustLayout(t, `\sqrt[888]{x}`, size, Display).Width - mustLayout(t, `\sqrt[88]{x}`, size, Display).Width
-	w8, _, _ := glyphMetrics(t, face, '8', ss)
+	w8, _, _ := scriptMetrics(t, face, '8', ss, 2)
 	if math.Abs(added-w8) > 1e-9 {
 		t.Errorf("a digit of the degree adds %v, want %v, the digit at the scriptscript size %v", added, w8, ss)
 	}
-	ws, _, _ := glyphMetrics(t, face, '8', scriptSize(face, size))
+	ws, _, _ := scriptMetrics(t, face, '8', scriptSize(face, size), 1)
 	if near(added, ws) {
 		t.Errorf("a digit of the degree adds %v, the width at the script size", added)
 	}

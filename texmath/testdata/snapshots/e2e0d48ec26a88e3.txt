@@ -1,11 +1,11 @@
 tex "\\mathreflectbox{x^2}"
 
 style display
-box 9.555 8.108 0.1 0
-glyph 3354 10 0 0 text "𝑥" color 0 0 0 1 transform -1 0 0 1 9.555000305175781 0
-glyph 1139 7 5.6899999999999995 -3.6 text "2" color 0 0 0 1 transform -1 0 0 1 9.555000305175781 0
+box 9.758000000000001 8.297 0.1 0
+glyph 3354 10 0 0 text "𝑥" color 0 0 0 1 transform -1 0 0 1 9.758000373840332 0
+glyph 4275 7 5.6899999999999995 -3.6 text "2" color 0 0 0 1 transform -1 0 0 1 9.758000373840332 0
 
 style text
-box 9.555 8.108 0.1 0
-glyph 3354 10 0 0 text "𝑥" color 0 0 0 1 transform -1 0 0 1 9.555000305175781 0
-glyph 1139 7 5.6899999999999995 -3.6 text "2" color 0 0 0 1 transform -1 0 0 1 9.555000305175781 0
+box 9.758000000000001 8.297 0.1 0
+glyph 3354 10 0 0 text "𝑥" color 0 0 0 1 transform -1 0 0 1 9.758000373840332 0
+glyph 4275 7 5.6899999999999995 -3.6 text "2" color 0 0 0 1 transform -1 0 0 1 9.758000373840332 0
