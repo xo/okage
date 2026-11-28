@@ -192,6 +192,44 @@ func resolveStroke(
 	return stroke, true
 }
 
+// calibratePathDashes is calibrate_path_dashes in usvg src/parser/style.rs.
+// It scales the dashes and the offset of the stroke of a path by the ratio of
+// the length of the path to its pathLength.
+func calibratePathDashes(node svgNode, p *path.Path, stroke *Stroke) {
+	if stroke.dasharray == nil {
+		return
+	}
+	authorLength, ok := node.attributeF32(AIdPathLength)
+	if !ok {
+		return
+	}
+	if math.IsNaN(float64(authorLength)) || math.IsInf(float64(authorLength), 0) || authorLength < 0 {
+		return
+	}
+
+	length := pathLength(p)
+
+	if authorLength == 0 {
+		// Every non-zero dash and gap becomes infinite, so the first one decides whether
+		// the rest of each subpath is painted. A gap longer than the whole path stands in
+		// for an infinite one. The offset becomes infinite as well, which leaves the dash
+		// pattern undefined, so it is ignored.
+		stroke.dashoffset = 0
+		if i := slices.IndexFunc(stroke.dasharray, func(d float32) bool { return d > 0 }); i >= 0 && i%2 == 1 {
+			stroke.dasharray = []float32{0, float32(length + 1)}
+		} else {
+			stroke.dasharray = nil
+		}
+		return
+	}
+
+	scale := length / float64(authorLength)
+	for i, dash := range stroke.dasharray {
+		stroke.dasharray[i] = float32(float64(dash) * scale)
+	}
+	stroke.dashoffset = float32(float64(stroke.dashoffset) * scale)
+}
+
 // convertPaint is convert_paint in usvg src/parser/style.rs.
 //
 // Port: upstream returns Option<(Paint, Option<ContextElement>)>. Go returns

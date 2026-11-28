@@ -1140,25 +1140,3 @@ func convertWritingMode(textNode svgNode) WritingMode {
 	}
 	return WritingModeLeftToRight
 }
-
-// pathLength is path_length in usvg src/parser/text.rs.
-func pathLength(p *path.Path) float64 {
-	prevMX := p.Points()[0].X
-	prevMY := p.Points()[0].Y
-	prevX := prevMX
-	prevY := prevMY
-
-	var length float64
-	for seg := range p.Segments().All() {
-		curve, ok := segmentCurve(seg, &prevMX, &prevMY, &prevX, &prevY)
-		if !ok {
-			continue
-		}
-
-		length += curve.Arclen(0.5)
-		prevX = float32(curve.P3.X)
-		prevY = float32(curve.P3.Y)
-	}
-
-	return length
-}

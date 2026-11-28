@@ -1048,6 +1048,7 @@ func convertPath(
 	}
 
 	if hasStroke {
+		calibratePathDashes(node, tinySkiaPath, stroke)
 		if ce, cp := stroke.contextElement, state.contextPath; ce != nil && ce.kind == contextElementPathNode && cp != nil {
 			var contextBBox *Rect
 			if cp.bbox != nil {

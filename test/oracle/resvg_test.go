@@ -72,6 +72,12 @@ func TestResvg(t *testing.T) {
 		if err != nil {
 			got = []byte("panic")
 		}
+		if reason := aheadOf(f); reason != "" {
+			if string(got) == string(answers[i]) {
+				t.Errorf("%s: the pixels are the pixels of resvg, but aheadOfOracle lists it: %s", f, reason)
+			}
+			continue
+		}
 		if string(got) == string(answers[i]) {
 			continue
 		}
