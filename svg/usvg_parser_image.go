@@ -264,7 +264,18 @@ func convertInner(
 		rect.Width()-alignedSize.Width(),
 		rect.Height()-alignedSize.Height(),
 	)
-	vb := alignedSize.ToNonZeroRect(alignedX, alignedY)
+	vb, ok := path.NonZeroRectFromXYWH(
+		alignedX,
+		alignedY,
+		alignedSize.Width(),
+		alignedSize.Height(),
+	)
+	vb, ok = logNone(vb, ok, func() {
+		cache.opt.warnf("Image has an invalid size. Skipped.")
+	})
+	if !ok {
+		return false
+	}
 
 	imageTs := path.TransformFromRow(
 		vb.Width()/actualSize.Width(),

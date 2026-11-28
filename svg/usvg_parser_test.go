@@ -759,6 +759,23 @@ func TestFromStrHugeArc(t *testing.T) {
 	}
 }
 
+// TestImageTooThinToFitIsSkipped is image_too_thin_to_fit_is_skipped in
+// usvg tests/parser.rs.
+func TestImageTooThinToFitIsSkipped(t *testing.T) {
+	const svg = "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'>" +
+		"<image x='1000' y='1000' width='1' height='1' xlink:href='data:image/png;base64," +
+		"iVBORw0KGgoAAAANSUhEUgABhqAAAAABAQAAAAB1BSt4AAAAI0lEQVR42u3BMQEAAADCoPVPbQwfoAAAAAAAAAAAAAAAAA4GMNUAAcmPjhAAAAAASUVORK5CYII='/>" +
+		"</svg>"
+
+	tree, err := FromStr(svg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tree.Root().HasChildren() {
+		t.Error("expected a root without children")
+	}
+}
+
 // TestLongClipPathChain is long_clip_path_chain in usvg tests/parser.rs.
 func TestLongClipPathChain(t *testing.T) {
 	var svg strings.Builder
