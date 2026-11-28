@@ -605,7 +605,7 @@ func convertDecoration(
 		span.visible,
 		cloneFill(decoration.fill),
 		cloneStroke(decoration.stroke),
-		PaintOrderFillAndStroke,
+		decoration.paintOrder,
 		DefaultShapeRendering(),
 		pathData,
 		path.DefaultTransform(),

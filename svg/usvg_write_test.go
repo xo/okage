@@ -99,6 +99,7 @@ func TestWrite(t *testing.T) {
 		{test: "preserve_text_with_dx_and_dy", file: "preserve-text-with-dx-and-dy", preserveText: true},
 		{test: "preserve_text_with_rotate", file: "preserve-text-with-rotate", preserveText: true},
 		{test: "preserve_text_with_complex_text_decoration", file: "preserve-text-with-complex-text-decoration", preserveText: true},
+		{test: "preserve_text_with_text_decoration_paint_order", file: "preserve-text-with-text-decoration-paint-order", preserveText: true},
 		{test: "preserve_text_with_nested_baseline_shift", file: "preserve-text-with-nested-baseline-shift", preserveText: true},
 		{test: "optimize_paths_without_markers", file: "optimize-paths-without-markers"},
 	} {

@@ -826,14 +826,17 @@ func writeElement(node Node, isClipPath bool, opt *writeOptions, xml svgWriter) 
 				// (so that for example stroke color of span doesn't affect the text
 				// itself while baseline shifts need to be written after (since they are
 				// affected by the font size)
+				paintOrder := PaintOrderFillAndStroke
 				for _, d := range decorations {
 					xml.startSvgElement(EIdTspan)
 					xml.writeSvgAttribute(AIdTextDecoration, d.name)
 					writeFill(d.style.fill, false, opt, xml)
 					writeStroke(d.style.stroke, opt, xml)
+					writeTextPaintOrder(d.style.paintOrder, paintOrder, xml)
+					paintOrder = d.style.paintOrder
 				}
 
-				writeSpan(isClipPath, opt, xml, chunk, span)
+				writeSpan(isClipPath, opt, xml, chunk, span, paintOrder)
 
 				// End for each tspan we needed to create for decorations
 				for range decorations {
@@ -1532,6 +1535,18 @@ func appendF32(buf []byte, x float32) []byte {
 	return strconv.AppendFloat(buf, f, 'f', -1, 32)
 }
 
+// writeTextPaintOrder is write_text_paint_order in usvg src/writer.rs. It
+// writes the paint order of a tspan when it differs from the inherited one.
+func writeTextPaintOrder(order, inherited PaintOrder, xml svgWriter) {
+	if order != inherited {
+		value := cssNormal
+		if order == PaintOrderStrokeAndFill {
+			value = "stroke fill"
+		}
+		xml.writeSvgAttribute(AIdPaintOrder, value)
+	}
+}
+
 // writeSpan is write_span in usvg src/writer.rs. It writes all of the tspan
 // attributes except for decorations.
 func writeSpan(
@@ -1540,6 +1555,7 @@ func writeSpan(
 	xml svgWriter,
 	chunk *TextChunk,
 	span *TextSpan,
+	inheritedPaintOrder PaintOrder,
 ) {
 	xml.startSvgElement(EIdTspan)
 
@@ -1636,9 +1652,7 @@ func writeSpan(
 		xml.writeSvgAttribute(AIdFontVariant, "small-caps")
 	}
 
-	if span.paintOrder == PaintOrderStrokeAndFill {
-		xml.writeSvgAttribute(AIdPaintOrder, "stroke fill")
-	}
+	writeTextPaintOrder(span.paintOrder, inheritedPaintOrder, xml)
 
 	if !span.applyKerning {
 		xml.WriteAttribute("style", "font-kerning:none")

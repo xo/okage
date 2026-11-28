@@ -393,8 +393,9 @@ func (s FontOpticalSizing) String() string {
 //
 // Also, in SVG you can specify text decoration stroking.
 type TextDecorationStyle struct {
-	fill   *Fill
-	stroke *Stroke
+	fill       *Fill
+	stroke     *Stroke
+	paintOrder PaintOrder
 }
 
 // Fill is TextDecorationStyle::fill in usvg src/tree/text.rs. It returns a
@@ -407,6 +408,12 @@ func (s *TextDecorationStyle) Fill() (*Fill, bool) {
 // a stroke style.
 func (s *TextDecorationStyle) Stroke() (*Stroke, bool) {
 	return s.stroke, s.stroke != nil
+}
+
+// PaintOrder is TextDecorationStyle::paint_order in usvg src/tree/text.rs.
+// It returns a paint order style.
+func (s *TextDecorationStyle) PaintOrder() PaintOrder {
+	return s.paintOrder
 }
 
 // TextDecoration is TextDecoration in usvg src/tree/text.rs. It is a text

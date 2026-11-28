@@ -460,7 +460,7 @@ func cloneDecorationStyle(s *TextDecorationStyle) *TextDecorationStyle {
 	if s == nil {
 		return nil
 	}
-	return &TextDecorationStyle{fill: cloneFill(s.fill), stroke: cloneStroke(s.stroke)}
+	return &TextDecorationStyle{fill: cloneFill(s.fill), stroke: cloneStroke(s.stroke), paintOrder: s.paintOrder}
 }
 
 // resolveTextFlow is resolve_text_flow in usvg src/parser/text.rs.
@@ -999,7 +999,7 @@ func resolveDecoration(
 	// decoration is declared somewhere, it means that this tspan will have it. However, we still
 	// need to find the corresponding fill/stroke for it. To do this, we iterate through all
 	// ancestors (i.e. tspans) until we find the text decoration declared. If not, we will
-	// stop at latest at the text node, and use its fill/stroke.
+	// stop at latest at the text node, and use its fill, stroke and paint order.
 	genStyle := func(textDecoration string) *TextDecorationStyle {
 		found := false
 		for n := range tspan.ancestors() {
@@ -1012,30 +1012,27 @@ func resolveDecoration(
 			return nil
 		}
 
-		var fillNode *svgNode
-		var strokeNode *svgNode
-
-		for node := range tspan.ancestors() {
-			if findDecoration(node, textDecoration) || node.hasTagName(EIdText) {
-				if fillNode == nil {
-					n := node
-					fillNode = &n
-				}
-				if strokeNode == nil {
-					n := node
-					strokeNode = &n
-				}
+		var node svgNode
+		found = false
+		for n := range tspan.ancestors() {
+			if findDecoration(n, textDecoration) || n.hasTagName(EIdText) {
+				node = n
+				found = true
 				break
 			}
 		}
+		if !found {
+			return nil
+		}
 
 		style := &TextDecorationStyle{}
-		if fillNode != nil {
-			style.fill, _ = resolveFill(*fillNode, true, state, cache)
+		style.fill, _ = resolveFill(node, true, state, cache)
+		style.stroke, _ = resolveStroke(node, true, state, cache)
+		rawPaintOrder, ok := nodeFindAttribute(node, AIdPaintOrder, fromValuePaintOrder)
+		if !ok {
+			rawPaintOrder = svgtypes.DefaultPaintOrder()
 		}
-		if strokeNode != nil {
-			style.stroke, _ = resolveStroke(*strokeNode, true, state, cache)
-		}
+		style.paintOrder = svgPaintOrderToUsvg(rawPaintOrder)
 		return style
 	}
 
