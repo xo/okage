@@ -199,11 +199,8 @@ func calibratePathDashes(node svgNode, p *path.Path, stroke *Stroke) {
 	if stroke.dasharray == nil {
 		return
 	}
-	authorLength, ok := node.attributeF32(AIdPathLength)
+	authorLength, ok := authorPathLength(node)
 	if !ok {
-		return
-	}
-	if math.IsNaN(float64(authorLength)) || math.IsInf(float64(authorLength), 0) || authorLength < 0 {
 		return
 	}
 

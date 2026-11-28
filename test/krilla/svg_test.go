@@ -238,6 +238,8 @@ var svgDifferences = map[string]string{
 	"text/text-decoration/underline-with-dy-on-arabic":                        "resvg 101e3f10 (#1145): Bug fixes for RTL text and dx/dy",
 	"text/textLength/zero":                                                    "resvg 101e3f10 (#1145): Bug fixes for RTL text and dx/dy",
 	"text/textPath/arabic-with-dy":                                            "resvg 101e3f10 (#1145): Bug fixes for RTL text and dx/dy",
+	"text/textPath/startOffset-with-pathLength":                               "resvg 761d53ca (#1262): Apply pathLength to textPath startOffset",
+	"text/textPath/startOffset-with-pathLength-on-transformed-path":           "resvg 761d53ca (#1262): Apply pathLength to textPath startOffset",
 	"text/textPath/with-error-path":                                           "resvg 3c42a96f (#1020): Support path attribute on <textPath> element",
 	"text/textPath/with-path":                                                 "resvg 3c42a96f (#1020): Support path attribute on <textPath> element",
 	"text/textPath/with-path-and-xlink-href":                                  "resvg 3c42a96f (#1020): Support path attribute on <textPath> element",

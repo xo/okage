@@ -465,7 +465,7 @@ func cloneDecorationStyle(s *TextDecorationStyle) *TextDecorationStyle {
 
 // resolveTextFlow is resolve_text_flow in usvg src/parser/text.rs.
 func resolveTextFlow(node svgNode, state *converterState, cache *converterCache) (TextFlow, bool) {
-	id, p, ok := resolveTextFlowPath(node, state, cache)
+	id, p, authorLength, ok := resolveTextFlowPath(node, state, cache)
 	if !ok {
 		return TextFlow{}, false
 	}
@@ -478,7 +478,16 @@ func resolveTextFlow(node svgNode, state *converterState, cache *converterCache)
 		pathLen := pathLength(p)
 		startOffset = float32(pathLen * (startOffsetLength.Number / 100.0))
 	} else {
-		startOffset = node.resolveLength(AIdStartOffset, state, 0.0)
+		offset := node.resolveLength(AIdStartOffset, state, 0.0)
+		switch {
+		case authorLength != nil && *authorLength > 0:
+			startOffset = float32(float64(offset) * pathLength(p) / float64(*authorLength))
+		case authorLength != nil && offset != 0:
+			// A zero `pathLength` makes any non-zero offset infinite.
+			startOffset = float32(math.Copysign(math.MaxFloat32, float64(offset)))
+		default:
+			startOffset = offset
+		}
 	}
 
 	return TextFlow{Kind: TextFlowPath, Path: &TextPath{
@@ -489,7 +498,9 @@ func resolveTextFlow(node svgNode, state *converterState, cache *converterCache)
 }
 
 // resolveTextFlowPath is resolve_text_flow_path in usvg src/parser/text.rs.
-func resolveTextFlowPath(node svgNode, state *converterState, cache *converterCache) (nonEmptyString, *path.Path, bool) {
+// It returns the ID of the path, the path, and the pathLength of a linked
+// path, which is nil for None.
+func resolveTextFlowPath(node svgNode, state *converterState, cache *converterCache) (nonEmptyString, *path.Path, *float32, bool) {
 	// `path` takes precedence over `href`, unless it yields no path data.
 	if pathData, ok := node.attributeStr(AIdPath); ok {
 		if p, ok := convertPathData(pathData, node.doc.opt); ok {
@@ -498,7 +509,7 @@ func resolveTextFlowPath(node svgNode, state *converterState, cache *converterCa
 			if !ok {
 				id = cache.genTextPathID()
 			}
-			return id, p, true
+			return id, p, nil, true
 		}
 	}
 
@@ -506,14 +517,14 @@ func resolveTextFlowPath(node svgNode, state *converterState, cache *converterCa
 }
 
 // resolveTextFlowHref is resolve_text_flow_href in usvg src/parser/text.rs.
-func resolveTextFlowHref(node svgNode, state *converterState) (nonEmptyString, *path.Path, bool) {
+func resolveTextFlowHref(node svgNode, state *converterState) (nonEmptyString, *path.Path, *float32, bool) {
 	linkedNode, ok := node.attributeNode(AIdHref)
 	if !ok {
-		return "", nil, false
+		return "", nil, nil, false
 	}
 	p, ok := convertShapes(linkedNode, state)
 	if !ok {
-		return "", nil, false
+		return "", nil, nil, false
 	}
 
 	// The reference path's transform needs to be applied
@@ -521,15 +532,19 @@ func resolveTextFlowHref(node svgNode, state *converterState) (nonEmptyString, *
 	if !transform.IsIdentity() {
 		p, ok = p.Clone().Transform(transform)
 		if !ok {
-			return "", nil, false
+			return "", nil, nil, false
 		}
 	}
 
 	id, ok := newNonEmptyString(linkedNode.elementID())
 	if !ok {
-		return "", nil, false
+		return "", nil, nil, false
 	}
-	return id, p, true
+	var authorLength *float32
+	if l, ok := authorPathLength(linkedNode); ok {
+		authorLength = &l
+	}
+	return id, p, authorLength, true
 }
 
 // convertFont is convert_font in usvg src/parser/text.rs.

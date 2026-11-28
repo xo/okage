@@ -89,6 +89,16 @@ func convertPathData(value string, opt *options) (*path.Path, bool) {
 	return builder.Finish()
 }
 
+// authorPathLength is author_path_length in usvg src/parser/shapes.rs. It
+// returns the pathLength of a node when it is finite and not negative.
+func authorPathLength(node svgNode) (float32, bool) {
+	length, ok := node.attributeF32(AIdPathLength)
+	if !ok || math.IsNaN(float64(length)) || math.IsInf(float64(length), 0) || length < 0 {
+		return 0, false
+	}
+	return length, true
+}
+
 // pathLength is path_length in usvg src/parser/shapes.rs.
 func pathLength(p *path.Path) float64 {
 	prevMX := p.Points()[0].X
