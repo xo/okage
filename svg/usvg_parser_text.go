@@ -7,6 +7,7 @@ package svg
 
 import (
 	"errors"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -569,7 +570,7 @@ func convertFont(node svgNode, state *converterState) Font {
 		families:   families,
 		style:      style,
 		stretch:    stretch,
-		weight:     weight,
+		weight:     uint16(math.Round(float64(weight))),
 		variations: variations,
 	}
 }
@@ -578,7 +579,7 @@ func convertFont(node svgNode, state *converterState) Font {
 // that maps font-weight, font-stretch and font-style to the axes of a
 // variable font, when the variations do not set them. ShapeText of
 // text_run.go calls it too (D37).
-func autoFontVariations(variations []FontVariation, weight uint16, stretch FontStretch, style FontStyle) []FontVariation {
+func autoFontVariations(variations []FontVariation, weight float32, stretch FontStretch, style FontStyle) []FontVariation {
 	// Auto-map standard font properties to variation axes if not explicitly set.
 	// This allows variable fonts to work with regular font-weight/font-stretch properties.
 	hasTag := func(tag string) bool {
@@ -591,7 +592,7 @@ func autoFontVariations(variations []FontVariation, weight uint16, stretch FontS
 
 	// Map font-weight to wght axis (if not already set)
 	if !hasWght {
-		variations = append(variations, NewFontVariation([4]byte{'w', 'g', 'h', 't'}, float32(weight)))
+		variations = append(variations, NewFontVariation([4]byte{'w', 'g', 'h', 't'}, weight))
 	}
 
 	// Map font-stretch to wdth axis (if not already set)
@@ -797,70 +798,50 @@ func convFontStretch(node svgNode) FontStretch {
 // fontWeightLighter is the value lighter of font-weight.
 const fontWeightLighter = "lighter"
 
-// fontWeightValues holds the numeric values of font-weight that
-// resolve_font_weight in usvg src/parser/text.rs matches.
-var fontWeightValues = map[string]int{
-	cssNormal: 400,
-	"bold":    700,
-	"100":     100,
-	"200":     200,
-	"300":     300,
-	"400":     400,
-	"500":     500,
-	"600":     600,
-	"700":     700,
-	"800":     800,
-	"900":     900,
-}
-
-// resolveFontWeight is resolve_font_weight in usvg src/parser/text.rs.
-func resolveFontWeight(node svgNode) uint16 {
-	bound := func(minimum, val, maximum int) int {
-		return max(minimum, min(maximum, val))
-	}
-
+// resolveFontWeight is resolve_font_weight in usvg src/parser/text.rs. It
+// resolves bolder and lighter as CSS Fonts 4 does, and takes a number from
+// 1 to 1000.
+func resolveFontWeight(node svgNode) float32 {
 	var nodes []svgNode
 	for n := range node.ancestors() {
 		nodes = append(nodes, n)
 	}
-	weight := 400
+	weight := float32(400)
 	// skip Root
 	for i := len(nodes) - 2; i >= 0; i-- {
 		n := nodes[i]
 		v, _ := n.attributeStr(AIdFontWeight)
 		switch v {
+		case cssNormal:
+			weight = 400
+		case "bold":
+			weight = 700
 		case "bolder":
-			// By the CSS2 spec the default value should be 400
-			// so `bolder` will result in 500.
-			// But Chrome and Inkscape will give us 700.
-			// Have no idea is it a bug or something, but
-			// we will follow such behavior for now.
-			step := 100
-			if weight == 400 {
-				step = 300
+			switch {
+			case weight < 350:
+				weight = 400
+			case weight < 550:
+				weight = 700
+			case weight < 900:
+				weight = 900
 			}
-
-			weight = bound(100, weight+step, 900)
 		case fontWeightLighter:
-			// By the CSS2 spec the default value should be 400
-			// so `lighter` will result in 300.
-			// But Chrome and Inkscape will give us 200.
-			// Have no idea is it a bug or something, but
-			// we will follow such behavior for now.
-			step := 100
-			if weight == 400 {
-				step = 200
+			switch {
+			case weight < 550:
+				weight = min(weight, 100)
+			case weight < 750:
+				weight = 400
+			default:
+				weight = 700
 			}
-
-			weight = bound(100, weight-step, 900)
 		default:
-			if w, ok := fontWeightValues[v]; ok {
-				weight = w
+			if number, err := svgtypes.ParseNumber(v); err == nil && number >= 1 && number <= 1000 {
+				weight = float32(number)
 			}
 		}
 	}
 
-	return uint16(weight)
+	return weight
 }
 
 // resolvePositionsList is resolve_positions_list in usvg src/parser/text.rs.

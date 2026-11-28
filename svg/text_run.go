@@ -171,7 +171,7 @@ func shapeTextRun(text string, style TextStyle, opt *options) (*TextRun, error) 
 		style:      style.Style,
 		stretch:    stretch,
 		weight:     weight,
-		variations: autoFontVariations(slices.Clone(style.Variations), weight, stretch, style.Style),
+		variations: autoFontVariations(slices.Clone(style.Variations), float32(weight), stretch, style.Style),
 	}
 
 	// The span and the chunk of a <text x="0" y="0"> element with these
@@ -321,7 +321,7 @@ func (r *TextRun) Clusters() []TextCluster {
 // as ShapeText and the parser. AutoFontVariations does not change
 // variations.
 func AutoFontVariations(variations []FontVariation, weight uint16, stretch FontStretch, style FontStyle) []FontVariation {
-	return autoFontVariations(slices.Clone(variations), weight, stretch, style)
+	return autoFontVariations(slices.Clone(variations), float32(weight), stretch, style)
 }
 
 // Text returns the Text node of the run, with its layout and its flattened
