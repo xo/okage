@@ -248,6 +248,7 @@ func startElement(writer *Writer, name string, namespace Namespace) *Element {
 
 // elementWithAttrs is Element::with_attrs in xmp-writer src/types.rs.
 func elementWithAttrs(writer *Writer, name string, namespace Namespace, attrs []Attr) *Element {
+	writer.newline()
 	writer.buf = append(writer.buf, '<')
 	writer.buf = append(writer.buf, namespace.Prefix()...)
 	writer.buf = append(writer.buf, ':')
@@ -382,9 +383,12 @@ type Array struct {
 // startArray is Array::start in xmp-writer src/types.rs.
 func startArray(writer *Writer, kind RdfCollectionType, name string, namespace Namespace) *Array {
 	writer.namespaces[NamespaceRdf] = struct{}{}
+	writer.depth++
+	writer.newline()
 	writer.buf = append(writer.buf, "<rdf:"...)
 	writer.buf = append(writer.buf, kind.RdfType()...)
 	writer.buf = append(writer.buf, '>')
+	writer.depth++
 	return &Array{writer: writer, kind: kind, name: name, namespace: namespace}
 }
 
@@ -406,9 +410,14 @@ func (a *Array) ElementWithAttrs(attrs []Attr) *Element {
 // Finish is the impl Drop for Array in xmp-writer src/types.rs.
 func (a *Array) Finish() {
 	w := a.writer
+	w.depth--
+	w.newline()
 	w.buf = append(w.buf, "</rdf:"...)
 	w.buf = append(w.buf, a.kind.RdfType()...)
-	w.buf = append(w.buf, "></"...)
+	w.buf = append(w.buf, '>')
+	w.depth--
+	w.newline()
+	w.buf = append(w.buf, "</"...)
 	w.buf = append(w.buf, a.namespace.Prefix()...)
 	w.buf = append(w.buf, ':')
 	w.buf = append(w.buf, a.name...)
@@ -429,6 +438,7 @@ type Struct struct {
 
 // startStruct is Struct::start in xmp-writer src/types.rs.
 func startStruct(writer *Writer, name string, namespace Namespace) *Struct {
+	writer.depth++
 	return &Struct{writer: writer, name: name, namespace: namespace}
 }
 
@@ -450,6 +460,8 @@ func (s *Struct) ElementWithAttrs(name string, namespace Namespace, attrs []Attr
 // Finish is the impl Drop for Struct in xmp-writer src/types.rs.
 func (s *Struct) Finish() {
 	w := s.writer
+	w.depth--
+	w.newline()
 	w.buf = append(w.buf, "</"...)
 	w.buf = append(w.buf, s.namespace.Prefix()...)
 	w.buf = append(w.buf, ':')

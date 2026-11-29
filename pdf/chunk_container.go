@@ -170,7 +170,7 @@ func (c *chunkContainer) finish(sc *serializeContext) (*pdfwriter.Pdf, error) {
 	})
 	documentID := metadataDocumentID(sc, c.metadata, instanceID)
 
-	xmp := xmpwriter.New()
+	xmp := xmpwriter.NewWithSettings(xmpwriter.Settings{Pretty: sc.serializeSettings().pretty})
 	if c.metadata != nil {
 		if err := c.metadata.serializeXMPMetadata(xmp, sc, instanceID); err != nil {
 			return nil, err

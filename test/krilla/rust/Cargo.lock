@@ -253,7 +253,7 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 [[package]]
 name = "krilla"
 version = "0.8.2"
-source = "git+https://github.com/LaurenzV/krilla?rev=7b15610d6e016298989ba8d5298ca93ec16dcc4e#7b15610d6e016298989ba8d5298ca93ec16dcc4e"
+source = "git+https://github.com/LaurenzV/krilla?rev=70a0aa80e426efd3aecb048a64d58a9e263249ad#70a0aa80e426efd3aecb048a64d58a9e263249ad"
 dependencies = [
  "base64",
  "bumpalo",
@@ -282,7 +282,7 @@ dependencies = [
 [[package]]
 name = "krilla-svg"
 version = "0.8.1"
-source = "git+https://github.com/LaurenzV/krilla?rev=7b15610d6e016298989ba8d5298ca93ec16dcc4e#7b15610d6e016298989ba8d5298ca93ec16dcc4e"
+source = "git+https://github.com/LaurenzV/krilla?rev=70a0aa80e426efd3aecb048a64d58a9e263249ad#70a0aa80e426efd3aecb048a64d58a9e263249ad"
 dependencies = [
  "flate2",
  "fontdb",
@@ -832,7 +832,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 [[package]]
 name = "xmp-writer"
 version = "0.3.3"
-source = "git+https://github.com/typst/xmp-writer?rev=9498ae2b2ab874c11c22edb9e393470584e419c8#9498ae2b2ab874c11c22edb9e393470584e419c8"
+source = "git+https://github.com/LaurenzV/xmp-writer?rev=a7be4a596d1c43f032b27ca1ded958b33c8cc038#a7be4a596d1c43f032b27ca1ded958b33c8cc038"
 
 [[package]]
 name = "yoke"

@@ -193,3 +193,46 @@ func TestRating(t *testing.T) {
 	six := uint32(6)
 	RatingFromStars(&six)
 }
+
+// TestPrettyOutput is pretty_output in xmp-writer src/lib.rs, of the fork
+// that krilla takes (D109).
+func TestPrettyOutput(t *testing.T) {
+	w := NewWithSettings(Settings{Pretty: true})
+	w.Format("application/pdf")
+	de := LangID("de")
+	w.Title(LangAlt{Value: "Title"}, LangAlt{Lang: &de, Value: "Titel"})
+	h := w.History()
+	h.AddEvent().Action(ResourceEventActionSaved).Finish()
+	h.Finish()
+
+	want := strings.Join([]string{
+		"<?xpacket begin=\"\ufeff\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>",
+		`<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="xmp-writer">`,
+		`  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">`,
+		`    <rdf:Description rdf:about="uuid:about"`,
+		`      xmlns:dc="http://purl.org/dc/elements/1.1/"`,
+		`      xmlns:stEvt="http://ns.adobe.com/xap/1.0/sType/ResourceEvent#"`,
+		`      xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/">`,
+		`      <dc:format>application/pdf</dc:format>`,
+		`      <dc:title>`,
+		`        <rdf:Alt>`,
+		`          <rdf:li xml:lang="x-default">Title</rdf:li>`,
+		`          <rdf:li xml:lang="de">Titel</rdf:li>`,
+		`        </rdf:Alt>`,
+		`      </dc:title>`,
+		`      <xmpMM:History>`,
+		`        <rdf:Seq>`,
+		`          <rdf:li rdf:parseType="Resource">`,
+		`            <stEvt:action>saved</stEvt:action>`,
+		`          </rdf:li>`,
+		`        </rdf:Seq>`,
+		`      </xmpMM:History>`,
+		`    </rdf:Description>`,
+		`  </rdf:RDF>`,
+		`</x:xmpmeta>`,
+		`<?xpacket end="r"?>`,
+	}, "\n")
+	if got := w.Finish("uuid:about"); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+}

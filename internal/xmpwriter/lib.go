@@ -25,6 +25,36 @@ import (
 type Writer struct {
 	buf        []byte
 	namespaces map[Namespace]struct{}
+	settings   Settings
+	depth      int
+}
+
+// Settings is Settings in xmp-writer src/lib.rs, of the fork that krilla
+// takes (D109).
+//
+// Settings that control how the XMP metadata is serialized.
+type Settings struct {
+	// Whether to enable pretty-writing.
+	//
+	// Default value: false.
+	Pretty bool
+}
+
+// indent is INDENT in xmp-writer src/lib.rs.
+const indent = 2
+
+// propertyLevel is PROPERTY_LEVEL in xmp-writer src/lib.rs.
+const propertyLevel = 3
+
+// newline is newline in xmp-writer src/lib.rs.
+func newline(buf []byte, pretty bool, level int) []byte {
+	if pretty {
+		buf = append(buf, '\n')
+		for range indent * level {
+			buf = append(buf, ' ')
+		}
+	}
+	return buf
 }
 
 // New is XmpWriter::new in xmp-writer src/lib.rs.
@@ -32,6 +62,20 @@ type Writer struct {
 // Create a new XMP writer.
 func New() *Writer {
 	return &Writer{namespaces: map[Namespace]struct{}{}}
+}
+
+// NewWithSettings is XmpWriter::with_settings in xmp-writer src/lib.rs.
+//
+// Create a new XMP writer with the given settings.
+func NewWithSettings(settings Settings) *Writer {
+	w := New()
+	w.settings = settings
+	return w
+}
+
+// newline is XmpWriter::newline in xmp-writer src/lib.rs.
+func (w *Writer) newline() {
+	w.buf = newline(w.buf, w.settings.Pretty, w.depth+propertyLevel)
 }
 
 // Element is XmpWriter::element in xmp-writer src/lib.rs.
@@ -46,11 +90,17 @@ func (w *Writer) Element(name string, namespace Namespace) *Element {
 //
 // Finish the XMP metadata and return it as a string.
 func (w *Writer) Finish(about string) string {
+	pretty := w.settings.Pretty
 	buf := make([]byte, 0, 280+len(w.buf))
 	buf = append(buf, "<?xpacket begin=\"\ufeff\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>"...)
-	buf = append(buf, `<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="xmp-writer"><rdf:RDF xmlns:rdf="`...)
+	buf = newline(buf, pretty, 0)
+	buf = append(buf, `<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="xmp-writer">`...)
+	buf = newline(buf, pretty, 1)
+	buf = append(buf, `<rdf:RDF xmlns:rdf="`...)
 	buf = append(buf, NamespaceRdf.URL()...)
-	buf = append(buf, `"><rdf:Description rdf:about="`...)
+	buf = append(buf, `">`...)
+	buf = newline(buf, pretty, 2)
+	buf = append(buf, `<rdf:Description rdf:about="`...)
 	buf = append(buf, about...)
 	buf = append(buf, '"')
 
@@ -62,16 +112,31 @@ func (w *Writer) Finish(about string) string {
 	}
 	slices.SortFunc(namespaces, Namespace.compare)
 	for _, ns := range namespaces {
-		buf = append(buf, " xmlns:"...)
+		if pretty {
+			buf = newline(buf, pretty, propertyLevel)
+		} else {
+			buf = append(buf, ' ')
+		}
+		buf = append(buf, "xmlns:"...)
 		buf = append(buf, ns.Prefix()...)
 		buf = append(buf, `="`...)
 		buf = append(buf, ns.URL()...)
-		buf = append(buf, `" `...)
+		buf = append(buf, '"')
+		if !pretty {
+			buf = append(buf, ' ')
+		}
 	}
 
 	buf = append(buf, '>')
 	buf = append(buf, w.buf...)
-	buf = append(buf, "</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"r\"?>"...)
+	buf = newline(buf, pretty, 2)
+	buf = append(buf, "</rdf:Description>"...)
+	buf = newline(buf, pretty, 1)
+	buf = append(buf, "</rdf:RDF>"...)
+	buf = newline(buf, pretty, 0)
+	buf = append(buf, "</x:xmpmeta>"...)
+	buf = newline(buf, pretty, 0)
+	buf = append(buf, "<?xpacket end=\"r\"?>"...)
 	return string(buf)
 }
 

@@ -25,6 +25,12 @@ func settings5() []Option {
 	return append(settings1(), WithXMPMetadata(true))
 }
 
+// settings34 is settings_34 of krilla tests/src/main.rs: settings_5 without
+// pretty, so the XMP metadata is not pretty either (D109).
+func settings34() []Option {
+	return append(settings5(), WithPretty(false))
+}
+
 // settingsArchival is settings_1 of krilla tests/src/main.rs with a
 // validator of PDF/A: settings_19 is ArchivalA1B, settings_10 is
 // ArchivalA3B, settings_26 is ArchivalA4 and settings_27 is ArchivalA4F.
@@ -116,6 +122,15 @@ func TestMetadataFullWithXMP(t *testing.T) {
 	d := NewDocument(settings5()...)
 	metadataImpl(d)
 	checkSnapshot(t, "metadata_full_with_xmp", d)
+}
+
+// TestMetadataFullWithXMPPrettyFalse is the snapshot test
+// metadata_full_with_xmp_pretty_false of krilla tests/src/metadata.rs, with
+// settings_34.
+func TestMetadataFullWithXMPPrettyFalse(t *testing.T) {
+	d := NewDocument(settings34()...)
+	metadataImpl(d)
+	checkSnapshot(t, "metadata_full_with_xmp_pretty_false", d)
 }
 
 // TestMetadataVersionID is the snapshot test metadata_version_id of krilla
