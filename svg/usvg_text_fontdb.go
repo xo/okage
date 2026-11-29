@@ -313,7 +313,7 @@ func (db *FontDatabase) warnf(format string, args ...any) {
 	if db.logger == nil {
 		return
 	}
-	db.logger.Warn(fmt.Sprintf(format, args...)) //nolint:gosec // G706: the text of a log::warn! of fontdb goes to the logger of the caller, as in options.warnf (D20)
+	db.logger.Warn(fmt.Sprintf(format, args...))
 }
 
 // LoadFontData is Database::load_font_data and Database::load_font_source in
