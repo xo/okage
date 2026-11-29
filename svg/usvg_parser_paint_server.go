@@ -275,11 +275,11 @@ func convertPattern(
 
 // convertColorInterpolation is convert_color_interpolation in usvg
 // src/parser/paint_server.rs.
-func convertColorInterpolation(node svgNode) ColorInterpolationFilter {
+func convertColorInterpolation(node svgNode) ColorInterpolation {
 	if v, ok := nodeFindAttribute(node, AIdColorInterpolation, fromValueStr); ok && v == "linearRGB" { //nolint:goconst // an SVG keyword, as upstream writes it
-		return ColorInterpolationFilterLinearRGB
+		return ColorInterpolationLinearRGB
 	}
-	return ColorInterpolationFilterSRGB
+	return ColorInterpolationSRGB
 }
 
 // convertSpreadMethod is convert_spread_method in usvg

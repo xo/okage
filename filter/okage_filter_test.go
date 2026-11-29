@@ -36,9 +36,23 @@ func randomShape(r *rand.Rand, bpp, width, height int) []byte {
 	return data
 }
 
-// TestBoxBlurRegion makes sure that the blur of the box of the pixels that
-// are not 0 gives the bytes of a blur of the whole image.
-func TestBoxBlurRegion(t *testing.T) {
+// pixmapOf returns a pixmap of width by height pixels that holds data.
+func pixmapOf(t *testing.T, data []byte, width, height int) *okage.Pixmap {
+	t.Helper()
+	size, ok := path.IntSizeFromWH(uint32(width), uint32(height))
+	if !ok {
+		t.Fatal("size")
+	}
+	p, ok := okage.PixmapFromVec(data, size)
+	if !ok {
+		t.Fatal("pixmap")
+	}
+	return p
+}
+
+// TestBlurRegion makes sure that the blur of the box of the pixels that are
+// not 0 gives the bytes of a blur with the whole image as the source.
+func TestBlurRegion(t *testing.T) {
 	r := rand.New(rand.NewPCG(1, 2))
 	for i := range 400 {
 		bpp := []int{1, 4}[i%2]
@@ -49,44 +63,39 @@ func TestBoxBlurRegion(t *testing.T) {
 		}
 		want := randomShape(r, bpp, width, height)
 		got := append([]byte(nil), want...)
-		boxBlur(want, bpp, width, height, sx, sy)
-		boxBlurRegion(got, bpp, width, height, sx, sy)
+		src := newKernelSourceBPP(append([]byte(nil), want...), uint32(width), uint32(height), 0, 0, bpp)
+		gaussianBlur(src, newKernelTargetBPP(want, uint32(width), uint32(height), 0, 0, bpp), [2]float32{float32(sx), float32(sy)})
+		blurRegion(got, uint32(width), uint32(height), bpp, sx, sy)
 		if !bytes.Equal(got, want) {
 			t.Fatalf("case %d: bpp %d, %dx%d, sigma %v %v: the bytes differ", i, bpp, width, height, sx, sy)
 		}
 	}
 }
 
-// TestBlurMaskMatchesBlur makes sure that BlurMask gives the alpha of Blur,
-// with the box blur and with the IIR blur.
+// TestBlurMaskMatchesBlur makes sure that BlurMask gives the alpha of Blur
+// on a pixmap whose colors are 0.
 func TestBlurMaskMatchesBlur(t *testing.T) {
 	r := rand.New(rand.NewPCG(3, 4))
 	for i := range 300 {
 		width, height := 1+r.IntN(70), 1+r.IntN(70)
 		sx, sy := r.Float64()*6, r.Float64()*6
-		var opts []Option
-		if i%3 == 0 {
-			opts = append(opts, WithBoxBlur())
-		}
 		rgba := randomShape(r, 4, width, height)
 		alpha := make([]byte, width*height)
 		for j := range alpha {
 			alpha[j] = rgba[j*4+3]
+			rgba[j*4], rgba[j*4+1], rgba[j*4+2] = 0, 0, 0
 		}
 		size, ok := path.IntSizeFromWH(uint32(width), uint32(height))
 		if !ok {
 			t.Fatal("size")
 		}
-		p, ok := okage.PixmapFromVec(rgba, size)
-		if !ok {
-			t.Fatal("pixmap")
-		}
+		p := pixmapOf(t, rgba, width, height)
 		m, ok := okage.MaskFromVec(alpha, size)
 		if !ok {
 			t.Fatal("mask")
 		}
-		Blur(p, sx, sy, opts...)
-		BlurMask(m, sx, sy, opts...)
+		Blur(p, sx, sy)
+		BlurMask(m, sx, sy)
 		got, data := m.Data(), p.Data()
 		for j := range got {
 			if got[j] != data[j*4+3] {
@@ -108,7 +117,6 @@ func TestBlurOddSigmas(t *testing.T) {
 		p.Fill(okage.ColorFromRGBA8(10, 20, 30, 40))
 		before := append([]byte(nil), p.Data()...)
 		Blur(p, s, s)
-		Blur(p, s, s, WithBoxBlur())
 		rect, ok := okage.IntRectFromXYWH(2, 2, 5, 5)
 		if !ok {
 			t.Fatal("rect")
@@ -118,12 +126,66 @@ func TestBlurOddSigmas(t *testing.T) {
 			t.Fatal("mask")
 		}
 		BlurMask(m, s, s)
-		if (math.IsNaN(s) || s < 0.05) && !bytes.Equal(before, p.Data()) {
+		if (math.IsNaN(s) || s <= 0) && !bytes.Equal(before, p.Data()) {
 			t.Errorf("sigma %v changed the pixels", s)
 		}
 	}
 	Blur(nil, 3, 3)
 	BlurMask(nil, 3, 3)
+}
+
+// applyOne applies a filter of one node with primitive to the pixels of p
+// with Apply, in the color space of interpolation, over the whole pixmap.
+func applyOne(p *okage.Pixmap, primitive Primitive, interpolation ColorInterpolation) {
+	f := NewFilter[struct{}](NewRect(0, 0, float32(p.Width()), float32(p.Height())))
+	node := NewNode[struct{}](primitive, SourceGraphic)
+	node.ColorInterpolation = interpolation
+	f.Push(node)
+	Apply(&f, NewPixmapMut(p.DataMut(), p.Width(), p.Height()), NewBufferPool(4), NewTransform(1, 1, 0, 0), nil)
+}
+
+// TestSameAsApply makes sure that each function of D88 on a pixmap gives
+// the bytes of Apply with the same primitive.
+func TestSameAsApply(t *testing.T) {
+	r := rand.New(rand.NewPCG(7, 8))
+	table := TransferTable([]float32{0, 0.8, 0.2})
+	discrete := TransferDiscrete([]float32{1, 0, 0.5})
+	linear := TransferLinear(1.5, -0.2)
+	gamma := TransferGamma(2, 0.5, 0.1)
+	cases := []struct {
+		primitive Primitive
+		apply     func(p *okage.Pixmap, opts ...Option)
+	}{
+		{GaussianBlur{StdDevX: 3, StdDevY: 1.5}, func(p *okage.Pixmap, opts ...Option) { Blur(p, 3, 1.5, opts...) }},
+		{GaussianBlur{StdDevX: 0.8, StdDevY: 0.8}, func(p *okage.Pixmap, opts ...Option) { Blur(p, 0.8, 0.8, opts...) }},
+		{GaussianBlur{StdDevX: 9, StdDevY: 0}, func(p *okage.Pixmap, opts ...Option) { Blur(p, 9, 0, opts...) }},
+		{NewColorMatrix([20]float32{0.2, 0.3, 0.5, 0, 0.1, 0, 1, 0, 0, 0, 0.7, 0, 0.1, 0, -0.1, 0, 0, 0, 0.8, 0}), func(p *okage.Pixmap, opts ...Option) {
+			ApplyColorMatrix(p, NewColorMatrix([20]float32{0.2, 0.3, 0.5, 0, 0.1, 0, 1, 0, 0, 0, 0.7, 0, 0.1, 0, -0.1, 0, 0, 0, 0.8, 0}), opts...)
+		}},
+		{SaturateMatrix(0.3), func(p *okage.Pixmap, opts ...Option) { ApplyColorMatrix(p, SaturateMatrix(0.3), opts...) }},
+		{HueRotateMatrix(73), func(p *okage.Pixmap, opts ...Option) { ApplyColorMatrix(p, HueRotateMatrix(73), opts...) }},
+		{LuminanceToAlphaMatrix(), func(p *okage.Pixmap, opts ...Option) { ApplyColorMatrix(p, LuminanceToAlphaMatrix(), opts...) }},
+		{ComponentTransfer{Red: table, Green: discrete, Blue: linear, Alpha: gamma}, func(p *okage.Pixmap, opts ...Option) {
+			ApplyComponentTransfer(p, table, discrete, linear, gamma, opts...)
+		}},
+	}
+	const w, h = 31, 23
+	for i, c := range cases {
+		for _, interpolation := range []ColorInterpolation{ColorInterpolationSRGB, ColorInterpolationLinearRGB} {
+			data := randomShape(r, 4, w, h)
+			want := pixmapOf(t, append([]byte(nil), data...), w, h)
+			got := pixmapOf(t, data, w, h)
+			applyOne(want, c.primitive, interpolation)
+			var opts []Option
+			if interpolation == ColorInterpolationLinearRGB {
+				opts = append(opts, WithLinearRGB())
+			}
+			c.apply(got, opts...)
+			if !bytes.Equal(got.Data(), want.Data()) {
+				t.Errorf("case %d, %v: the bytes differ", i, interpolation)
+			}
+		}
+	}
 }
 
 // TestNRGBAMatchesPixmap makes sure that the functions on an image.NRGBA

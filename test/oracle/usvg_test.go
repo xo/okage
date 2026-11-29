@@ -67,28 +67,6 @@ func usvgKind(file string) string {
 	return "plain"
 }
 
-// aheadOfOracle lists the files of the tests of resvg, as paths below
-// svg/testdata, that a commit of resvg changes, where okage ports the commit
-// and the oracle does not have it. The oracle links usvg and resvg at
-// deda5edb, because d950e16b, which replaces the filters with filtra, is
-// pending in the ledger. A file of the list must differ from the oracle, so
-// that the list stays true, and a mutation of it is not compared.
-var aheadOfOracle = map[string]string{
-	"tests/painting/stroke-dasharray/path-length.svg":                             "resvg e3018413 (#1253): Apply pathLength to stroke dashes",
-	"tests/painting/stroke-dasharray/path-length-on-rect.svg":                     "resvg e3018413 (#1253): Apply pathLength to stroke dashes",
-	"tests/painting/stroke-dasharray/path-length-zero.svg":                        "resvg e3018413 (#1253): Apply pathLength to stroke dashes",
-	"tests/painting/stroke-dasharray/path-length-zero-with-leading-zero-dash.svg": "resvg e3018413 (#1253): Apply pathLength to stroke dashes",
-}
-
-// aheadOf returns the reason of aheadOfOracle for the file f, or "".
-func aheadOf(f string) string {
-	_, rel, ok := strings.Cut(f, "svg/testdata/")
-	if !ok {
-		return ""
-	}
-	return aheadOfOracle[rel]
-}
-
 // TestUsvg parses each SVG file of the tests of resvg with okage and with usvg,
 // built without its feature text, and compares the trees that the writer of
 // usvg writes (phase 7, D23). Each file without text and without an image
@@ -112,12 +90,6 @@ func TestUsvg(t *testing.T) {
 		got, err := safely(func() []byte { return usvgAnswer(f) })
 		if err != nil {
 			got = []byte("panic\n")
-		}
-		if reason := aheadOf(f); reason != "" {
-			if string(got) == string(answers[i]) {
-				t.Errorf("%s: the tree is the tree of the oracle, but aheadOfOracle lists it: %s", f, reason)
-			}
-			continue
 		}
 		if string(got) == string(answers[i]) {
 			continue
@@ -156,7 +128,7 @@ func TestUsvgMutated(t *testing.T) {
 	for i := 0; len(paths) < *flagN && i < 10**flagN; i++ {
 		src := files[r.IntN(len(files))]
 		b, err := os.ReadFile(src)
-		if err != nil || len(b) < 2 || aheadOf(src) != "" {
+		if err != nil || len(b) < 2 {
 			continue
 		}
 		at := r.IntN(len(b))

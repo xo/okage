@@ -1,6 +1,6 @@
 // Package crmath gives correctly rounded results of the math functions that
-// tiny-skia, kurbo, svgtypes and resvg call from the C library: acos, cos,
-// sin, tan, atan2, pow, ln and log2 for an f64, and acos, cos, sin, tan,
+// tiny-skia, kurbo, svgtypes, resvg and filtra call from the C library: acos, cos,
+// sin, tan, atan2, pow, exp, ln and log2 for an f64, and acos, cos, sin, tan,
 // atan2, pow and hypot for an f32.
 // A correctly rounded result is the exact value rounded to the nearest float,
 // so it is the same on every platform.

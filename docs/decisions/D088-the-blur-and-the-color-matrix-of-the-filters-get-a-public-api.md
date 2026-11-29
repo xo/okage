@@ -1,6 +1,6 @@
 # D88. The blur and the color matrix of the filters get a public API
 
-Status: Decided, amends D5 and D79.
+Status: Decided, amends D5 and D79, amended by D108.
 
 ## Context
 

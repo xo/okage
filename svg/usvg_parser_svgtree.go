@@ -270,7 +270,7 @@ type attribute struct {
 //
 // Port: the name prints with its SVG name.
 func (a attribute) String() string {
-	important := "false" //nolint:goconst // an SVG keyword, as upstream writes it
+	important := "false"
 	if a.important {
 		important = "true" //nolint:goconst // an SVG keyword, as upstream writes it
 	}

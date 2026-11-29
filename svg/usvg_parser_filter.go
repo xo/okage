@@ -8,22 +8,27 @@ package svg
 import (
 	"math"
 	"slices"
-	"strconv"
 
+	"github.com/xo/okage/filter"
 	"github.com/xo/okage/internal/svgtypes"
 	"github.com/xo/okage/path"
 )
 
 // This file ports usvg src/parser/filter.rs, a collection of SVG filters.
+//
+// Port: upstream builds the graphs of the crate filtra_types, and svg builds
+// the graphs of the package filter, the port of filtra (D108). A Rust local
+// variable or parameter named filter is flt in Go, because the name of the
+// package is filter.
 
 // fromValueColorInterpolationFilter is the impl FromValue for
-// filter::ColorInterpolation in usvg src/parser/filter.rs.
-func fromValueColorInterpolationFilter(_ svgNode, _ AId, value string) (ColorInterpolationFilter, bool) {
+// filtra_types::ColorInterpolation in usvg src/parser/filter.rs.
+func fromValueColorInterpolationFilter(_ svgNode, _ AId, value string) (filter.ColorInterpolation, bool) {
 	switch value {
 	case "sRGB":
-		return ColorInterpolationFilterSRGB, true
+		return filter.ColorInterpolationSRGB, true
 	case "linearRGB": //nolint:goconst // an SVG keyword, as upstream writes it
-		return ColorInterpolationFilterLinearRGB, true
+		return filter.ColorInterpolationLinearRGB, true
 	}
 	return 0, false
 }
@@ -46,42 +51,6 @@ func convertFilter(
 	hasInvalidUrls := false
 	var filters []*Filter
 
-	createBaseFilterFunc := func(kind KindFilter) {
-		// Filter functions, unlike `filter` elements, do not have a filter region.
-		// We're currently do not support an unlimited region, so we simply use a fairly large one.
-		// This if far from ideal, but good for now.
-		// TODO: Should be fixed eventually.
-		var rect NonZeroRect
-		switch kind.(type) {
-		case *DropShadowFilter, *GaussianBlurFilter:
-			rect = mustNonZeroRect(path.NonZeroRectFromXYWH(-0.5, -0.5, 2.0, 2.0))
-		default:
-			rect = mustNonZeroRect(path.NonZeroRectFromXYWH(-0.1, -0.1, 1.2, 1.2))
-		}
-
-		if objectBBox == nil {
-			state.opt.warnf(
-				"Filter '%s' has an invalid region. Skipped.",
-				node.elementID(),
-			)
-			return
-		}
-
-		rect = rect.BBoxTransform(*objectBBox)
-
-		filters = append(filters, &Filter{
-			id:   cache.genFilterID(),
-			rect: rect,
-			primitives: []PrimitiveFilter{{
-				rect: rect,
-				// Unlike `filter` elements, filter functions use sRGB colors by default.
-				colorInterpolation: ColorInterpolationFilterSRGB,
-				result:             "result",
-				kind:               kind,
-			}},
-		})
-	}
-
 	for fn, err := range svgtypes.NewFilterValueListParser(value).All() {
 		if err != nil {
 			// Skip the whole attribute list on error.
@@ -89,32 +58,41 @@ func convertFilter(
 			return nil, true
 		}
 
+		var function filter.FilterFunction
 		switch fn.Kind {
 		case svgtypes.FilterValueBlur:
-			createBaseFilterFunc(convertBlurFunction(node, fn.Length, state))
+			function = filter.BlurFunction(convertUserLength(fn.Length, node, AIdDx, state))
 		case svgtypes.FilterValueDropShadow:
-			var color *svgtypes.Color
-			if fn.HasColor {
-				c := fn.Color
-				color = &c
+			color := fn.Color
+			if !fn.HasColor {
+				if c, ok := nodeFindAttribute(node, AIdColor, fromValueColor); ok {
+					color = c
+				} else {
+					color = svgtypes.ColorBlack()
+				}
 			}
-			createBaseFilterFunc(convertDropShadowFunction(node, color, fn.Dx, fn.Dy, fn.StdDev, state))
+			function = filter.DropShadowFunction{
+				Dx:     convertUserLength(fn.Dx, node, AIdDx, state),
+				Dy:     convertUserLength(fn.Dy, node, AIdDy, state),
+				StdDev: convertUserLength(fn.StdDev, node, AIdDx, state),
+				Color:  convertColorFilter(color),
+			}
 		case svgtypes.FilterValueBrightness:
-			createBaseFilterFunc(convertBrightnessFunction(fn.Number))
+			function = filter.BrightnessFunction(float32(fn.Number))
 		case svgtypes.FilterValueContrast:
-			createBaseFilterFunc(convertContrastFunction(fn.Number))
+			function = filter.ContrastFunction(float32(fn.Number))
 		case svgtypes.FilterValueGrayscale:
-			createBaseFilterFunc(convertGrayscaleFunction(fn.Number))
+			function = filter.GrayscaleFunction(float32(fn.Number))
 		case svgtypes.FilterValueHueRotate:
-			createBaseFilterFunc(convertHueRotateFunction(fn.Angle))
+			function = filter.HueRotateFunction(float32(fn.Angle.ToDegrees()))
 		case svgtypes.FilterValueInvert:
-			createBaseFilterFunc(convertInvertFunction(fn.Number))
+			function = filter.InvertFunction(float32(fn.Number))
 		case svgtypes.FilterValueOpacity:
-			createBaseFilterFunc(convertOpacityFunction(fn.Number))
+			function = filter.OpacityFunction(float32(fn.Number))
 		case svgtypes.FilterValueSepia:
-			createBaseFilterFunc(convertSepiaFunction(fn.Number))
+			function = filter.SepiaFunction(float32(fn.Number))
 		case svgtypes.FilterValueSaturate:
-			createBaseFilterFunc(convertSaturateFunction(fn.Number))
+			function = filter.SaturateFunction(float32(fn.Number))
 		case svgtypes.FilterValueURL:
 			if link, ok := node.document().elementByID(fn.URL); ok {
 				if f, ok := convertURL(link, state, objectBBox, cache); ok {
@@ -127,7 +105,38 @@ func convertFilter(
 			} else {
 				hasInvalidUrls = true
 			}
+
+			continue
 		}
+
+		if objectBBox == nil {
+			state.opt.warnf(
+				"Filter '%s' has an invalid region. Skipped.",
+				node.elementID(),
+			)
+			continue
+		}
+
+		// Filter functions, unlike `filter` elements, do not have a filter region.
+		// Instead of the one `from_functions` derives from the content, we currently use a fairly
+		// large one. This is far from ideal, but good for now.
+		// TODO: Should be fixed eventually.
+		var region NonZeroRect
+		switch function.(type) {
+		case filter.DropShadowFunction, filter.BlurFunction:
+			region = mustNonZeroRect(path.NonZeroRectFromXYWH(-0.5, -0.5, 2.0, 2.0))
+		default:
+			region = mustNonZeroRect(path.NonZeroRectFromXYWH(-0.1, -0.1, 1.2, 1.2))
+		}
+		rect := convertRectFilter(region.BBoxTransform(*objectBBox))
+
+		flt := filter.FilterFromFunctions[*Group]([]filter.FilterFunction{function}, rect)
+		flt.Region = rect
+
+		filters = append(filters, &Filter{
+			id:     cache.genFilterID(),
+			Filter: flt,
+		})
 	}
 
 	// If a `filter` attribute had urls pointing to a missing elements
@@ -161,8 +170,8 @@ func convertURL(
 	// and will become node-specific.
 	cacheable := units == unitsUserSpaceOnUse && primitiveUnits == unitsUserSpaceOnUse
 	if cacheable {
-		if filter, ok := cache.filters[node.elementID()]; ok {
-			return filter, true
+		if flt, ok := cache.filters[node.elementID()]; ok {
+			return flt, true
 		}
 	}
 
@@ -220,7 +229,7 @@ func convertURL(
 	if !ok {
 		return nil, false
 	}
-	primitives := collectChildren(
+	flt := collectChildren(
 		nodeWithPrimitives,
 		primitiveUnits,
 		state,
@@ -228,7 +237,7 @@ func convertURL(
 		rect,
 		cache,
 	)
-	if len(primitives) == 0 {
+	if len(flt.Nodes()) == 0 {
 		return nil, false
 	}
 
@@ -242,15 +251,11 @@ func convertURL(
 	}
 	idCopy := id.get()
 
-	filter := &Filter{
-		id:         id,
-		rect:       rect,
-		primitives: primitives,
-	}
+	f := &Filter{id: id, Filter: flt}
 
-	cache.filters[idCopy] = filter
+	cache.filters[idCopy] = f
 
-	return filter, true
+	return f, true
 }
 
 // findFilterWithPrimitives is find_filter_with_primitives in usvg
@@ -278,391 +283,287 @@ func findFilterWithPrimitives(node svgNode) (svgNode, bool) {
 	return svgNode{}, false
 }
 
-// filterResults is FilterResults in usvg src/parser/filter.rs.
-type filterResults struct {
-	names map[string]struct{}
-	idx   int
+// resultFilter is the Option<&str> of the attribute result of a filter
+// primitive, which collect_children in usvg src/parser/filter.rs keeps for
+// each primitive. It ports no upstream type.
+type resultFilter struct {
+	name string
+	ok   bool
 }
 
 // collectChildren is collect_children in usvg src/parser/filter.rs.
 func collectChildren(
-	filter svgNode,
+	flt svgNode,
 	units units,
 	state *converterState,
 	objectBBox *NonZeroRect,
 	filterRegion NonZeroRect,
 	cache *converterCache,
-) []PrimitiveFilter {
-	var primitives []PrimitiveFilter
+) filter.Filter[*Group] {
+	converted := filter.NewFilter[*Group](convertRectFilter(filterRegion))
+	var results []resultFilter
 
-	results := &filterResults{
-		names: map[string]struct{}{},
-		idx:   1,
-	}
-
-	var scale Size
+	var bbox *NonZeroRect
 	if units == unitsObjectBoundingBox {
 		if objectBBox == nil {
 			// No need to warn. Already checked.
-			return nil
+			return converted
 		}
-		scale = objectBBox.Size()
-	} else {
-		scale = mustSize(path.SizeFromWH(1.0, 1.0))
+		bbox = objectBBox
+	}
+	scale := mustSize(path.SizeFromWH(1.0, 1.0))
+	if bbox != nil {
+		scale = bbox.Size()
 	}
 
-	for child := range filter.children() {
+	for child := range flt.children() {
 		tagName, ok := child.tagName()
 		if !ok {
 			continue
 		}
 
-		defaultSubregion := defaultPrimitiveSubregion(child, primitives, filterRegion)
-		filterSubregion, ok := resolvePrimitiveRegion(child, units, state, objectBBox, defaultSubregion)
-		if !ok {
-			break
-		}
-
-		var kind KindFilter
+		subregion := convertSubregion(child, units, state, bbox)
+		var node filter.Node[*Group]
 		switch tagName {
 		case EIdFeDropShadow:
-			kind = convertDropShadow(child, scale, primitives)
+			node = convertDropShadow(child, scale, results)
 		case EIdFeGaussianBlur:
-			kind = convertGaussianBlur(child, scale, primitives)
+			node = convertGaussianBlur(child, scale, results)
 		case EIdFeOffset:
-			kind = convertOffset(child, scale, primitives)
+			node = convertOffset(child, scale, results)
 		case EIdFeBlend:
-			kind = convertBlend(child, primitives)
+			node = convertBlend(child, results)
 		case EIdFeFlood:
-			kind = convertFlood(child)
+			node = filter.NewNode[*Group](convertFlood(child))
 		case EIdFeComposite:
-			kind = convertComposite(child, primitives)
+			node = convertComposite(child, results)
 		case EIdFeMerge:
-			kind = convertMerge(child, primitives)
+			node = convertMerge(child, results)
 		case EIdFeTile:
-			kind = convertTile(child, primitives)
+			node = convertTile(child, results)
 		case EIdFeImage:
-			kind = convertImageFilter(child, filterSubregion, state, cache)
+			node = convertImageFilter(child, subregion, filterRegion, state, cache)
 		case EIdFeComponentTransfer:
-			kind = convertComponentTransfer(child, primitives)
+			node = convertComponentTransfer(child, results)
 		case EIdFeColorMatrix:
-			kind = convertColorMatrix(child, primitives)
+			node = convertColorMatrix(child, results)
 		case EIdFeConvolveMatrix:
-			if kind, ok = convertConvolveMatrix(child, primitives); !ok {
-				kind = createDummyPrimitive()
-			}
+			node = convertConvolveMatrix(child, results)
 		case EIdFeMorphology:
-			kind = convertMorphology(child, scale, primitives)
+			node = convertMorphology(child, scale, results)
 		case EIdFeDisplacementMap:
-			kind = convertDisplacementMap(child, scale, primitives)
+			node = convertDisplacementMap(child, scale, results)
 		case EIdFeTurbulence:
-			kind = convertTurbulence(child)
+			node = convertTurbulence(child)
 		case EIdFeDiffuseLighting:
-			if kind, ok = convertDiffuseLighting(child, primitives); !ok {
-				kind = createDummyPrimitive()
+			if node, ok = convertDiffuseLighting(child, results); !ok {
+				node = transparentBlack(child, results)
 			}
 		case EIdFeSpecularLighting:
-			if kind, ok = convertSpecularLighting(child, primitives); !ok {
-				kind = createDummyPrimitive()
+			if node, ok = convertSpecularLighting(child, results); !ok {
+				node = transparentBlack(child, results)
 			}
 		default:
 			state.opt.warnf("'%s' is not a valid filter primitive. Skipped.", tagName)
 			continue
 		}
 
+		node.Subregion = subregion
 		colorInterpolation, ok := nodeFindAttribute(child, AIdColorInterpolationFilters, fromValueColorInterpolationFilter)
 		if !ok {
-			colorInterpolation = DefaultColorInterpolationFilter()
+			colorInterpolation = filter.ColorInterpolationLinearRGB
 		}
+		node.ColorInterpolation = colorInterpolation
 
-		primitives = append(primitives, PrimitiveFilter{
-			rect:               filterSubregion,
-			colorInterpolation: colorInterpolation,
-			result:             genResult(child, results),
-			kind:               kind,
-		})
+		converted.Push(node)
+		result, ok := child.attributeStr(AIdResult)
+		results = append(results, resultFilter{name: result, ok: ok})
 	}
 
-	// TODO: remove primitives which results are not used
-
-	return primitives
+	return converted
 }
 
-// defaultPrimitiveSubregion is default_primitive_subregion in usvg
-// src/parser/filter.rs. It returns the subregion a primitive uses for its
-// omitted `x`, `y`, `width` and `height`.
-//
-// <https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion>
-//
-// Port: the chain of the iterators of the inputs becomes two loops, which
-// resolve each input in the same order, and stop at the same input.
-func defaultPrimitiveSubregion(
-	fe svgNode,
-	primitives []PrimitiveFilter,
-	filterRegion NonZeroRect,
-) NonZeroRect {
-	var inputAttrs []AId
-	tagName, hasTagName := fe.tagName()
-	if hasTagName {
-		switch tagName {
-		case EIdFeBlend, EIdFeComposite, EIdFeDisplacementMap:
-			inputAttrs = []AId{AIdIn, AIdIn2}
-		case EIdFeColorMatrix,
-			EIdFeComponentTransfer,
-			EIdFeConvolveMatrix,
-			EIdFeDiffuseLighting,
-			EIdFeDropShadow,
-			EIdFeGaussianBlur,
-			EIdFeMorphology,
-			EIdFeOffset,
-			EIdFeSpecularLighting:
-			inputAttrs = []AId{AIdIn}
-		}
-	}
-
-	union := defaultBBox()
-	// expand adds the rect of the primitive of input to union. It returns
-	// false when the input is not a reference to a primitive.
-	expand := func(input InputFilter) bool {
-		if input.Kind != InputFilterReference {
-			return false
-		}
-
-		for _, p := range slices.Backward(primitives) {
-			if p.result == input.Reference {
-				union = union.expand(bboxFromNonZeroRect(p.rect))
-				return true
-			}
-		}
-		return false
-	}
-
-	if hasTagName && tagName == EIdFeMerge {
-		for n := range fe.children() {
-			if !expand(resolveInput(n, AIdIn, primitives)) {
-				return filterRegion
-			}
-		}
-	}
-	for _, aid := range inputAttrs {
-		if !expand(resolveInput(fe, aid, primitives)) {
-			return filterRegion
-		}
-	}
-
-	if r, ok := union.toNonZeroRect(); ok {
-		return r
-	}
-	return filterRegion
+// convertRectFilter is convert_rect in usvg src/parser/filter.rs. It takes
+// the name of its module, because other modules have a function of the same
+// name (D10).
+func convertRectFilter(rect NonZeroRect) filter.Rect {
+	return filter.RectFromLTRB(rect.Left(), rect.Top(), rect.Right(), rect.Bottom())
 }
 
-// resolvePrimitiveRegion is resolve_primitive_region in usvg
-// src/parser/filter.rs.
-func resolvePrimitiveRegion(
+// convertSubregion is convert_subregion in usvg src/parser/filter.rs.
+func convertSubregion(
 	fe svgNode,
 	units units,
 	state *converterState,
 	bbox *NonZeroRect,
-	defaultRegion NonZeroRect,
-) (NonZeroRect, bool) {
-	x, hasX := fe.tryConvertLength(AIdX, units, state)
-	y, hasY := fe.tryConvertLength(AIdY, units, state)
-	width, hasWidth := fe.tryConvertLength(AIdWidth, units, state)
-	height, hasHeight := fe.tryConvertLength(AIdHeight, units, state)
+) filter.Subregion {
+	length := func(aid AId) filter.Optional[float32] {
+		v, ok := fe.tryConvertLength(aid, units, state)
+		return filter.Optional[float32]{Value: v, Valid: ok}
+	}
+	subregion := filter.Subregion{
+		X:      length(AIdX),
+		Y:      length(AIdY),
+		Width:  length(AIdWidth),
+		Height: length(AIdHeight),
+	}
 
-	if units == unitsObjectBoundingBox {
-		if bbox == nil {
-			return NonZeroRect{}, false
+	if bbox != nil {
+		if subregion.X.Valid {
+			subregion.X.Value = bbox.X() + float32(subregion.X.Value*bbox.Width())
 		}
-		if hasX {
-			x = float32(x*bbox.Width()) + bbox.X()
+		if subregion.Y.Valid {
+			subregion.Y.Value = bbox.Y() + float32(subregion.Y.Value*bbox.Height())
 		}
-		if hasY {
-			y = float32(y*bbox.Height()) + bbox.Y()
+		if subregion.Width.Valid {
+			subregion.Width.Value *= bbox.Width()
 		}
-		if hasWidth {
-			width *= bbox.Width()
-		}
-		if hasHeight {
-			height *= bbox.Height()
+		if subregion.Height.Valid {
+			subregion.Height.Value *= bbox.Height()
 		}
 	}
 
-	or := func(v float32, ok bool, def float32) float32 {
-		if ok {
-			return v
-		}
-		return def
-	}
-	return path.NonZeroRectFromXYWH(
-		or(x, hasX, defaultRegion.X()),
-		or(y, hasY, defaultRegion.Y()),
-		or(width, hasWidth, defaultRegion.Width()),
-		or(height, hasHeight, defaultRegion.Height()),
+	return subregion
+}
+
+// transparentBlack is transparent_black in usvg src/parser/filter.rs.
+//
+// A malformed filter primitive produces transparent black. Unlike a transparent `feFlood`, a zero
+// color matrix keeps the input that the default subregion is derived from.
+func transparentBlack(fe svgNode, results []resultFilter) filter.Node[*Group] {
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](
+		filter.NewColorMatrix([20]float32{}),
+		input,
 	)
 }
 
-// createDummyPrimitive is create_dummy_primitive in usvg
-// src/parser/filter.rs.
-//
-// A malformed filter primitive usually should produce a transparent image.
-// But since `FilterKind` structs are designed to always be valid,
-// we are using `FeFlood` as fallback.
-func createDummyPrimitive() KindFilter {
-	return &FloodFilter{
-		color:   ColorBlack(),
-		opacity: 0,
-	}
-}
-
 // resolveInput is resolve_input in usvg src/parser/filter.rs.
-func resolveInput(node svgNode, aid AId, primitives []PrimitiveFilter) InputFilter {
-	if s, ok := node.attributeStr(aid); ok {
-		input := parseIn(s, node.doc.opt)
-
-		// If `in` references an unknown `result` than fallback
-		// to previous result or `SourceGraphic`.
-		if input.Kind == InputFilterReference {
-			found := false
-			for i := range primitives {
-				if primitives[i].result == input.Reference {
-					found = true
-					break
-				}
-			}
-			if !found {
-				if len(primitives) > 0 {
-					return InputFilter{Kind: InputFilterReference, Reference: primitives[len(primitives)-1].result}
-				}
-				return InputFilter{Kind: InputFilterSourceGraphic}
-			}
+func resolveInput(node svgNode, aid AId, results []resultFilter) filter.Input {
+	// Without `in`, or with an `in` that references an unknown `result`, the input is the result
+	// of the previous primitive, or `SourceGraphic` for the first one.
+	previous := func() filter.Input {
+		if len(results) == 0 {
+			return filter.SourceGraphic
 		}
-
-		return input
+		return filter.ResultInput(len(results) - 1)
 	}
-	if len(primitives) > 0 {
-		// If `in` is not set and this is not the first primitive
-		// than the input is a result of the previous primitive.
-		return InputFilter{Kind: InputFilterReference, Reference: primitives[len(primitives)-1].result}
-	}
-	// If `in` is not set and this is the first primitive
-	// than the input is `SourceGraphic`.
-	return InputFilter{Kind: InputFilterSourceGraphic}
-}
 
-// parseIn is parse_in in usvg src/parser/filter.rs.
-//
-// Port: Go takes the options for the logger (D20).
-func parseIn(s string, opt *options) InputFilter {
-	switch s {
-	case "SourceGraphic": //nolint:goconst // an SVG keyword, as upstream writes it
-		return InputFilter{Kind: InputFilterSourceGraphic}
-	case "SourceAlpha": //nolint:goconst // an SVG keyword, as upstream writes it
-		return InputFilter{Kind: InputFilterSourceAlpha}
+	name, ok := node.attributeStr(aid)
+	if !ok {
+		return previous()
+	}
+	switch name {
+	case "SourceGraphic":
+		return filter.SourceGraphic
+	case "SourceAlpha":
+		return filter.SourceAlpha
 	case "BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint":
-		opt.warnf("%s filter input isn't supported and not planed.", s)
-		return InputFilter{Kind: InputFilterSourceGraphic}
+		node.doc.opt.warnf("%s filter input isn't supported and not planed.", name)
+		return filter.SourceGraphic
 	}
-	return InputFilter{Kind: InputFilterReference, Reference: s}
-}
-
-// genResult is gen_result in usvg src/parser/filter.rs.
-func genResult(node svgNode, results *filterResults) string {
-	if s, ok := node.attributeStr(AIdResult); ok {
-		// Remember predefined result.
-		results.names[s] = struct{}{}
-		results.idx++
-
-		return s
-	}
-	// Generate an unique name for `result`.
-	for {
-		name := "result" + strconv.Itoa(results.idx)
-		results.idx++
-
-		if _, ok := results.names[name]; !ok {
-			return name
+	for i, result := range slices.Backward(results) {
+		if result.ok && result.name == name {
+			return filter.ResultInput(i)
 		}
 	}
+	return previous()
 }
 
 // convertBlend is convert_blend in usvg src/parser/filter.rs.
-func convertBlend(fe svgNode, primitives []PrimitiveFilter) KindFilter {
-	mode, _ := nodeAttribute(fe, AIdMode, fromValueBlendMode)
-	input1 := resolveInput(fe, AIdIn, primitives)
-	input2 := resolveInput(fe, AIdIn2, primitives)
-	return &BlendFilter{
-		mode:   mode,
-		input1: input1,
-		input2: input2,
+func convertBlend(fe svgNode, results []resultFilter) filter.Node[*Group] {
+	svgMode, _ := nodeAttribute(fe, AIdMode, fromValueBlendMode)
+	var mode filter.BlendMode
+	switch svgMode {
+	case BlendModeNormal, BlendModePlusLighter:
+		mode = filter.BlendModeNormal
+	case BlendModeMultiply:
+		mode = filter.BlendModeMultiply
+	case BlendModeScreen:
+		mode = filter.BlendModeScreen
+	case BlendModeOverlay:
+		mode = filter.BlendModeOverlay
+	case BlendModeDarken:
+		mode = filter.BlendModeDarken
+	case BlendModeLighten:
+		mode = filter.BlendModeLighten
+	case BlendModeColorDodge:
+		mode = filter.BlendModeColorDodge
+	case BlendModeColorBurn:
+		mode = filter.BlendModeColorBurn
+	case BlendModeHardLight:
+		mode = filter.BlendModeHardLight
+	case BlendModeSoftLight:
+		mode = filter.BlendModeSoftLight
+	case BlendModeDifference:
+		mode = filter.BlendModeDifference
+	case BlendModeExclusion:
+		mode = filter.BlendModeExclusion
+	case BlendModeHue:
+		mode = filter.BlendModeHue
+	case BlendModeSaturation:
+		mode = filter.BlendModeSaturation
+	case BlendModeColor:
+		mode = filter.BlendModeColor
+	case BlendModeLuminosity:
+		mode = filter.BlendModeLuminosity
 	}
+	input1 := resolveInput(fe, AIdIn, results)
+	input2 := resolveInput(fe, AIdIn2, results)
+	blend := filter.Blend{
+		Mode:        mode,
+		NoComposite: false,
+	}
+	return filter.NewNode[*Group](blend, input1, input2)
 }
 
 // convertColorMatrix is convert_color_matrix in usvg src/parser/filter.rs.
-func convertColorMatrix(fe svgNode, primitives []PrimitiveFilter) KindFilter {
-	kind, ok := convertColorMatrixKind(fe)
-	if !ok {
-		kind = DefaultColorMatrixKindFilter()
-	}
-	return &ColorMatrixFilter{
-		input: resolveInput(fe, AIdIn, primitives),
-		kind:  kind,
-	}
+func convertColorMatrix(fe svgNode, results []resultFilter) filter.Node[*Group] {
+	matrix, _ := convertColorMatrixKind(fe)
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](matrix, input)
 }
 
 // convertColorMatrixKind is convert_color_matrix_kind in usvg
 // src/parser/filter.rs.
-func convertColorMatrixKind(fe svgNode) (ColorMatrixKindFilter, bool) {
+//
+// Port: the zero value of filter.ColorMatrix, which Go returns with false,
+// is the Default of upstream, the identity matrix.
+func convertColorMatrixKind(fe svgNode) (filter.ColorMatrix, bool) {
 	typ, hasType := fe.attributeStr(AIdType)
 	switch {
 	case hasType && typ == "saturate":
 		if list, ok := nodeAttribute(fe, AIdValues, fromValueNumberList); ok {
 			if len(list) != 0 {
-				n := f32Bound(0.0, list[0], 1.0)
-				return ColorMatrixKindFilterSaturate(mustPositiveF32(path.NewPositiveF32(n))), true
+				return filter.SaturateMatrix(list[0]), true
 			}
-			return ColorMatrixKindFilterSaturate(mustPositiveF32(path.NewPositiveF32(1.0))), true
+			return filter.SaturateMatrix(1.0), true
 		}
 	case hasType && typ == "hueRotate":
 		if list, ok := nodeAttribute(fe, AIdValues, fromValueNumberList); ok {
 			if len(list) != 0 {
-				return ColorMatrixKindFilterHueRotate(list[0]), true
+				return filter.HueRotateMatrix(list[0]), true
 			}
-			return ColorMatrixKindFilterHueRotate(0.0), true
+			return filter.HueRotateMatrix(0.0), true
 		}
 	case hasType && typ == "luminanceToAlpha":
-		return ColorMatrixKindFilterLuminanceToAlpha{}, true
+		return filter.LuminanceToAlphaMatrix(), true
 	default:
 		// Fallback to `matrix`.
 		if list, ok := nodeAttribute(fe, AIdValues, fromValueNumberList); ok {
 			if len(list) == 20 {
-				return ColorMatrixKindFilterMatrix(list), true
+				return filter.NewColorMatrix([20]float32(list)), true
 			}
 		}
 	}
 
-	return nil, false
-}
-
-// mustPositiveF32 is the unwrap of an Option<PositiveF32> that upstream
-// relies on. It panics when ok is false.
-func mustPositiveF32(n PositiveF32, ok bool) PositiveF32 {
-	if !ok {
-		panic("svg: called Option::unwrap() on a None value")
-	}
-	return n
+	return filter.ColorMatrix{}, false
 }
 
 // convertComponentTransfer is convert_component_transfer in usvg
 // src/parser/filter.rs.
-func convertComponentTransfer(fe svgNode, primitives []PrimitiveFilter) KindFilter {
-	kind := &ComponentTransferFilter{
-		input: resolveInput(fe, AIdIn, primitives),
-		funcR: TransferFunctionFilterIdentity{},
-		funcG: TransferFunctionFilterIdentity{},
-		funcB: TransferFunctionFilterIdentity{},
-		funcA: TransferFunctionFilterIdentity{},
-	}
+func convertComponentTransfer(fe svgNode, results []resultFilter) filter.Node[*Group] {
+	var transfer filter.ComponentTransfer
 
 	for child := range fe.children() {
 		if !child.isElement() {
@@ -675,53 +576,50 @@ func convertComponentTransfer(fe svgNode, primitives []PrimitiveFilter) KindFilt
 			}
 			switch tagName {
 			case EIdFeFuncR:
-				kind.funcR = fn
+				transfer.Red = fn
 			case EIdFeFuncG:
-				kind.funcG = fn
+				transfer.Green = fn
 			case EIdFeFuncB:
-				kind.funcB = fn
+				transfer.Blue = fn
 			case EIdFeFuncA:
-				kind.funcA = fn
+				transfer.Alpha = fn
 			}
 		}
 	}
 
-	return kind
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](transfer, input)
 }
 
 // convertTransferFunction is convert_transfer_function in usvg
 // src/parser/filter.rs.
-func convertTransferFunction(node svgNode) (TransferFunctionFilter, bool) {
+func convertTransferFunction(node svgNode) (filter.TransferFunction, bool) {
 	typ, ok := node.attributeStr(AIdType)
 	if !ok {
-		return nil, false
+		return filter.TransferFunction{}, false
 	}
 	switch typ {
 	case "identity":
-		return TransferFunctionFilterIdentity{}, true
+		return filter.TransferFunction{}, true
 	case "table":
-		if values, ok := nodeAttribute(node, AIdTableValues, fromValueNumberList); ok {
-			return TransferFunctionFilterTable(values), true
-		}
-		return TransferFunctionFilterTable{}, true
+		values, _ := nodeAttribute(node, AIdTableValues, fromValueNumberList)
+		return filter.TransferTable(values), true
 	case "discrete":
-		if values, ok := nodeAttribute(node, AIdTableValues, fromValueNumberList); ok {
-			return TransferFunctionFilterDiscrete(values), true
-		}
-		return TransferFunctionFilterDiscrete{}, true
+		values, _ := nodeAttribute(node, AIdTableValues, fromValueNumberList)
+		return filter.TransferDiscrete(values), true
 	case "linear":
-		return TransferFunctionFilterLinear{
-			Slope:     attrF32Or(node, AIdSlope, 1.0),
-			Intercept: attrF32Or(node, AIdIntercept, 0.0),
-		}, true
+		return filter.TransferLinear(
+			attrF32Or(node, AIdSlope, 1.0),
+			attrF32Or(node, AIdIntercept, 0.0),
+		), true
 	case "gamma":
-		return TransferFunctionFilterGamma{
-			Amplitude: attrF32Or(node, AIdAmplitude, 1.0),
-			Exponent:  attrF32Or(node, AIdExponent, 1.0),
-			Offset:    attrF32Or(node, AIdOffset, 0.0),
-		}, true
+		return filter.TransferGamma(
+			attrF32Or(node, AIdAmplitude, 1.0),
+			attrF32Or(node, AIdExponent, 1.0),
+			attrF32Or(node, AIdOffset, 0.0),
+		), true
 	}
-	return nil, false
+	return filter.TransferFunction{}, false
 }
 
 // attrF32Or is the Rust expression `node.attribute::<f32>(aid).unwrap_or(def)`.
@@ -733,62 +631,46 @@ func attrF32Or(node svgNode, aid AId, def float32) float32 {
 }
 
 // convertComposite is convert_composite in usvg src/parser/filter.rs.
-func convertComposite(fe svgNode, primitives []PrimitiveFilter) KindFilter {
+func convertComposite(fe svgNode, results []resultFilter) filter.Node[*Group] {
 	op, ok := fe.attributeStr(AIdOperator)
 	if !ok {
 		op = "over"
 	}
-	var operator CompositeOperatorFilter
+	var operator filter.CompositeOperator
 	switch op {
 	case "in":
-		operator = CompositeOperatorFilter{Kind: CompositeOperatorFilterIn}
+		operator = filter.CompositeOperator{Kind: filter.CompositeIn}
 	case "out":
-		operator = CompositeOperatorFilter{Kind: CompositeOperatorFilterOut}
+		operator = filter.CompositeOperator{Kind: filter.CompositeOut}
 	case "atop":
-		operator = CompositeOperatorFilter{Kind: CompositeOperatorFilterAtop}
+		operator = filter.CompositeOperator{Kind: filter.CompositeAtop}
 	case "xor":
-		operator = CompositeOperatorFilter{Kind: CompositeOperatorFilterXor}
+		operator = filter.CompositeOperator{Kind: filter.CompositeXor}
 	case "lighter":
-		operator = CompositeOperatorFilter{Kind: CompositeOperatorFilterLighter}
+		operator = filter.CompositeOperator{Kind: filter.CompositeLighter}
 	case "arithmetic":
-		operator = CompositeOperatorFilter{
-			Kind: CompositeOperatorFilterArithmetic,
+		operator = filter.CompositeOperator{
+			Kind: filter.CompositeArithmetic,
 			K1:   attrF32Or(fe, AIdK1, 0.0),
 			K2:   attrF32Or(fe, AIdK2, 0.0),
 			K3:   attrF32Or(fe, AIdK3, 0.0),
 			K4:   attrF32Or(fe, AIdK4, 0.0),
 		}
 	default:
-		operator = CompositeOperatorFilter{Kind: CompositeOperatorFilterOver}
+		operator = filter.CompositeOperator{Kind: filter.CompositeOver}
 	}
 
-	input1 := resolveInput(fe, AIdIn, primitives)
-	input2 := resolveInput(fe, AIdIn2, primitives)
-
-	return &CompositeFilter{
-		operator: operator,
-		input1:   input1,
-		input2:   input2,
-	}
+	input1 := resolveInput(fe, AIdIn, results)
+	input2 := resolveInput(fe, AIdIn2, results)
+	return filter.NewNode[*Group](
+		filter.Composite{Operator: operator},
+		input1, input2,
+	)
 }
 
 // asI32 is the Rust cast `x as i32` of an f32: it rounds toward zero,
 // saturates, and gives 0 for NaN.
 func asI32(x float32) int32 {
-	switch {
-	case x != x:
-		return 0
-	case x >= 2147483648.0:
-		return math.MaxInt32
-	case x <= -2147483648.0:
-		return math.MinInt32
-	}
-	return int32(x)
-}
-
-// asI32F64 is the Rust cast `x as i32` of an f64: it rounds toward zero,
-// saturates, and gives 0 for NaN.
-func asI32F64(x float64) int32 {
 	switch {
 	case x != x:
 		return 0
@@ -814,261 +696,181 @@ func asU32(x float32) uint32 {
 
 // convertConvolveMatrix is convert_convolve_matrix in usvg
 // src/parser/filter.rs.
-func convertConvolveMatrix(fe svgNode, primitives []PrimitiveFilter) (KindFilter, bool) {
-	parseTarget := func(target float32, hasTarget bool, order uint32) (uint32, bool) {
-		defaultTarget := asU32(float32(math.Floor(float64(float32(order) / 2.0))))
-		if !hasTarget {
-			target = float32(defaultTarget)
-		}
-		t := asI32(target)
-		if t < 0 || t >= int32(order) {
-			return 0, false
-		}
-		return uint32(t), true
-	}
-
-	var orderX uint32 = 3
-	var orderY uint32 = 3
-	if value, ok := fe.attributeStr(AIdOrder); ok {
-		s := svgtypes.NewNumberListParser(value)
-		var x int32 = 3
-		if n, ok, err := s.Next(); ok && err == nil {
-			x = asI32F64(n)
-		}
-		y := x
-		if n, ok, err := s.Next(); ok && err == nil {
-			y = asI32F64(n)
-		}
-		if x > 0 && y > 0 {
-			orderX = uint32(x)
-			orderY = uint32(y)
-		}
-	}
-
-	var matrix []float32
-	if list, ok := nodeAttribute(fe, AIdKernelMatrix, fromValueNumberList); ok {
-		if uint(len(list)) == uint(orderX*orderY) {
-			matrix = list
-		}
-	}
-
-	var kernelSum float32
-	for _, v := range matrix {
-		kernelSum += v
-	}
-	// Round up to prevent float precision issues.
-	kernelSum = round32(kernelSum*1_000_000.0) / 1_000_000.0
-	if ApproxZeroUlps32(kernelSum, 4) {
-		kernelSum = 1.0
-	}
-
-	divisor := attrF32Or(fe, AIdDivisor, kernelSum)
-	if ApproxZeroUlps32(divisor, 4) {
-		return nil, false
-	}
-
-	bias := attrF32Or(fe, AIdBias, 0.0)
-
-	tx, hasTx := fe.attributeF32(AIdTargetX)
-	targetX, ok := parseTarget(tx, hasTx, orderX)
-	if !ok {
-		return nil, false
-	}
-	ty, hasTy := fe.attributeF32(AIdTargetY)
-	targetY, ok := parseTarget(ty, hasTy, orderY)
-	if !ok {
-		return nil, false
-	}
-
-	kernelMatrix, ok := newConvolveMatrixDataFilter(targetX, targetY, orderX, orderY, matrix)
-	if !ok {
-		return nil, false
+func convertConvolveMatrix(fe svgNode, results []resultFilter) filter.Node[*Group] {
+	var orderX, orderY uint32 = 3, 3
+	if x, y, ok := convertNumberOptionalNumber(fe, AIdOrder); ok && x >= 1.0 && y >= 1.0 {
+		orderX, orderY = asU32(x), asU32(y)
 	}
 
 	em, ok := fe.attributeStr(AIdEdgeMode)
 	if !ok {
 		em = "duplicate"
 	}
-	var edgeMode EdgeModeFilter
+	var edgeMode filter.EdgeMode
 	switch em {
 	case "none": //nolint:goconst // an SVG keyword, as upstream writes it
-		edgeMode = EdgeModeFilterNone
+		edgeMode = filter.EdgeModeNone
 	case "wrap":
-		edgeMode = EdgeModeFilterWrap
+		edgeMode = filter.EdgeModeWrap
+	case "mirror":
+		edgeMode = filter.EdgeModeMirror
 	default:
-		edgeMode = EdgeModeFilterDuplicate
+		edgeMode = filter.EdgeModeDuplicate
 	}
 
+	kernel, _ := nodeAttribute(fe, AIdKernelMatrix, fromValueNumberList)
+	var divisor filter.Optional[float32]
+	divisor.Value, divisor.Valid = fe.attributeF32(AIdDivisor)
+	var targetX, targetY filter.Optional[int32]
+	if target, ok := fe.attributeF32(AIdTargetX); ok {
+		targetX = filter.Some(asI32(target))
+	}
+	if target, ok := fe.attributeF32(AIdTargetY); ok {
+		targetY = filter.Some(asI32(target))
+	}
 	pa, ok := fe.attributeStr(AIdPreserveAlpha)
-	if !ok {
-		pa = "false" //nolint:goconst // an SVG keyword, as upstream writes it
+	convolve := filter.ConvolveMatrix{
+		OrderX:        orderX,
+		OrderY:        orderY,
+		Kernel:        kernel,
+		Divisor:       divisor,
+		Bias:          attrF32Or(fe, AIdBias, 0.0),
+		TargetX:       targetX,
+		TargetY:       targetY,
+		EdgeMode:      edgeMode,
+		PreserveAlpha: ok && pa == "true", //nolint:goconst // an SVG keyword, as upstream writes it
 	}
-	preserveAlpha := pa == "true" //nolint:goconst // an SVG keyword, as upstream writes it
-
-	d, ok := NewNonZeroF32(divisor)
-	if !ok {
-		panic("svg: called Option::unwrap() on a None value")
-	}
-	return &ConvolveMatrixFilter{
-		input:         resolveInput(fe, AIdIn, primitives),
-		matrix:        kernelMatrix,
-		divisor:       d,
-		bias:          bias,
-		edgeMode:      edgeMode,
-		preserveAlpha: preserveAlpha,
-	}, true
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](convolve, input)
 }
 
 // convertDisplacementMap is convert_displacement_map in usvg
 // src/parser/filter.rs.
-func convertDisplacementMap(fe svgNode, scale Size, primitives []PrimitiveFilter) KindFilter {
-	parseChannel := func(aid AId) ColorChannelFilter {
+func convertDisplacementMap(fe svgNode, scale Size, results []resultFilter) filter.Node[*Group] {
+	parseChannel := func(aid AId) filter.ColorChannel {
 		v, ok := fe.attributeStr(aid)
 		if !ok {
 			v = "A"
 		}
 		switch v {
 		case "R":
-			return ColorChannelFilterR
+			return filter.ColorChannelR
 		case "G":
-			return ColorChannelFilterG
+			return filter.ColorChannelG
 		case "B":
-			return ColorChannelFilterB
+			return filter.ColorChannelB
 		}
-		return ColorChannelFilterA
+		return filter.ColorChannelA
 	}
 
 	// TODO: should probably split scale to scale_x and scale_y
 	//       to handle `primitiveUnits=objectBoundingBox` with a non-square bbox.
 	s := (scale.Width() + scale.Height()) / 2.0
 
-	return &DisplacementMapFilter{
-		input1:           resolveInput(fe, AIdIn, primitives),
-		input2:           resolveInput(fe, AIdIn2, primitives),
-		scale:            attrF32Or(fe, AIdScale, 0.0) * s,
-		xChannelSelector: parseChannel(AIdXChannelSelector),
-		yChannelSelector: parseChannel(AIdYChannelSelector),
+	m := filter.DisplacementMap{
+		Scale:    attrF32Or(fe, AIdScale, 0.0) * s,
+		XChannel: parseChannel(AIdXChannelSelector),
+		YChannel: parseChannel(AIdYChannelSelector),
 	}
+	input1 := resolveInput(fe, AIdIn, results)
+	input2 := resolveInput(fe, AIdIn2, results)
+	return filter.NewNode[*Group](m, input1, input2)
 }
 
 // convertDropShadow is convert_drop_shadow in usvg src/parser/filter.rs.
-func convertDropShadow(fe svgNode, scale Size, primitives []PrimitiveFilter) KindFilter {
-	stdDevX, stdDevY := convertStdDevAttr(fe, scale, "2 2")
-
-	svgColor, ok := nodeAttribute(fe, AIdFloodColor, fromValueColor)
-	if !ok {
-		svgColor = svgtypes.ColorBlack()
+func convertDropShadow(fe svgNode, scale Size, results []resultFilter) filter.Node[*Group] {
+	stdDevX, stdDevY := convertStdDevAttr(fe, scale, 2.0)
+	flood := convertFlood(fe)
+	shadow := filter.DropShadow{
+		Dx:      attrF32Or(fe, AIdDx, 2.0) * scale.Width(),
+		Dy:      attrF32Or(fe, AIdDy, 2.0) * scale.Height(),
+		StdDevX: stdDevX,
+		StdDevY: stdDevY,
+		Color:   flood.Color,
+		Opacity: flood.Opacity,
 	}
-	color, opacity := splitAlpha(svgColor)
-
-	floodOpacity, ok := fe.attributeOpacity(AIdFloodOpacity)
-	if !ok {
-		floodOpacity = path.NormalizedF32One
-	}
-
-	return &DropShadowFilter{
-		input:   resolveInput(fe, AIdIn, primitives),
-		dx:      attrF32Or(fe, AIdDx, 2.0) * scale.Width(),
-		dy:      attrF32Or(fe, AIdDy, 2.0) * scale.Height(),
-		stdDevX: stdDevX,
-		stdDevY: stdDevY,
-		color:   color,
-		opacity: opacity.Mul(floodOpacity),
-	}
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](shadow, input)
 }
 
 // convertFlood is convert_flood in usvg src/parser/filter.rs.
-func convertFlood(fe svgNode) KindFilter {
-	svgColor, ok := nodeAttribute(fe, AIdFloodColor, fromValueColor)
+func convertFlood(fe svgNode) filter.Flood {
+	color, ok := nodeAttribute(fe, AIdFloodColor, fromValueColor)
 	if !ok {
-		svgColor = svgtypes.ColorBlack()
+		color = svgtypes.ColorBlack()
 	}
-	color, opacity := splitAlpha(svgColor)
-
-	floodOpacity, ok := fe.attributeOpacity(AIdFloodOpacity)
+	opacity, ok := fe.attributeOpacity(AIdFloodOpacity)
 	if !ok {
-		floodOpacity = path.NormalizedF32One
+		opacity = path.NormalizedF32One
 	}
 
-	return &FloodFilter{
-		color:   color,
-		opacity: opacity.Mul(floodOpacity),
+	return filter.Flood{
+		Color:   convertColorFilter(color),
+		Opacity: opacity.Get(),
 	}
 }
 
 // convertGaussianBlur is convert_gaussian_blur in usvg src/parser/filter.rs.
-func convertGaussianBlur(fe svgNode, scale Size, primitives []PrimitiveFilter) KindFilter {
-	stdDevX, stdDevY := convertStdDevAttr(fe, scale, "0 0")
-	return &GaussianBlurFilter{
-		input:   resolveInput(fe, AIdIn, primitives),
-		stdDevX: stdDevX,
-		stdDevY: stdDevY,
+func convertGaussianBlur(fe svgNode, scale Size, results []resultFilter) filter.Node[*Group] {
+	stdDevX, stdDevY := convertStdDevAttr(fe, scale, 0.0)
+	blur := filter.GaussianBlur{
+		StdDevX:  stdDevX,
+		StdDevY:  stdDevY,
+		EdgeMode: filter.EdgeModeNone,
 	}
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](blur, input)
 }
 
 // convertStdDevAttr is convert_std_dev_attr in usvg src/parser/filter.rs.
-func convertStdDevAttr(fe svgNode, scale Size, def string) (PositiveF32, PositiveF32) {
-	text, ok := fe.attributeStr(AIdStdDeviation)
+func convertStdDevAttr(fe svgNode, scale Size, def float32) (float32, float32) {
+	x, y, ok := convertNumberOptionalNumber(fe, AIdStdDeviation)
 	if !ok {
-		text = def
+		x, y = def, def
 	}
-	parser := svgtypes.NewNumberListParser(text)
+	return x * scale.Width(), y * scale.Height()
+}
 
-	next := func() (float64, bool) {
-		n, ok, err := parser.Next()
-		return n, ok && err == nil
-	}
-	n1, has1 := next()
-	n2, has2 := next()
-	// `stdDeviation` must have no more than two values.
-	// Otherwise we should fallback to `0 0`.
-	_, has3 := next()
-
-	var stdDevX, stdDevY float64
-	switch {
-	case has1 && has2 && !has3:
-		stdDevX, stdDevY = n1, n2
-	case has1 && !has2 && !has3:
-		stdDevX, stdDevY = n1, n1
-	default:
-		stdDevX, stdDevY = 0.0, 0.0
-	}
-
-	x := float32(stdDevX) * scale.Width()
-	y := float32(stdDevY) * scale.Height()
-
-	px, ok := path.NewPositiveF32(x)
+// convertNumberOptionalNumber is convert_number_optional_number in usvg
+// src/parser/filter.rs.
+func convertNumberOptionalNumber(fe svgNode, aid AId) (float32, float32, bool) {
+	list, ok := nodeAttribute(fe, aid, fromValueNumberList)
 	if !ok {
-		px = 0
+		return 0, 0, false
 	}
-	py, ok := path.NewPositiveF32(y)
-	if !ok {
-		py = 0
+	switch len(list) {
+	case 1:
+		return list[0], list[0], true
+	case 2:
+		return list[0], list[1], true
 	}
-
-	return px, py
+	return 0, 0, false
 }
 
 // convertImageFilter is convert_image in usvg src/parser/filter.rs.
 func convertImageFilter(
 	fe svgNode,
-	filterSubregion NonZeroRect,
+	subregion filter.Subregion,
+	filterRegion NonZeroRect,
 	state *converterState,
 	cache *converterCache,
-) KindFilter {
-	if kind, ok := convertImageInner(fe, filterSubregion, state, cache); ok {
-		return kind
+) filter.Node[*Group] {
+	if root, ok := convertImageInner(fe, subregion, filterRegion, state, cache); ok {
+		return filter.NewNode[*Group](filter.Image[*Group]{Content: root})
 	}
-	return createDummyPrimitive()
+	flood := filter.DefaultFlood()
+	flood.Color = filter.ColorTransparent
+	return filter.NewNode[*Group](flood)
 }
 
 // convertImageInner is convert_image_inner in usvg src/parser/filter.rs.
 func convertImageInner(
 	fe svgNode,
-	filterSubregion NonZeroRect,
+	subregion filter.Subregion,
+	filterRegion NonZeroRect,
 	state *converterState,
 	cache *converterCache,
-) (KindFilter, bool) {
+) (*Group, bool) {
 	renderingMode, ok := nodeFindAttribute(fe, AIdImageRendering, fromValueImageRendering)
 	if !ok {
 		renderingMode = state.opt.imageRendering
@@ -1109,9 +911,7 @@ func convertImageInner(
 			}
 		}
 
-		f := &ImageFilter{}
-		root.moveInto(&f.root)
-		return f, true
+		return root, true
 	}
 
 	href, ok := nodeTryAttribute(fe, AIdHref, fromValueStr)
@@ -1134,11 +934,15 @@ func convertImageInner(
 	if !ok {
 		aspect = svgtypes.DefaultAspectRatio()
 	}
-
-	rect, ok := filterSubregion.TranslateTo(0.0, 0.0)
+	// The default subregion of `feImage`, which has no inputs, is the filter region.
+	size, ok := path.SizeFromWH(
+		subregion.Width.Or(filterRegion.Width()),
+		subregion.Height.Or(filterRegion.Height()),
+	)
 	if !ok {
 		return nil, false
 	}
+
 	root := emptyGroup()
 	convertInner(
 		imgData,
@@ -1147,72 +951,74 @@ func convertImageInner(
 		renderingMode,
 		aspect,
 		actualSize,
-		rect,
+		size.ToNonZeroRect(0.0, 0.0),
 		cache,
 		root,
 	)
 
-	f := &ImageFilter{}
-	root.moveInto(&f.root)
-	return f, true
+	return root, true
 }
 
 // convertDiffuseLighting is convert_diffuse_lighting in usvg
 // src/parser/filter.rs.
-func convertDiffuseLighting(fe svgNode, primitives []PrimitiveFilter) (KindFilter, bool) {
+func convertDiffuseLighting(fe svgNode, results []resultFilter) (filter.Node[*Group], bool) {
 	lightSource, ok := convertLightSource(fe)
 	if !ok {
-		return nil, false
+		return filter.Node[*Group]{}, false
 	}
-	return &DiffuseLightingFilter{
-		input:           resolveInput(fe, AIdIn, primitives),
-		surfaceScale:    attrF32Or(fe, AIdSurfaceScale, 1.0),
-		diffuseConstant: attrF32Or(fe, AIdDiffuseConstant, 1.0),
-		lightingColor:   convertLightingColor(fe),
-		lightSource:     lightSource,
-	}, true
+	lighting := filter.DiffuseLighting{
+		SurfaceScale:    attrF32Or(fe, AIdSurfaceScale, 1.0),
+		DiffuseConstant: attrF32Or(fe, AIdDiffuseConstant, 1.0),
+		LightingColor:   convertLightingColor(fe),
+		LightSource:     lightSource,
+	}
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](lighting, input), true
 }
 
 // convertSpecularLighting is convert_specular_lighting in usvg
 // src/parser/filter.rs.
-func convertSpecularLighting(fe svgNode, primitives []PrimitiveFilter) (KindFilter, bool) {
+func convertSpecularLighting(fe svgNode, results []resultFilter) (filter.Node[*Group], bool) {
 	lightSource, ok := convertLightSource(fe)
 	if !ok {
-		return nil, false
+		return filter.Node[*Group]{}, false
 	}
 
-	specularExponent := attrF32Or(fe, AIdSpecularExponent, 1.0)
-	if !(1.0 <= specularExponent && specularExponent <= 128.0) {
-		// When exponent is out of range, the whole filter primitive should be ignored.
-		return nil, false
+	lighting := filter.SpecularLighting{
+		SurfaceScale:     attrF32Or(fe, AIdSurfaceScale, 1.0),
+		SpecularConstant: attrF32Or(fe, AIdSpecularConstant, 1.0),
+		SpecularExponent: attrF32Or(fe, AIdSpecularExponent, 1.0),
+		LightingColor:    convertLightingColor(fe),
+		LightSource:      lightSource,
 	}
-
-	specularExponent = f32Bound(1.0, specularExponent, 128.0)
-
-	return &SpecularLightingFilter{
-		input:            resolveInput(fe, AIdIn, primitives),
-		surfaceScale:     attrF32Or(fe, AIdSurfaceScale, 1.0),
-		specularConstant: attrF32Or(fe, AIdSpecularConstant, 1.0),
-		specularExponent: specularExponent,
-		lightingColor:    convertLightingColor(fe),
-		lightSource:      lightSource,
-	}, true
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](lighting, input), true
 }
 
 // convertLightingColor is convert_lighting_color in usvg
 // src/parser/filter.rs.
-func convertLightingColor(node svgNode) Color {
-	// Color's alpha doesn't affect lighting-color. Simply skip it.
+func convertLightingColor(node svgNode) filter.Color {
 	c, ok := nodeAttribute(node, AIdLightingColor, fromValueColor)
 	if !ok {
-		return ColorWhite()
+		c = svgtypes.ColorWhite()
 	}
-	color, _ := splitAlpha(c)
-	return color
+	return convertColorFilter(c)
+}
+
+// convertColorFilter is convert_color in usvg src/parser/filter.rs. It
+// takes the name of its module, because other modules have a function of
+// the same name (D10).
+func convertColorFilter(color svgtypes.Color) filter.Color {
+	return filter.NewColor(
+		float32(color.Red)/255.0,
+		float32(color.Green)/255.0,
+		float32(color.Blue)/255.0,
+		float32(color.Alpha)/255.0,
+	)
 }
 
 // convertLightSource is convert_light_source in usvg src/parser/filter.rs.
-func convertLightSource(parent svgNode) (LightSourceFilter, bool) {
+func convertLightSource(parent svgNode) (filter.LightSource, bool) {
 	var child svgNode
 	found := false
 	for n := range parent.children() {
@@ -1228,36 +1034,27 @@ func convertLightSource(parent svgNode) (LightSourceFilter, bool) {
 	tagName, _ := child.tagName()
 	switch tagName {
 	case EIdFeDistantLight:
-		return DistantLightFilter{
+		return filter.DistantLight{
 			Azimuth:   attrF32Or(child, AIdAzimuth, 0.0),
 			Elevation: attrF32Or(child, AIdElevation, 0.0),
 		}, true
 	case EIdFePointLight:
-		return PointLightFilter{
+		return filter.PointLight{
 			X: attrF32Or(child, AIdX, 0.0),
 			Y: attrF32Or(child, AIdY, 0.0),
 			Z: attrF32Or(child, AIdZ, 0.0),
 		}, true
 	case EIdFeSpotLight:
-		specularExponent := attrF32Or(child, AIdSpecularExponent, 1.0)
-		se, ok := path.NewPositiveF32(specularExponent)
-		if !ok {
-			se = mustPositiveF32(path.NewPositiveF32(1.0))
-		}
-
-		var limitingConeAngle *float32
-		if v, ok := child.attributeF32(AIdLimitingConeAngle); ok {
-			limitingConeAngle = &v
-		}
-
-		return SpotLightFilter{
+		var limitingConeAngle filter.Optional[float32]
+		limitingConeAngle.Value, limitingConeAngle.Valid = child.attributeF32(AIdLimitingConeAngle)
+		return filter.SpotLight{
 			X:                 attrF32Or(child, AIdX, 0.0),
 			Y:                 attrF32Or(child, AIdY, 0.0),
 			Z:                 attrF32Or(child, AIdZ, 0.0),
 			PointsAtX:         attrF32Or(child, AIdPointsAtX, 0.0),
 			PointsAtY:         attrF32Or(child, AIdPointsAtY, 0.0),
 			PointsAtZ:         attrF32Or(child, AIdPointsAtZ, 0.0),
-			SpecularExponent:  se,
+			SpecularExponent:  attrF32Or(child, AIdSpecularExponent, 1.0),
 			LimitingConeAngle: limitingConeAngle,
 		}, true
 	}
@@ -1265,338 +1062,79 @@ func convertLightSource(parent svgNode) (LightSourceFilter, bool) {
 }
 
 // convertMerge is convert_merge in usvg src/parser/filter.rs.
-func convertMerge(fe svgNode, primitives []PrimitiveFilter) KindFilter {
-	var inputs []InputFilter
+func convertMerge(fe svgNode, results []resultFilter) filter.Node[*Group] {
+	var inputs []filter.Input
 	for child := range fe.children() {
-		inputs = append(inputs, resolveInput(child, AIdIn, primitives))
+		inputs = append(inputs, resolveInput(child, AIdIn, results))
 	}
-
-	return &MergeFilter{inputs: inputs}
+	return filter.NewNode[*Group](filter.Merge{}, inputs...)
 }
 
 // convertMorphology is convert_morphology in usvg src/parser/filter.rs.
-func convertMorphology(fe svgNode, scale Size, primitives []PrimitiveFilter) KindFilter {
+func convertMorphology(fe svgNode, scale Size, results []resultFilter) filter.Node[*Group] {
 	op, ok := fe.attributeStr(AIdOperator)
 	if !ok {
 		op = "erode"
 	}
-	operator := MorphologyOperatorFilterErode
+	operator := filter.MorphologyErode
 	if op == "dilate" {
-		operator = MorphologyOperatorFilterDilate
+		operator = filter.MorphologyDilate
 	}
 
-	radiusX := mustPositiveF32(path.NewPositiveF32(scale.Width()))
-	radiusY := mustPositiveF32(path.NewPositiveF32(scale.Height()))
-	if list, ok := nodeAttribute(fe, AIdRadius, fromValueNumberList); ok {
-		var rx, ry float32
-		if len(list) == 2 {
-			rx = list[0]
-			ry = list[1]
-		} else if len(list) == 1 {
-			rx = list[0]
-			ry = list[0] // The same as `rx`.
-		}
-
-		if ApproxZeroUlps32(rx, 4) && ApproxZeroUlps32(ry, 4) {
-			rx = 1.0
-			ry = 1.0
-		}
-
-		// If only one of the values is zero, reset it to 1.0
-		// This is not specified in the spec, but this is how Chrome and Safari work.
-		if ApproxZeroUlps32(rx, 4) && !ApproxZeroUlps32(ry, 4) {
-			rx = 1.0
-		}
-		if !ApproxZeroUlps32(rx, 4) && ApproxZeroUlps32(ry, 4) {
-			ry = 1.0
-		}
-
-		// Both values must be positive.
-		if !math.Signbit(float64(rx)) && !math.Signbit(float64(ry)) {
-			radiusX = mustPositiveF32(path.NewPositiveF32(rx * scale.Width()))
-			radiusY = mustPositiveF32(path.NewPositiveF32(ry * scale.Height()))
-		}
+	radiusX, radiusY, ok := convertNumberOptionalNumber(fe, AIdRadius)
+	if !ok {
+		radiusX, radiusY = 0.0, 0.0
 	}
 
-	return &MorphologyFilter{
-		input:    resolveInput(fe, AIdIn, primitives),
-		operator: operator,
-		radiusX:  radiusX,
-		radiusY:  radiusY,
+	morphology := filter.Morphology{
+		Operator: operator,
+		RadiusX:  radiusX * scale.Width(),
+		RadiusY:  radiusY * scale.Height(),
 	}
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](morphology, input)
 }
 
 // convertOffset is convert_offset in usvg src/parser/filter.rs.
-func convertOffset(fe svgNode, scale Size, primitives []PrimitiveFilter) KindFilter {
-	return &OffsetFilter{
-		input: resolveInput(fe, AIdIn, primitives),
-		dx:    attrF32Or(fe, AIdDx, 0.0) * scale.Width(),
-		dy:    attrF32Or(fe, AIdDy, 0.0) * scale.Height(),
+func convertOffset(fe svgNode, scale Size, results []resultFilter) filter.Node[*Group] {
+	offset := filter.Offset{
+		Dx: attrF32Or(fe, AIdDx, 0.0) * scale.Width(),
+		Dy: attrF32Or(fe, AIdDy, 0.0) * scale.Height(),
 	}
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](offset, input)
 }
 
 // convertTile is convert_tile in usvg src/parser/filter.rs.
-func convertTile(fe svgNode, primitives []PrimitiveFilter) KindFilter {
-	return &TileFilter{
-		input: resolveInput(fe, AIdIn, primitives),
-	}
+func convertTile(fe svgNode, results []resultFilter) filter.Node[*Group] {
+	input := resolveInput(fe, AIdIn, results)
+	return filter.NewNode[*Group](filter.Tile{}, input)
 }
 
 // convertTurbulence is convert_turbulence in usvg src/parser/filter.rs.
-func convertTurbulence(fe svgNode) KindFilter {
-	var baseFrequencyX, baseFrequencyY PositiveF32
-	if list, ok := nodeAttribute(fe, AIdBaseFrequency, fromValueNumberList); ok {
-		var x, y float32
-		if len(list) == 2 {
-			x = list[0]
-			y = list[1]
-		} else if len(list) == 1 {
-			x = list[0]
-			y = list[0] // The same as `x`.
-		}
-
-		if !math.Signbit(float64(x)) && !math.Signbit(float64(y)) {
-			baseFrequencyX = mustPositiveF32(path.NewPositiveF32(x))
-			baseFrequencyY = mustPositiveF32(path.NewPositiveF32(y))
-		}
-	}
-
-	numOctaves := attrF32Or(fe, AIdNumOctaves, 1.0)
-	if math.Signbit(float64(numOctaves)) {
-		numOctaves = 0.0
-	}
-
+func convertTurbulence(fe svgNode) filter.Node[*Group] {
 	t, ok := fe.attributeStr(AIdType)
 	if !ok {
 		t = "turbulence"
 	}
-	kind := TurbulenceKindFilterTurbulence
+	kind := filter.TurbulenceTypeTurbulence
 	if t == "fractalNoise" {
-		kind = TurbulenceKindFilterFractalNoise
+		kind = filter.TurbulenceTypeFractalNoise
+	}
+
+	baseFrequencyX, baseFrequencyY, ok := convertNumberOptionalNumber(fe, AIdBaseFrequency)
+	if !ok {
+		baseFrequencyX, baseFrequencyY = 0.0, 0.0
 	}
 
 	st, hasSt := fe.attributeStr(AIdStitchTiles)
-	return &TurbulenceFilter{
-		baseFrequencyX: baseFrequencyX,
-		baseFrequencyY: baseFrequencyY,
-		numOctaves:     asU32(round32(numOctaves)),
-		seed:           asI32(float32(math.Trunc(float64(attrF32Or(fe, AIdSeed, 0.0))))),
-		stitchTiles:    hasSt && st == "stitch",
-		kind:           kind,
+	turbulence := filter.Turbulence{
+		BaseFrequencyX: baseFrequencyX,
+		BaseFrequencyY: baseFrequencyY,
+		NumOctaves:     asI32(round32(attrF32Or(fe, AIdNumOctaves, 1.0))),
+		Seed:           attrF32Or(fe, AIdSeed, 0.0),
+		StitchTiles:    hasSt && st == "stitch",
+		Kind:           kind,
 	}
-}
-
-// convertGrayscaleFunction is convert_grayscale_function in usvg
-// src/parser/filter.rs.
-func convertGrayscaleFunction(amount float64) KindFilter {
-	a := float32(math.Min(amount, 1.0))
-	return &ColorMatrixFilter{
-		input: InputFilter{Kind: InputFilterSourceGraphic},
-		kind: ColorMatrixKindFilterMatrix{
-			0.2126 + float32(0.7874*(1.0-a)),
-			0.7152 - float32(0.7152*(1.0-a)),
-			0.0722 - float32(0.0722*(1.0-a)),
-			0.0,
-			0.0,
-			0.2126 - float32(0.2126*(1.0-a)),
-			0.7152 + float32(0.2848*(1.0-a)),
-			0.0722 - float32(0.0722*(1.0-a)),
-			0.0,
-			0.0,
-			0.2126 - float32(0.2126*(1.0-a)),
-			0.7152 - float32(0.7152*(1.0-a)),
-			0.0722 + float32(0.9278*(1.0-a)),
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			1.0,
-			0.0,
-		},
-	}
-}
-
-// convertSepiaFunction is convert_sepia_function in usvg
-// src/parser/filter.rs.
-func convertSepiaFunction(amount float64) KindFilter {
-	a := float32(math.Min(amount, 1.0))
-	return &ColorMatrixFilter{
-		input: InputFilter{Kind: InputFilterSourceGraphic},
-		kind: ColorMatrixKindFilterMatrix{
-			0.393 + float32(0.607*(1.0-a)),
-			0.769 - float32(0.769*(1.0-a)),
-			0.189 - float32(0.189*(1.0-a)),
-			0.0,
-			0.0,
-			0.349 - float32(0.349*(1.0-a)),
-			0.686 + float32(0.314*(1.0-a)),
-			0.168 - float32(0.168*(1.0-a)),
-			0.0,
-			0.0,
-			0.272 - float32(0.272*(1.0-a)),
-			0.534 - float32(0.534*(1.0-a)),
-			0.131 + float32(0.869*(1.0-a)),
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			1.0,
-			0.0,
-		},
-	}
-}
-
-// convertSaturateFunction is convert_saturate_function in usvg
-// src/parser/filter.rs.
-func convertSaturateFunction(amount float64) KindFilter {
-	a, ok := path.NewPositiveF32(float32(amount))
-	if !ok {
-		a = 0
-	}
-	return &ColorMatrixFilter{
-		input: InputFilter{Kind: InputFilterSourceGraphic},
-		kind:  ColorMatrixKindFilterSaturate(a),
-	}
-}
-
-// convertHueRotateFunction is convert_hue_rotate_function in usvg
-// src/parser/filter.rs.
-func convertHueRotateFunction(amount svgtypes.Angle) KindFilter {
-	return &ColorMatrixFilter{
-		input: InputFilter{Kind: InputFilterSourceGraphic},
-		kind:  ColorMatrixKindFilterHueRotate(float32(amount.ToDegrees())),
-	}
-}
-
-// convertInvertFunction is convert_invert_function in usvg
-// src/parser/filter.rs.
-func convertInvertFunction(amount float64) KindFilter {
-	a := float32(math.Min(amount, 1.0))
-	return &ComponentTransferFilter{
-		input: InputFilter{Kind: InputFilterSourceGraphic},
-		funcR: TransferFunctionFilterTable{a, 1.0 - a},
-		funcG: TransferFunctionFilterTable{a, 1.0 - a},
-		funcB: TransferFunctionFilterTable{a, 1.0 - a},
-		funcA: TransferFunctionFilterIdentity{},
-	}
-}
-
-// convertOpacityFunction is convert_opacity_function in usvg
-// src/parser/filter.rs.
-func convertOpacityFunction(amount float64) KindFilter {
-	a := float32(math.Min(amount, 1.0))
-	return &ComponentTransferFilter{
-		input: InputFilter{Kind: InputFilterSourceGraphic},
-		funcR: TransferFunctionFilterIdentity{},
-		funcG: TransferFunctionFilterIdentity{},
-		funcB: TransferFunctionFilterIdentity{},
-		funcA: TransferFunctionFilterTable{0.0, a},
-	}
-}
-
-// convertBrightnessFunction is convert_brightness_function in usvg
-// src/parser/filter.rs.
-func convertBrightnessFunction(amount float64) KindFilter {
-	a := float32(amount)
-	return &ComponentTransferFilter{
-		input: InputFilter{Kind: InputFilterSourceGraphic},
-		funcR: TransferFunctionFilterLinear{
-			Slope:     a,
-			Intercept: 0.0,
-		},
-		funcG: TransferFunctionFilterLinear{
-			Slope:     a,
-			Intercept: 0.0,
-		},
-		funcB: TransferFunctionFilterLinear{
-			Slope:     a,
-			Intercept: 0.0,
-		},
-		funcA: TransferFunctionFilterIdentity{},
-	}
-}
-
-// convertContrastFunction is convert_contrast_function in usvg
-// src/parser/filter.rs.
-func convertContrastFunction(amount float64) KindFilter {
-	a := float32(amount)
-	return &ComponentTransferFilter{
-		input: InputFilter{Kind: InputFilterSourceGraphic},
-		funcR: TransferFunctionFilterLinear{
-			Slope:     a,
-			Intercept: -float32(0.5*a) + 0.5,
-		},
-		funcG: TransferFunctionFilterLinear{
-			Slope:     a,
-			Intercept: -float32(0.5*a) + 0.5,
-		},
-		funcB: TransferFunctionFilterLinear{
-			Slope:     a,
-			Intercept: -float32(0.5*a) + 0.5,
-		},
-		funcA: TransferFunctionFilterIdentity{},
-	}
-}
-
-// convertBlurFunction is convert_blur_function in usvg src/parser/filter.rs.
-func convertBlurFunction(node svgNode, stdDev svgtypes.Length, state *converterState) KindFilter {
-	sd, ok := path.NewPositiveF32(convertUserLength(
-		stdDev,
-		node,
-		AIdDx,
-		state,
-	))
-	if !ok {
-		sd = 0
-	}
-	return &GaussianBlurFilter{
-		input:   InputFilter{Kind: InputFilterSourceGraphic},
-		stdDevX: sd,
-		stdDevY: sd,
-	}
-}
-
-// convertDropShadowFunction is convert_drop_shadow_function in usvg
-// src/parser/filter.rs.
-//
-// Port: a nil color is None.
-func convertDropShadowFunction(
-	node svgNode,
-	color *svgtypes.Color,
-	dx svgtypes.Length,
-	dy svgtypes.Length,
-	stdDev svgtypes.Length,
-	state *converterState,
-) KindFilter {
-	sd, ok := path.NewPositiveF32(convertUserLength(
-		stdDev,
-		node,
-		AIdDx,
-		state,
-	))
-	if !ok {
-		sd = 0
-	}
-
-	var svgColor svgtypes.Color
-	if color != nil {
-		svgColor = *color
-	} else if c, ok := nodeFindAttribute(node, AIdColor, fromValueColor); ok {
-		svgColor = c
-	} else {
-		svgColor = svgtypes.ColorBlack()
-	}
-	c, opacity := splitAlpha(svgColor)
-
-	return &DropShadowFilter{
-		input:   InputFilter{Kind: InputFilterSourceGraphic},
-		dx:      convertUserLength(dx, node, AIdDx, state),
-		dy:      convertUserLength(dy, node, AIdDy, state),
-		stdDevX: sd,
-		stdDevY: sd,
-		color:   c,
-		opacity: opacity,
-	}
+	return filter.NewNode[*Group](turbulence)
 }

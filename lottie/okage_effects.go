@@ -7,8 +7,8 @@ package lottie
 
 // This file ports no file of velato. It draws the Gaussian blur and the drop
 // shadow of a layer in the PixmapSink, as ThorVG draws them in
-// src/renderer/cpu_engine/tvgSwPostEffect.cpp, with the box blur of the
-// package filter (D79, D88).
+// src/renderer/cpu_engine/tvgSwPostEffect.cpp, with the blur of the package
+// filter (D79, D88, D108).
 
 import (
 	"math"
@@ -112,20 +112,21 @@ func (s *PixmapSink) applyFilter(l *sinkLayer) pixRect {
 }
 
 // blurBox blurs buf, which holds the RGBA bytes of the pixels of r, with
-// the box blur of the package filter (D79, D88).
+// the blur of the package filter (D79, D88, D108).
 func blurBox(buf []byte, r pixRect, sx, sy float64) {
 	size, ok := path.IntSizeFromWH(uint32(r.x1-r.x0), uint32(r.y1-r.y0))
 	if !ok {
 		return
 	}
 	if p, ok := okage.PixmapFromVec(buf, size); ok {
-		filter.Blur(p, sx, sy, filter.WithBoxBlur())
+		filter.Blur(p, sx, sy)
 	}
 }
 
-// blurPad returns the pixels that the box blur of svg spreads a pixel by,
-// for the standard deviation sigma. Its five boxes spread a pixel by less
-// than 4 sigma.
+// blurPad returns the pixels that the blur of the package filter spreads a
+// pixel by, for the standard deviation sigma. The pad of 4 sigma and 2
+// pixels is wider than the radius of 3 sigma of the Gaussian kernel of
+// filtra.
 func blurPad(sigma float64) int {
 	if sigma == 0 {
 		return 0
@@ -231,7 +232,7 @@ func (s *PixmapSink) dropShadow(l *sinkLayer, scale float64) pixRect {
 			return l.dirty
 		}
 		if m, ok := okage.MaskFromVec(alpha, size); ok {
-			filter.BlurMask(m, sigma, sigma, filter.WithBoxBlur())
+			filter.BlurMask(m, sigma, sigma)
 		}
 	}
 	moved := pixRect{inside.x0 + ox, inside.y0 + oy, inside.x1 + ox, inside.y1 + oy}

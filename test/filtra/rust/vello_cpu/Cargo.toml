@@ -1,0 +1,11 @@
+# The parser of the tests of filtra, tests/src/svg.rs, takes kurbo from
+# vello_cpu. This crate gives it kurbo, the version that vello_cpu 0.3.0
+# takes, without the renderer.
+[package]
+name = "vello_cpu"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+kurbo = "=0.13.1"

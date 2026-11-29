@@ -1,0 +1,28 @@
+# The Rust oracle of the port of filtra (D108). It links filtra at the base
+# commit 3ed2551c, which the Go test unpacks from the checkout
+# upstream/filtra into .cache/filtra/upstream in the root of the repository,
+# with the dispatch of its kernels fixed to the level Fallback of
+# fearless_simd. It parses the SVG files of the tests of filtra with the
+# parser of those tests, tests/src/svg.rs, and applies the filters that the
+# Go tests write as JSON.
+[package]
+name = "okage-filtra-oracle"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+filtra = { path = "../../../.cache/filtra/upstream/filtra" }
+# The feature force_support_fallback gives the level Fallback on x86 and
+# aarch64, where the kernels of filtra otherwise always take a SIMD level.
+fearless_simd = { version = "=1.2.0", default-features = false, features = ["std", "force_support_fallback"] }
+roxmltree = "=0.21.1"
+vello_cpu = { path = "vello_cpu" }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+debug = false

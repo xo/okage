@@ -59,10 +59,10 @@ closes the speed target of D18:
    of the tests of `font-variation-settings`.
 
 10. Phase 10: the 26 commits of resvg after `v0.49.0`, up to `847abd69` on
-    2026-11-05, each in its own okage commit. On 2026-11-25 okage follows
-    resvg up to `1938e970` of 2026-11-23, with svgtypes 0.16.2. The Rust
-    oracle links usvg and resvg at `deda5edb`, the last commit that changes
-    code, and gives the same trees and the same pixels. The
+    2026-11-05, each in its own okage commit. On 2026-11-29 okage follows
+    resvg up to `664c8dc1` of 2026-11-27, with svgtypes 0.16.2 and with the
+    filters of filtra (D108). The Rust oracle links usvg and resvg at
+    `664c8dc1`, and gives the same trees and the same pixels. The
     commits of the crates under `internal/` after their base wait until resvg
     raises their versions (D12).
 

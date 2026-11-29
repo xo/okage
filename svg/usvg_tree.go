@@ -18,6 +18,7 @@ import (
 
 	_ "golang.org/x/image/webp" // Registers the WebP decoder for imageKindActualSize.
 
+	"github.com/xo/okage/filter"
 	"github.com/xo/okage/path"
 )
 
@@ -397,6 +398,38 @@ func (m BlendMode) String() string {
 	return "BlendMode(?)"
 }
 
+// ColorInterpolation is ColorInterpolation in usvg src/tree/mod.rs. It is a
+// color interpolation mode.
+//
+// The default is `ColorInterpolation::LinearRGB`.
+//
+// Port: the zero value is ColorInterpolationSRGB, and
+// DefaultColorInterpolation gives the Default of upstream.
+type ColorInterpolation uint8
+
+// The values of ColorInterpolation.
+const (
+	ColorInterpolationSRGB ColorInterpolation = iota
+	ColorInterpolationLinearRGB
+)
+
+// String returns the Rust name of the value.
+func (c ColorInterpolation) String() string {
+	switch c {
+	case ColorInterpolationSRGB:
+		return "SRGB"
+	case ColorInterpolationLinearRGB:
+		return "LinearRGB"
+	}
+	return "ColorInterpolation(?)"
+}
+
+// DefaultColorInterpolation is the impl Default for ColorInterpolation in
+// usvg src/tree/mod.rs. It returns ColorInterpolationLinearRGB.
+func DefaultColorInterpolation() ColorInterpolation {
+	return ColorInterpolationLinearRGB
+}
+
 // SpreadMethod is SpreadMethod in usvg src/tree/mod.rs. It is a spread
 // method.
 //
@@ -432,7 +465,7 @@ type BaseGradient struct {
 	units              units // used only during parsing
 	transform          Transform
 	spreadMethod       SpreadMethod
-	colorInterpolation ColorInterpolationFilter
+	colorInterpolation ColorInterpolation
 	stops              []Stop
 }
 
@@ -464,7 +497,7 @@ func (g *BaseGradient) SpreadMethod() SpreadMethod {
 // ColorInterpolation is BaseGradient::color_interpolation in usvg
 // src/tree/mod.rs. It returns the color space stop colors are interpolated
 // in.
-func (g *BaseGradient) ColorInterpolation() ColorInterpolationFilter {
+func (g *BaseGradient) ColorInterpolation() ColorInterpolation {
 	return g.colorInterpolation
 }
 
@@ -1074,7 +1107,7 @@ type Mask struct {
 	id                 nonEmptyString
 	rect               NonZeroRect
 	kind               MaskType
-	colorInterpolation ColorInterpolationFilter
+	colorInterpolation ColorInterpolation
 	mask               *Mask
 	root               Group
 }
@@ -1104,7 +1137,7 @@ func (m *Mask) Kind() MaskType {
 // ColorInterpolation is Mask::color_interpolation in usvg src/tree/mod.rs.
 // It returns the color space the luminance of a luminance mask is computed
 // in.
-func (m *Mask) ColorInterpolation() ColorInterpolationFilter {
+func (m *Mask) ColorInterpolation() ColorInterpolation {
 	return m.colorInterpolation
 }
 
@@ -1648,7 +1681,7 @@ func (g *Group) HasChildren() bool {
 func (g *Group) FiltersBoundingBox() (NonZeroRect, bool) {
 	fullRegion := defaultBBox()
 	for _, filter := range g.filters {
-		fullRegion = fullRegion.expand(bboxFromNonZeroRect(filter.rect))
+		fullRegion = fullRegion.expand(bboxFromNonZeroRect(filter.Rect()))
 	}
 
 	return fullRegion.toNonZeroRect()
@@ -1675,10 +1708,10 @@ func (g *Group) Subroots(f func(*Group)) {
 		}
 	}
 
-	for _, filter := range g.filters {
-		for i := range filter.primitives {
-			if image, ok := filter.primitives[i].kind.(*ImageFilter); ok {
-				f(image.Root())
+	for _, flt := range g.filters {
+		for _, node := range flt.Nodes() {
+			if image, ok := node.Primitive.(filter.Image[*Group]); ok {
+				f(image.Content)
 			}
 		}
 	}

@@ -204,6 +204,26 @@ func powBig(x, y float64) *big.Float {
 	return expBigP(e)
 }
 
+// Exp64 is exp for an f64, correctly rounded. filter calls it for the
+// weights of a Gaussian blur, as filtra_core does. It computes with
+// math/big each time, because filter calls it only a few times for each
+// blur.
+func Exp64(x float64) float64 {
+	switch {
+	case x != x:
+		return x
+	case x == 0:
+		return 1
+	case x > 710:
+		return math.Inf(1)
+	case x < -746:
+		return 0
+	}
+	initWide()
+	f, _ := expBigP(fP(x, wprec)).Float64()
+	return f
+}
+
 // Ln64 is ln, the natural logarithm, for an f64, correctly rounded.
 func Ln64(x float64) float64 {
 	switch {

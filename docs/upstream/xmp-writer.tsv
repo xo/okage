@@ -1,1 +1,2 @@
 upstream	date	status	okage	note
+a7be4a596d1c43f032b27ca1ded958b33c8cc038	2026-11-24	ported		Add a pretty mode for human-readable output. Port: lib.rs and types.rs, with the test pretty_output. It is the open pull request typst/xmp-writer#12, on the branch pretty of the fork that krilla takes (D109)

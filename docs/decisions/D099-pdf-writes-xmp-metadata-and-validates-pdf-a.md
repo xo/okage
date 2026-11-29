@@ -1,6 +1,6 @@
 # D99. `pdf` writes XMP metadata and validates PDF/A
 
-Status: Decided, amends D62.
+Status: Decided, amends D62, amended by D109.
 
 D62 left the checks of PDF/A and PDF/UA, their XMP metadata and the
 embedded files out of the base port of krilla. Question 22 asked for that

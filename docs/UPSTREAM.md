@@ -53,7 +53,13 @@ stayed empty until the base port was done. Since then it holds the last
 commit of the ledger of go-tex/math that okage matches. xmp-writer came on
 2026-11-25, for the XMP metadata of `pdf` (D99). Its base commit is
 `9498ae2b`, the commit that krilla `7b15610d` takes from git, and its
-column `matched` holds the same commit.
+column `matched` held the same commit. On 2026-11-29 krilla `70a0aa80` took
+xmp-writer from the fork of LaurenzV, so the row follows the fork, and its
+column `matched` is `a7be4a59` (D109). filtra came on 2026-11-29, for the
+filters of `filter` (D108). Its row covers the four crates of its
+workspace. Its base commit is `3ed2551c`, the head of main on 2026-11-29.
+The base port was done on 2026-11-29, so its column `matched` holds the
+same commit.
 
 ## The checkouts
 
@@ -139,8 +145,7 @@ paths that it changes: Port, then Review, then Not applicable.
 | `crates/usvg/src/<folder>/mod.rs` | `svg/usvg_<folder>.go` | Port |
 | `crates/usvg/src/main.rs` | none | Not applicable. It is the command line tool |
 | `crates/resvg/src/<name>.rs` | `svg/resvg_<name>.go` | Port |
-| `crates/resvg/src/filter/box_blur.rs`, `iir_blur.rs`, `color_matrix.rs` and `component_transfer.rs` | `filter/<name>.go`, such as `filter/box_blur.go` (D88) | Port |
-| `crates/resvg/src/filter/mod.rs` | `svg/resvg_filter.go`, and the parts that the four files above use also in `filter/mod.go` (D88) | Port |
+| `crates/resvg/src/filter/**`, which `d950e16b` removes | none | Not applicable. `filter` ports filtra in its place, and `svg/resvg_filter.go` ports `crates/resvg/src/filter.rs`, which calls it (D108) |
 | `crates/resvg/src/<folder>/<name>.rs` | `svg/resvg_<folder>_<name>.go` | Port |
 | `crates/resvg/src/main.rs` | none | Not applicable. It is the command line tool |
 | `crates/resvg/tests/tests/**` | `svg/testdata/tests/**`, copied byte for byte | Port |
@@ -379,10 +384,12 @@ on 2026-11-18.
 ### xmp-writer
 
 The port is in `internal/xmpwriter`, and it holds the whole crate, with
-the module of its feature `pdfa` (D99). krilla takes the crate from git, at
-the commit `9498ae2b` of version 0.3.3. The checkout `upstream/xmp-writer`
-is a copy of the checkout of cargo for that commit, so no fetch was needed.
-To fetch later commits, clone the URL of the list into the folder. The
+the module of its feature `pdfa` (D99). krilla takes the crate from git.
+From `70a0aa80` of krilla on, it takes the commit `a7be4a59` of the fork
+`https://github.com/LaurenzV/xmp-writer`, on its branch `pretty` (D109).
+The remote `origin` of the checkout `upstream/xmp-writer` is the fork, and
+`git remote set-head origin pretty` points `origin/HEAD` at that branch.
+The remote `typst` keeps `https://github.com/typst/xmp-writer`. The
 crate has no tests, so `internal/xmpwriter/testdata/reference.rs` writes
 the packets of `internal/xmpwriter/testdata/reference.txt`. If a commit
 changes the output, run the program with cargo against that commit, and
@@ -433,6 +440,38 @@ tree, `texmath/layout.go` for the walk of the tree, and `texmath/item.go`
 for `Box`, `Item`, `Draw` and `Path`. The section "When upstream changes"
 of D78 says how a commit that changes a command, the rounding or a fault
 that okage fixed is ported.
+
+### filtra
+
+The port is in the package `filter`, and it holds the four crates of the
+workspace of filtra (D108). A file of the port starts with the short name of
+its crate, `types_`, `core_`, `kernels_` or `filtra_`, then the path of its
+file in `src`, with `_` in place of `/`. A file that ports nothing starts
+with `okage_`. The kernels follow the scalar level `Fallback` of the crate
+`fearless_simd`, which computes each lane of a vector alone. A kernel of
+the port computes one pixel or one lane at a time, with the integer
+arithmetic and the order of the operations of `Fallback`. A private name
+that two files define takes the name of its module or its crate as a
+suffix, as D10 says, such as `horizontalBlur` and `horizontalMorphology`.
+The Rust oracle in `test/filtra` links filtra at the matched commit, at the
+level `Fallback`, and compares each byte, as `test/filtra/doc.go` says.
+
+| Upstream path | okage path | Rule |
+| --- | --- | --- |
+| `filtra_types/src/<name>.rs` | `filter/types_<name>.go`, such as `filter/types_filter.go` | Port |
+| `filtra_types/src/primitive/<name>.rs` | `filter/types_primitive_<name>.go`, and `filter/types_primitive.go` for `mod.rs` | Port |
+| `filtra_core/src/<name>.rs` | `filter/core_<name>.go`, such as `filter/core_blur.go` | Port |
+| `filtra_kernels/src/<name>.rs` | `filter/kernels_<name>.go`, such as `filter/kernels_blur.go` | Port, at the level `Fallback` |
+| `filtra_kernels/src/dispatch.rs` | none | Review. The port has one level, so it has no dispatch. A change that adds a level, or that changes the code of `Fallback` in another file, is Port |
+| `filtra/src/<name>.rs` | `filter/filtra_<name>.go`, such as `filter/filtra_lib.go` | Port |
+| `filtra/src/<folder>/<name>.rs` | `filter/filtra_<folder>_<name>.go`, such as `filter/filtra_plan_planner.go`, and `filter/filtra_<folder>.go` for `mod.rs` | Port |
+| `*/src/lib.rs` of `filtra_types`, `filtra_core` and `filtra_kernels` | none | Review. They only name the modules and the features |
+| the tests of `#[cfg(test)]` in a file of `src` | `filter/<file>_test.go` of the same file | Port |
+| `tests/svg/**` | the scenes of `test/filtra` | Port. The test reads them from the copy of the matched commit |
+| `tests/src/svg.rs` | the oracle in `test/filtra/rust` | Review. The oracle builds this file of the copy of the matched commit |
+| `tests/src/*.rs`, `tests/references/**` | none | Not applicable. The references are drawn with vello_cpu, so they are not a gate for okage |
+| `Cargo.toml`, `Cargo.lock`, `*/Cargo.toml`, `LICENSE-*`, `CHANGELOG.md` | `filter/LICENSE` for the licenses | Review. A new version of `fearless_simd` can change the arithmetic of `Fallback` |
+| everything else | none | Not applicable |
 
 ### File names
 
@@ -657,7 +696,7 @@ skips an upstream whose checkout is missing.
 The column `matched` of an upstream never moves past a commit that is still
 `pending` (D12).
 
-On 2026-11-25 nineteen ledgers exist:
+On 2026-11-29 twenty ledgers exist:
 
 1. `tiny-skia.tsv` holds the three commits after `v0.12.0`. `88c65f6e`
    renames a function in `examples/pattern.rs`, and it is `ported`, because
@@ -678,13 +717,14 @@ On 2026-11-25 nineteen ledgers exist:
    resvg. `e1a4c92d` raises harfrust to 0.15 and skrifa to 0.49. okage ports
    its change to `usvg/src/text`, with go-text in place of the crates, and
    not the new versions of the crates (D9). On 2026-11-29 the ledger holds
-   6 more commits, up to `664c8dc1` of 2026-11-27. `d950e16b` replaces the
-   filters of resvg with the new crate filtra, and it is `pending` until the
-   maintainers decide on that upstream. okage ported the other 5. They take
-   numeric values of font-weight, the paint order of text decorations and
-   pathLength for dashes and for the start offset of a text path. They also
-   skip images too thin to place. The column `matched` stays `1938e970`, and the Rust oracle
-   stays at `deda5edb`, because the filters of filtra come before them.
+   6 more commits, up to `664c8dc1` of 2026-11-27, and each one is
+   `ported`. `d950e16b` replaces the filters of resvg with the new crate
+   filtra, which `filter` ports (D108). The other 5 take numeric values of
+   font-weight, the paint order of text decorations and pathLength for
+   dashes and for the start offset of a text path. They also skip images
+   too thin to place. The column `matched` is `664c8dc1`, and the Rust
+   oracle links usvg and resvg at `664c8dc1`. The oracle runs the kernels
+   of filtra at the level `Fallback`, which `filter` ports.
 3. `strict-num.tsv` holds the 7 commits after the base commit. None of them
    changes code that okage ports, so each one is `not-applicable`, and the
    column `matched` is `76d36feb`.
@@ -738,8 +778,8 @@ On 2026-11-25 nineteen ledgers exist:
    `e3459d06`. 7 are `ported`, and 6 are `not-applicable`, each with its
    reason in its note. On 2026-11-29 the ledger holds `70a0aa80` too. It
    moves xmp-writer to a fork that adds a pretty mode, the open pull
-   request typst/xmp-writer#12. It is `pending` until the maintainers decide
-   on the source of xmp-writer, and the column `matched` stays `7b15610d`.
+   request typst/xmp-writer#12. okage follows the fork (D109) and ports the
+   commit, so the column `matched` is `70a0aa80`.
    pdf-writer has two commits after `fdf09012`. `a10fe0a3` changes only a
    comment of the forms, which the base port leaves out, so it is
    `not-applicable`. `12549ecf` reserves the capacity of a stream in
@@ -776,6 +816,9 @@ On 2026-11-25 nineteen ledgers exist:
     group of one character as that character before its scripts. The other
     6 fix faults that `texmath` already fixed. The column `matched` is
     `55c5deec`.
+12. `filtra.tsv` starts at `3ed2551c`, the head of main of filtra on
+    2026-11-29 (D108). On 2026-11-29 it holds no commit, and the column
+    `matched` is `3ed2551c`.
 
 ## A difference from upstream
 

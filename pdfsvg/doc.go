@@ -60,7 +60,11 @@
 // The port also differs in these ways:
 //
 //  1. resvg draws a filter in upstream. svg draws it in the port, so the
-//     pixels of the image are the pixels of svg (D62, item 10).
+//     pixels of the image are the pixels of svg (D62, item 10). svg follows
+//     the commit d950e16b of resvg, which draws the filters with filtra and
+//     gives usvg the filter tree of filtra_types. pdfsvg reads that tree
+//     with the same code, and the pixels of a filter differ from the pixels
+//     of resvg 0.47, which krilla-svg uses (D108).
 //  2. Draw and RenderGlyph return false where upstream panics: for a tree
 //     whose size gives no rectangle, and for a glyph whose units per em are
 //     not positive.

@@ -223,7 +223,7 @@ func convertBaseGradient(gradient *BaseGradient, opacity Opacity) (okage.SpreadM
 		points = append(points, gradientPoint{stop.Offset().Get(), color})
 	}
 
-	if gradient.ColorInterpolation() == ColorInterpolationFilterLinearRGB {
+	if gradient.ColorInterpolation() == ColorInterpolationLinearRGB {
 		points = linearRGBStops(points)
 	}
 

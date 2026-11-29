@@ -55,6 +55,13 @@ func TestMain(m *testing.M) {
 // ports (D16). build unpacks tiny-skia 0.12.0 from the cache of cargo into
 // .cache/oracle, takes "simd" out of its default features, and patches the
 // oracle to use that copy, so that every answer comes from the scalar code.
+//
+// In the same way, the kernels of filtra, which resvg calls for the filters,
+// take a SIMD level of fearless_simd that Level::new detects, and the port
+// in the package filter follows the level Fallback (D108). build unpacks
+// filtra_kernels 0.1.0 into .cache/oracle, changes its dispatch to the level
+// Fallback as the oracle of test/filtra does, and patches the oracle to use
+// that copy.
 func build() (string, string) {
 	cargo, err := exec.LookPath("cargo")
 	if err != nil {
@@ -68,20 +75,25 @@ func build() (string, string) {
 		return "", err.Error()
 	}
 	manifest := filepath.Join("rust", "Cargo.toml")
-	// The crates must be in the cache of cargo before the copy of
-	// tiny-skia can be made. cargo fetch reads the network only when a
-	// crate is missing.
+	// The crates must be in the cache of cargo before the copies of
+	// tiny-skia and filtra_kernels can be made. cargo fetch reads the
+	// network only when a crate is missing.
 	if out, err := exec.CommandContext(context.Background(), cargo, "fetch", "--quiet",
 		"--manifest-path", manifest).CombinedOutput(); err != nil {
 		return "", fmt.Sprintf("cargo cannot fetch the crates of the oracle: %v\n%s", err, out)
 	}
-	scalar, err := scalarTinySkia(target)
+	scalar, err := unpackCrate(target, "tiny-skia-0.12.0", scalarTinySkia)
 	if err != nil {
 		return "", fmt.Sprintf("making the scalar copy of tiny-skia: %v", err)
 	}
+	kernels, err := unpackCrate(target, "filtra_kernels-0.1.0", fallbackFiltraKernels)
+	if err != nil {
+		return "", fmt.Sprintf("making the copy of filtra_kernels at the level Fallback: %v", err)
+	}
 	cmd := exec.CommandContext(context.Background(), cargo, "build", "--offline", "--release", "--quiet",
 		"--manifest-path", manifest, "--target-dir", target,
-		"--config", fmt.Sprintf("patch.crates-io.tiny-skia.path=%q", scalar))
+		"--config", fmt.Sprintf("patch.crates-io.tiny-skia.path=%q", scalar),
+		"--config", fmt.Sprintf("patch.crates-io.filtra_kernels.path=%q", kernels))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return "", fmt.Sprintf("cargo cannot build the oracle: %v\n%s", err, out)
@@ -89,10 +101,11 @@ func build() (string, string) {
 	return filepath.Join(target, "release", "okage-oracle"), ""
 }
 
-// scalarTinySkia unpacks the crate tiny-skia 0.12.0 from the cache of cargo
-// into dir, takes "simd" out of its default features, and returns the folder
-// of the copy.
-func scalarTinySkia(dir string) (string, error) {
+// unpackCrate unpacks the crate crate, such as tiny-skia-0.12.0, from the
+// cache of cargo into dir, and returns the folder of the copy. edit takes
+// the path of each file in the crate and its bytes, and returns the bytes to
+// write.
+func unpackCrate(dir, crate string, edit func(name string, b []byte) ([]byte, error)) (string, error) {
 	home := os.Getenv("CARGO_HOME")
 	if home == "" {
 		h, err := os.UserHomeDir()
@@ -101,9 +114,9 @@ func scalarTinySkia(dir string) (string, error) {
 		}
 		home = filepath.Join(h, ".cargo")
 	}
-	crates, err := filepath.Glob(filepath.Join(home, "registry", "cache", "*", "tiny-skia-0.12.0.crate"))
+	crates, err := filepath.Glob(filepath.Join(home, "registry", "cache", "*", crate+".crate"))
 	if err != nil || len(crates) == 0 {
-		return "", errors.New("tiny-skia-0.12.0.crate is not in the cache of cargo")
+		return "", fmt.Errorf("%s.crate is not in the cache of cargo", crate)
 	}
 	f, err := os.Open(crates[0])
 	if err != nil {
@@ -124,19 +137,16 @@ func scalarTinySkia(dir string) (string, error) {
 			return "", err
 		}
 		name := filepath.Clean(h.Name)
-		if !strings.HasPrefix(name, "tiny-skia-0.12.0"+string(filepath.Separator)) || h.Typeflag != tar.TypeReg {
+		rel, ok := strings.CutPrefix(name, crate+string(filepath.Separator))
+		if !ok || h.Typeflag != tar.TypeReg {
 			continue
 		}
 		b, err := io.ReadAll(tr)
 		if err != nil {
 			return "", err
 		}
-		if name == filepath.Join("tiny-skia-0.12.0", "Cargo.toml") {
-			s := strings.Replace(string(b), "default = [\n    \"std\",\n    \"simd\",", "default = [\n    \"std\",", 1)
-			if s == string(b) {
-				return "", errors.New("the default features of tiny-skia are not as expected")
-			}
-			b = []byte(s)
+		if b, err = edit(filepath.ToSlash(rel), b); err != nil {
+			return "", err
 		}
 		p := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -146,7 +156,74 @@ func scalarTinySkia(dir string) (string, error) {
 			return "", err
 		}
 	}
-	return filepath.Join(dir, "tiny-skia-0.12.0"), nil
+	return filepath.Join(dir, crate), nil
+}
+
+// scalarTinySkia takes "simd" out of the default features of the crate
+// tiny-skia 0.12.0, for unpackCrate.
+func scalarTinySkia(name string, b []byte) ([]byte, error) {
+	if name != "Cargo.toml" {
+		return b, nil
+	}
+	s := strings.Replace(string(b), "default = [\n    \"std\",\n    \"simd\",", "default = [\n    \"std\",", 1)
+	if s == string(b) {
+		return nil, errors.New("the default features of tiny-skia are not as expected")
+	}
+	return []byte(s), nil
+}
+
+// fallbackCfg is the condition of src/mul_q15.rs of filtra_kernels that
+// leaves out the implementation of MulQ15 for Fallback on x86 and aarch64.
+const fallbackCfg = `#[cfg(not(any(
+    all(target_arch = "aarch64", target_feature = "neon"),
+    all(
+        any(target_arch = "x86", target_arch = "x86_64"),
+        target_feature = "sse2",
+        target_feature = "fxsr"
+    ),
+    all(target_arch = "wasm32", target_feature = "simd128")
+)))]
+`
+
+// fallbackDispatch replaces the macro of src/dispatch.rs of filtra_kernels.
+// It runs each kernel with the token of Fallback.
+const fallbackDispatch = `// The oracle of okage runs each kernel at the level Fallback (D108).
+macro_rules! dispatch {
+    ($simd:pat => $op:expr) => {{
+        use fearless_simd::Simd;
+
+        let token = fearless_simd::Fallback::new();
+        token.vectorize(
+            #[inline(always)]
+            || {
+                let $simd = token;
+                $op
+            },
+        )
+    }};
+}
+
+pub(crate) use dispatch;
+`
+
+// fallbackFiltraKernels changes the crate filtra_kernels 0.1.0 so that each
+// kernel runs at the level Fallback, for unpackCrate. It makes the same
+// changes as the oracle of test/filtra.
+func fallbackFiltraKernels(name string, b []byte) ([]byte, error) {
+	switch name {
+	case "src/dispatch.rs":
+		return []byte(fallbackDispatch), nil
+	case "src/mul_q15.rs":
+		s := string(b)
+		for _, item := range []string{"use fearless_simd::Fallback;", "impl MulQ15 for Fallback {"} {
+			if !strings.Contains(s, fallbackCfg+item) {
+				return nil, fmt.Errorf("mul_q15.rs has no condition before %q", item)
+			}
+			s = strings.Replace(s, fallbackCfg+item, item, 1)
+		}
+		return []byte(s), nil
+	}
+	return b, nil
 }
 
 // ask sends each question to the oracle as one line of JSON and returns the

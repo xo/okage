@@ -112,6 +112,11 @@ okage differs from upstream only where a decision says so:
     group with the blend mode `PlusLighter`, which PDF does not have, is
     drawn into an image with `svg`, with the groups that it blends with.
     `svg` draws the filters into images, where krilla-svg uses resvg.
+    `svg` follows resvg after the commit `d950e16b`, which draws the
+    filters with filtra and gives usvg the filter tree of `filtra_types`.
+    `pdfsvg` reads that tree of `svg`, with no change to its code, and the
+    pixels of a filter are the pixels of the port of filtra. They differ
+    from the pixels of resvg 0.47, which krilla-svg uses (D108).
     `Draw` and `RenderGlyph` return false where krilla-svg panics. The
     package comment of `pdfsvg` lists the changes (D62).
 21. `pdf` writes a stitching function of more than 256 functions as a tree
@@ -356,15 +361,32 @@ okage also adds APIs that upstream does not have:
     unsafe-to-concat of HarfBuzz, and `Glyph.UnsafeToConcat` reads it. The
     flag is the flag of HarfBuzz 15.2.0 for each line of `perf_reference`
     (D93, D97).
-24. The package `filter` makes the Gaussian blur, the color matrix and the
-    transfer functions of the filters of resvg public. `Blur` and
-    `BlurMask` blur a pixmap and a mask, and `ApplyColorMatrix` and
-    `ApplyComponentTransfer` change the colors of a pixmap. The functions
-    whose names end in `NRGBA` change the colors of an `image.NRGBA`. They
-    give the bytes of the same filter primitives in `svg`, which calls them.
-    The box blur blurs only the pixels that a shape can reach, with the same
-    bytes as a blur of the whole image. A standard deviation above 2^20
-    blurs as 2^20, where resvg overflows (D88).
+24. The package `filter` gives the Gaussian blur, the color matrix and the
+    transfer functions of filtra for one primitive alone, on a mask, a
+    pixmap and an `image.NRGBA` (D88, D108). `Blur` and `BlurMask` blur a
+    pixmap and a mask, and `ApplyColorMatrix` and `ApplyComponentTransfer`
+    change the colors of a pixmap. Each one calls the kernel of filtra for
+    its primitive, and gives the bytes of `Apply` with the same primitive.
+    The functions whose names end in `NRGBA` change the colors of an
+    `image.NRGBA` with the arithmetic of the kernel for an opaque pixel.
+    `Blur` gives the kernel only the box of the pixels that are not 0, with
+    the same bytes as a blur of the whole pixmap. `BlurMask` blurs one
+    channel, with the bytes of the alpha of a blur of RGBA pixels whose
+    colors are 0. filtra has no such kernel of one channel. D108 removes
+    the option `WithBoxBlur`, because filtra has one blur for each standard
+    deviation.
+25. `filter` follows only the scalar level `Fallback` of the kernels of
+    filtra, which filtra runs only where the CPU has no SIMD. The level AVX2
+    of filtra fuses a multiply and an add, so it can give other bytes where
+    a kernel computes with floats. `filter` takes the weights of a Gaussian blur from a
+    correctly rounded exp, where filtra calls the exp of the C library. The
+    two give the same weights on each test of `test/filtra` (D108, D16).
+26. `filter` keeps the kernels of filtra unexported. `Apply`, the types of
+    `filtra_types`, `IntRect`, `Transform`, `PixmapMut` and `BufferPool` are
+    public. A Rust enum with data, such as `Primitive`, `LightSource` and
+    `FilterFunction`, is an interface or a struct with a kind (D27). The
+    zero `ColorMatrix` stands for the default of filtra, the identity
+    matrix (D88).
 
 ## Tests
 

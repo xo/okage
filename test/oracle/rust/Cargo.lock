@@ -102,6 +102,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "fearless_simd"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "629c9d6b6f30b5604089e0980f4d924a013aacb1654a6cdf5d3d852224f68651"
+
+[[package]]
+name = "filtra"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0a216025bc7086817e6b913df3cde4306056dce12c20915d704209900a658d95"
+dependencies = [
+ "filtra_core",
+ "filtra_kernels",
+ "filtra_types",
+]
+
+[[package]]
+name = "filtra_core"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "458c494d2dc1ad1f3aafa447ccd47d603e52eab73d686237b12e8afb89469733"
+dependencies = [
+ "filtra_types",
+]
+
+[[package]]
+name = "filtra_kernels"
+version = "0.1.0"
+dependencies = [
+ "fearless_simd",
+ "filtra_core",
+ "filtra_types",
+]
+
+[[package]]
+name = "filtra_types"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "737a4db0adb76b7be609d183b6200b4941b4136fde3c12cab2252a9d6af18b9e"
+
+[[package]]
 name = "flate2"
 version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -213,6 +254,7 @@ dependencies = [
 name = "okage-oracle"
 version = "0.0.0"
 dependencies = [
+ "fearless_simd",
  "kurbo",
  "peniko",
  "resvg",
@@ -292,15 +334,15 @@ dependencies = [
 [[package]]
 name = "resvg"
 version = "0.50.0"
-source = "git+https://github.com/linebender/resvg?rev=deda5edb2d32e8810a3e6a13be289bed73097a62#deda5edb2d32e8810a3e6a13be289bed73097a62"
+source = "git+https://github.com/linebender/resvg?rev=664c8dc19fd94b61ba8cea619744a4309c6b6e09#664c8dc19fd94b61ba8cea619744a4309c6b6e09"
 dependencies = [
- "bytemuck",
+ "filtra",
  "gif",
  "image-webp",
  "log",
  "pico-args",
  "rgb",
- "svgtypes 0.16.2 (git+https://github.com/linebender/resvg?rev=deda5edb2d32e8810a3e6a13be289bed73097a62)",
+ "svgtypes 0.16.2 (git+https://github.com/linebender/resvg?rev=664c8dc19fd94b61ba8cea619744a4309c6b6e09)",
  "tiny-skia",
  "usvg",
  "zune-jpeg",
@@ -427,7 +469,7 @@ dependencies = [
 [[package]]
 name = "svgtypes"
 version = "0.16.2"
-source = "git+https://github.com/linebender/resvg?rev=deda5edb2d32e8810a3e6a13be289bed73097a62#deda5edb2d32e8810a3e6a13be289bed73097a62"
+source = "git+https://github.com/linebender/resvg?rev=664c8dc19fd94b61ba8cea619744a4309c6b6e09#664c8dc19fd94b61ba8cea619744a4309c6b6e09"
 dependencies = [
  "kurbo",
  "siphasher",
@@ -477,10 +519,11 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 [[package]]
 name = "usvg"
 version = "0.50.0"
-source = "git+https://github.com/linebender/resvg?rev=deda5edb2d32e8810a3e6a13be289bed73097a62#deda5edb2d32e8810a3e6a13be289bed73097a62"
+source = "git+https://github.com/linebender/resvg?rev=664c8dc19fd94b61ba8cea619744a4309c6b6e09#664c8dc19fd94b61ba8cea619744a4309c6b6e09"
 dependencies = [
  "base64",
  "data-url",
+ "filtra_types",
  "flate2",
  "imagesize",
  "kurbo",
@@ -490,7 +533,7 @@ dependencies = [
  "simplecss",
  "siphasher",
  "strict-num",
- "svgtypes 0.16.2 (git+https://github.com/linebender/resvg?rev=deda5edb2d32e8810a3e6a13be289bed73097a62)",
+ "svgtypes 0.16.2 (git+https://github.com/linebender/resvg?rev=664c8dc19fd94b61ba8cea619744a4309c6b6e09)",
  "tiny-skia-path",
  "xmlwriter",
 ]

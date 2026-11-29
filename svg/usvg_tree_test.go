@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/xo/okage/filter"
 	"github.com/xo/okage/path"
 )
 
@@ -277,7 +278,7 @@ func TestGroupBoundingBoxes(t *testing.T) {
 
 	// A filter region takes the place of the layer bounding box.
 	_, _, g = testTree(t)
-	g.filters = []*Filter{{id: "f", rect: testNonZeroRect(t, 0, 0, 300, 300)}}
+	g.filters = []*Filter{{id: "f", Filter: filter.NewFilter[*Group](filter.NewRect(0, 0, 300, 300))}}
 	if want, got := testNonZeroRect(t, 0, 0, 300, 300), mustNonZeroRect(g.LayerBoundingBox()); got != want {
 		t.Errorf("LayerBoundingBox() = %v, want %v", got, want)
 	}

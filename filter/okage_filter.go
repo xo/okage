@@ -3,17 +3,24 @@
 // Use of this source code is governed by the MIT license that can be found in
 // the LICENSE file.
 
-// Package filter applies the filters of resvg that a caller can use alone:
-// the Gaussian blur of feGaussianBlur, the four kinds of feColorMatrix and
-// the five transfer functions of feComponentTransfer. They work on an
-// okage.Mask, an okage.Pixmap and an image.NRGBA (D88).
+// Package filter is the port of filtra, which applies the filter effects of
+// SVG and CSS to pixmaps (D108). Apply runs a graph of filter primitives,
+// a Filter, on the premultiplied RGBA8 pixels of a PixmapMut.
 //
-// The functions run the code that svg runs for these filter primitives, so
-// they give the same bytes as resvg. svg and lottie call this package for
-// their blurs and their colors.
+// The package also holds the functions of D88, which apply one primitive
+// alone on an okage.Mask, an okage.Pixmap or an image.NRGBA: the Gaussian
+// blur of feGaussianBlur, the four kinds of feColorMatrix and the five
+// transfer functions of feComponentTransfer. Each one calls the kernel of
+// filtra for its primitive. svg and lottie call them for their blurs and
+// their colors.
 //
-// No function returns an error. A value out of range is clamped, as in
-// resvg.
+// The kernels of filtra are generic over a SIMD level of fearless_simd. The
+// port follows its scalar level Fallback, with the integer arithmetic and
+// the order of the operations of filtra, so it gives the same bytes as
+// filtra at that level, and the same bytes in every build of okage (D16).
+//
+// No function of D88 returns an error. A value out of range is clamped, as
+// in filtra.
 package filter
 
 import (
@@ -22,20 +29,14 @@ import (
 	"github.com/xo/okage"
 )
 
-// This file ports no file of resvg. It holds the API of the package (D88).
-
-// maxSigma is the largest standard deviation that Blur and BlurMask take. A
-// larger one blurs as maxSigma, so that the sizes of the boxes of the box
-// blur do not overflow an int32, where resvg overflows. The boxes of
-// maxSigma are more than a million pixels wide, far wider than any image.
-const maxSigma = 1 << 20
+// This file ports no file of filtra. It holds the API of D88 on the kernels
+// of filtra.
 
 // Option configures one call of a function of this package (D20).
 type Option func(*options)
 
 // options holds the configuration of one call.
 type options struct {
-	boxBlur   bool
 	linearRGB bool
 }
 
@@ -50,18 +51,8 @@ func newOptions(opts []Option) options {
 	return o
 }
 
-// WithBoxBlur makes Blur and BlurMask take the box blur for each standard
-// deviation, as lottie does for the blurs of ThorVG (D79). Without it, a
-// standard deviation below 2 on both axes takes the IIR blur, as resvg does.
-// resvg has no such field.
-func WithBoxBlur() Option {
-	return func(o *options) {
-		o.boxBlur = true
-	}
-}
-
 // WithLinearRGB makes Blur and the color functions work in linearRGB, as
-// the attribute color-interpolation-filters="linearRGB" of resvg does. The
+// the property color-interpolation-filters="linearRGB" does in filtra. The
 // function converts the colors from sRGB to linearRGB, applies its filter,
 // and converts the colors back to sRGB. Without it, the functions work in
 // sRGB.
@@ -72,140 +63,77 @@ func WithLinearRGB() Option {
 }
 
 // Blur blurs the premultiplied pixels of p in place, as feGaussianBlur of
-// resvg does after resolve_std_dev. sigmaX and sigmaY are the standard
-// deviations in pixels, and the function rounds them to float32, as resvg
+// filtra does with edgeMode="none". sigmaX and sigmaY are the standard
+// deviations in pixels, and the function rounds them to float32, as filtra
 // holds them.
 //
-// A sigma below 0.05, a negative sigma or a NaN does not blur on its axis. A
-// sigma of 2 or more on either axis takes the box blur of resvg, which runs
-// five box blurs on each axis. A smaller one takes the IIR blur of resvg, a
-// recursive filter that runs along each row and each column. The box blur
-// reads 0 outside the pixmap, and the IIR blur reflects the pixmap at its
-// edges.
-//
-// The box blur blurs only the smallest box that holds each pixel that is not
-// 0, grown by the sizes of the boxes and cut to the pixmap. This gives the
-// same bytes as a blur of the whole pixmap. The IIR blur blurs the whole
+// A sigma of 0, a negative sigma or a NaN does not blur on its axis. Any
+// positive sigma blurs. The blur reads transparent pixels outside the
 // pixmap.
 //
+// The blur reads only the smallest box that holds each pixel that is not 0.
+// This gives the same bytes as a blur of the whole pixmap.
+//
 // With WithLinearRGB, Blur converts the colors to linearRGB before the blur
-// and back to sRGB after it, as resvg does.
+// and back to sRGB after it, as filtra does.
 func Blur(p *okage.Pixmap, sigmaX, sigmaY float64, opts ...Option) {
 	if p == nil {
 		return
 	}
 	o := newOptions(opts)
-	sx, sy, box, ok := resolveSigma(sigmaX, sigmaY, o)
-	if !ok {
-		return
-	}
 	data := p.DataMut()
+	width, height := p.Width(), p.Height()
 	if o.linearRGB {
-		pixmapIntoLinearRGB(data)
+		convertInPlace(data, width, height, colorSpaceSRGB, colorSpaceLinearRGB)
 	}
-	if box {
-		boxBlurRegion(data, 4, int(p.Width()), int(p.Height()), sx, sy)
-	} else {
-		applyIIRBlur(sx, sy, newImageRefMut(p.Width(), p.Height(), data))
-	}
+	blurRegion(data, width, height, 4, sigmaX, sigmaY)
 	if o.linearRGB {
-		pixmapIntoSRGB(data)
+		convertInPlace(data, width, height, colorSpaceLinearRGB, colorSpaceSRGB)
 	}
 }
 
 // BlurMask blurs the values of m in place, as Blur blurs the alpha of a
 // pixmap. Each value of the result is the alpha of the same pixel after
-// Blur on a pixmap whose alpha is m, with the same sigmas and options.
-// WithLinearRGB changes no alpha, so BlurMask ignores it.
+// Blur on a pixmap whose alpha is m and whose colors are 0, with the same
+// sigmas. WithLinearRGB changes no alpha, so BlurMask ignores it.
 //
 // BlurMask takes the bytes of the mask with DataMut, so the mask holds all
 // its pixels after the blur. A mask of okage.NewRectMask turns into pixels
 // in the same way.
-func BlurMask(m *okage.Mask, sigmaX, sigmaY float64, opts ...Option) {
+func BlurMask(m *okage.Mask, sigmaX, sigmaY float64, _ ...Option) {
 	if m == nil {
 		return
 	}
-	sx, sy, box, ok := resolveSigma(sigmaX, sigmaY, newOptions(opts))
-	if !ok {
-		return
-	}
-	if box {
-		boxBlurRegion(m.DataMut(), 1, int(m.Width()), int(m.Height()), sx, sy)
-		return
-	}
-	applyIIRBlurAlpha(sx, sy, m.DataMut(), int(m.Width()), int(m.Height()))
+	blurRegion(m.DataMut(), m.Width(), m.Height(), 1, sigmaX, sigmaY)
 }
 
-// resolveSigma clamps the standard deviations and resolves them, as
-// resolveStdDev does. The third result reports a box blur. The last result
-// is false where the blur does nothing.
-func resolveSigma(sigmaX, sigmaY float64, o options) (float64, float64, bool, bool) {
-	sx, sy, box, ok := resolveStdDev(clampSigma(sigmaX), clampSigma(sigmaY))
-	return sx, sy, box || o.boxBlur, ok
-}
-
-// clampSigma returns sigma as a float32, at most maxSigma. A NaN stays NaN.
-func clampSigma(sigma float64) float32 {
-	if sigma > maxSigma {
-		return maxSigma
-	}
-	return float32(sigma)
-}
-
-// boxBlurRegion applies the box blur of resvg to data, which holds the
+// blurRegion applies the Gaussian blur of filtra to data, which holds the
 // pixels of an image of width by height pixels with bpp bytes for each
-// pixel: 4 for RGBA and 1 for one channel. It blurs only the smallest box
-// that holds each pixel that is not 0, grown by the sum of the radii of the
-// boxes on each axis and cut to the image.
+// pixel: 4 for RGBA and 1 for one channel. It gives the source of the
+// kernel only the smallest box that holds each pixel that is not 0.
 //
-// Each step of the box blur gives a pixel the mean of the pixels within the
-// radius of its box, so after all the steps a pixel out of that box is
-// still 0. The blur reads 0 outside the image, and the pixels just outside
-// the box are 0, so a pixel inside the box gets the same value as in a blur
-// of the whole image.
-func boxBlurRegion(data []byte, bpp, width, height int, sigmaX, sigmaY float64) {
-	x0, y0, x1, y1, ok := nonZeroBounds(data, bpp, width, height)
-	if !ok {
+// The kernel reads 0 outside its source, and each pass of the blur of a
+// part that is 0 gives 0, so the result is the same as with the whole image
+// as the source. The kernel then only computes the rows and the columns
+// that the box can reach.
+func blurRegion(data []byte, width, height uint32, bpp int, sigmaX, sigmaY float64) {
+	std := stdDev([2]float32{float32(sigmaX), float32(sigmaY)}, NewTransform(1, 1, 0, 0))
+	if !(std[0] > 0) && !(std[1] > 0) {
 		return
 	}
-	rx, ry := boxRadii(sigmaX), boxRadii(sigmaY)
-	x0, y0 = max(x0-rx, 0), max(y0-ry, 0)
-	x1, y1 = min(x1+rx, width), min(y1+ry, height)
-	if x0 == 0 && y0 == 0 && x1 == width && y1 == height {
-		boxBlur(data, bpp, width, height, sigmaX, sigmaY)
+	x0, y0, x1, y1, ok := nonZeroBounds(data, bpp, int(width), int(height))
+	if !ok {
 		return
 	}
 	bw, bh := x1-x0, y1-y0
-	stride := width * bpp
+	stride := int(width) * bpp
 	buf := make([]byte, bw*bh*bpp)
 	for y := range bh {
 		copy(buf[y*bw*bpp:(y+1)*bw*bpp], data[(y0+y)*stride+x0*bpp:])
 	}
-	boxBlur(buf, bpp, bw, bh, sigmaX, sigmaY)
-	for y := range bh {
-		copy(data[(y0+y)*stride+x0*bpp:(y0+y)*stride+x1*bpp], buf[y*bw*bpp:(y+1)*bw*bpp])
-	}
-}
-
-// boxBlur applies the box blur of resvg to the whole image in data, with
-// bpp bytes for each pixel.
-func boxBlur(data []byte, bpp, width, height int, sigmaX, sigmaY float64) {
-	if bpp == 1 {
-		applyAlpha(sigmaX, sigmaY, data, width, height)
-		return
-	}
-	apply(sigmaX, sigmaY, newImageRefMut(uint32(width), uint32(height), data))
-}
-
-// boxRadii returns the sum of the radii of the boxes of the box blur of
-// resvg for the standard deviation sigma: the number of pixels that the
-// blur spreads a pixel by on its axis.
-func boxRadii(sigma float64) int {
-	n := 0
-	for _, size := range createBoxGauss(float32(sigma)) {
-		n += int((size - 1) / 2)
-	}
-	return n
+	src := newKernelSourceBPP(buf, uint32(bw), uint32(bh), int32(x0), int32(y0), bpp)
+	dst := newKernelTargetBPP(data, width, height, 0, 0, bpp)
+	gaussianBlur(src, dst, std)
 }
 
 // nonZeroBounds returns the smallest box that holds each pixel of data that
@@ -243,185 +171,118 @@ func nonZeroBounds(data []byte, bpp, width, height int) (x0, y0, x1, y1 int, ok 
 	return x0, y0, x1, y1, y0 < height
 }
 
-// ColorMatrix is one of the four kinds of feColorMatrix of resvg, the enum
-// ColorMatrixKind of usvg. The zero value changes no color: ApplyColorMatrix
-// then only demultiplies and multiplies the pixels again, as resvg does for
-// each color filter.
-type ColorMatrix struct {
-	kind   colorMatrixKind
-	values [20]float32
-	value  float32
+// convertInPlace converts the premultiplied RGBA pixels of data with the
+// kernel convert of filtra. The kernel computes each pixel alone, so it can
+// write the pixels that it reads.
+func convertInPlace(data []byte, width, height uint32, from, to colorSpace) {
+	convert(newKernelSource(data, width, height, 0, 0), newKernelTarget(data, width, height, 0, 0), from, to)
 }
 
-// colorMatrixKind is the kind of a ColorMatrix.
-type colorMatrixKind uint8
-
-// The kinds of a ColorMatrix.
-const (
-	colorMatrixIdentity colorMatrixKind = iota
-	colorMatrixMatrix
-	colorMatrixSaturate
-	colorMatrixHueRotate
-	colorMatrixLuminanceToAlpha
-)
-
-// NewColorMatrix returns the matrix m of 4 rows of 5 numbers, as
-// type="matrix" gives it, row by row. Each row gives a channel of R, G, B
-// and A, from the channels R, G, B and A from 0 to 1, and a constant.
-func NewColorMatrix(m [20]float32) ColorMatrix {
-	return ColorMatrix{kind: colorMatrixMatrix, values: m}
-}
-
-// SaturateMatrix returns the matrix of type="saturate" for the value v. 0
-// makes the colors gray, and 1 changes nothing. A value below 0 is 0. The
-// matrix keeps the alpha.
-func SaturateMatrix(v float32) ColorMatrix {
-	return ColorMatrix{kind: colorMatrixSaturate, value: v}
-}
-
-// HueRotateMatrix returns the matrix of type="hueRotate", which turns the
-// hue of the colors by degrees. The matrix keeps the alpha.
-func HueRotateMatrix(degrees float32) ColorMatrix {
-	return ColorMatrix{kind: colorMatrixHueRotate, value: degrees}
-}
-
-// LuminanceToAlphaMatrix returns the matrix of type="luminanceToAlpha",
-// which sets the alpha to the luminance of the color and the color to black.
-func LuminanceToAlphaMatrix() ColorMatrix {
-	return ColorMatrix{kind: colorMatrixLuminanceToAlpha}
-}
-
-// ApplyColorMatrix demultiplies the pixels of p, applies m, and multiplies
-// the pixels again, in place, as resvg does. Each channel of the result is
-// cut to 0 and 1, and truncated to 8 bits.
+// ApplyColorMatrix applies m to the premultiplied pixels of p in place, as
+// feColorMatrix of filtra does. The kernel demultiplies each pixel, applies
+// m, cuts each channel to 0 and 1, multiplies the pixel again, and rounds
+// each channel to 8 bits.
 func ApplyColorMatrix(p *okage.Pixmap, m ColorMatrix, opts ...Option) {
 	if p == nil {
 		return
 	}
 	o := newOptions(opts)
 	data := p.DataMut()
+	width, height := p.Width(), p.Height()
 	if o.linearRGB {
-		pixmapIntoLinearRGB(data)
+		convertInPlace(data, width, height, colorSpaceSRGB, colorSpaceLinearRGB)
 	}
-	demultiplyAlpha(data)
-	applyColorMatrix(&m, data)
-	multiplyAlpha(data)
+	mat := matrix(m)
+	colorMatrix(newKernelSource(data, width, height, 0, 0), newKernelTarget(data, width, height, 0, 0), &mat)
 	if o.linearRGB {
-		pixmapIntoSRGB(data)
+		convertInPlace(data, width, height, colorSpaceLinearRGB, colorSpaceSRGB)
 	}
 }
 
 // ApplyColorMatrixNRGBA applies m to the pixels of img, which are not
-// premultiplied, in place. It gives the bytes of ApplyColorMatrix without
-// its round trip through premultiplied pixels, which loses precision where
-// the alpha is low.
+// premultiplied, in place. It does the arithmetic of the kernel of filtra
+// as for an opaque pixel, without the round trip through premultiplied
+// pixels, which loses precision where the alpha is low. For an opaque pixel
+// whose alpha stays opaque, it gives the bytes of ApplyColorMatrix.
 func ApplyColorMatrixNRGBA(img *image.NRGBA, m ColorMatrix, opts ...Option) {
 	o := newOptions(opts)
-	forEachRow(img, func(row []byte) {
-		if o.linearRGB {
-			intoLinearRGB(row)
-		}
-		applyColorMatrix(&m, row)
-		if o.linearRGB {
-			fromLinearRGB(row)
-		}
+	mat := matrix(m)
+	forEachNRGBA(img, o, func(c [4]float32) [4]float32 {
+		// The scale of unpremultiply for an opaque pixel.
+		scale := 1 / fmax32(255, 1)
+		c = [4]float32{c[0] * scale, c[1] * scale, c[2] * scale, c[3] * (1.0 / 255.0)}
+		return colorMatrixTransform(&mat, c)
 	})
 }
 
-// TransferFunction is one of the five transfer functions of
-// feComponentTransfer of resvg, the enum TransferFunction of usvg. It maps
-// one channel of a color, from 0 to 1. The zero value is the identity.
-type TransferFunction struct {
-	kind   transferKind
-	values []float32
-
-	slope, intercept            float32
-	amplitude, exponent, offset float32
-}
-
-// transferKind is the kind of a TransferFunction.
-type transferKind uint8
-
-// The kinds of a TransferFunction.
-const (
-	transferIdentity transferKind = iota
-	transferTable
-	transferDiscrete
-	transferLinear
-	transferGamma
-)
-
-// TransferTable returns the function of type="table". It maps the channel
-// along the straight lines between the values, which split the range from 0
-// to 1 in equal parts. No value gives the identity. The function holds a
-// copy of values.
-func TransferTable(values []float32) TransferFunction {
-	return TransferFunction{kind: transferTable, values: append([]float32(nil), values...)}
-}
-
-// TransferDiscrete returns the function of type="discrete". It splits the
-// range from 0 to 1 into as many equal steps as values, and maps each step
-// to its value. No value gives the identity. The function holds a copy of
-// values.
-func TransferDiscrete(values []float32) TransferFunction {
-	return TransferFunction{kind: transferDiscrete, values: append([]float32(nil), values...)}
-}
-
-// TransferLinear returns the function of type="linear": slope * c +
-// intercept.
-func TransferLinear(slope, intercept float32) TransferFunction {
-	return TransferFunction{kind: transferLinear, slope: slope, intercept: intercept}
-}
-
-// TransferGamma returns the function of type="gamma": amplitude *
-// pow(c, exponent) + offset.
-func TransferGamma(amplitude, exponent, offset float32) TransferFunction {
-	return TransferFunction{kind: transferGamma, amplitude: amplitude, exponent: exponent, offset: offset}
-}
-
-// ApplyComponentTransfer demultiplies the pixels of p, applies the
-// functions r, g, b and a to their channels, and multiplies the pixels
-// again, in place, as resvg does. Each channel of the result is cut to 0 and
-// 1, and truncated to 8 bits.
+// ApplyComponentTransfer applies the functions r, g, b and a to the
+// channels of the premultiplied pixels of p in place, as
+// feComponentTransfer of filtra does. The kernel demultiplies each pixel,
+// applies the functions, cuts each channel to 0 and 1, multiplies the pixel
+// again, and rounds each channel to 8 bits.
 func ApplyComponentTransfer(p *okage.Pixmap, r, g, b, a TransferFunction, opts ...Option) {
 	if p == nil {
 		return
 	}
 	o := newOptions(opts)
 	data := p.DataMut()
+	width, height := p.Width(), p.Height()
 	if o.linearRGB {
-		pixmapIntoLinearRGB(data)
+		convertInPlace(data, width, height, colorSpaceSRGB, colorSpaceLinearRGB)
 	}
-	demultiplyAlpha(data)
-	applyComponentTransfer(&r, &g, &b, &a, data)
-	multiplyAlpha(data)
+	functions := [4][][2]float32{regions(&r), regions(&g), regions(&b), regions(&a)}
+	componentTransfer(newKernelSource(data, width, height, 0, 0), newKernelTarget(data, width, height, 0, 0), &functions)
 	if o.linearRGB {
-		pixmapIntoSRGB(data)
+		convertInPlace(data, width, height, colorSpaceLinearRGB, colorSpaceSRGB)
 	}
 }
 
 // ApplyComponentTransferNRGBA applies the functions r, g, b and a to the
-// channels of the pixels of img, which are not premultiplied, in place.
+// channels of the pixels of img, which are not premultiplied, in place. It
+// does the arithmetic of the kernel of filtra as for an opaque pixel. For
+// an opaque pixel whose alpha stays opaque, it gives the bytes of
+// ApplyComponentTransfer.
 func ApplyComponentTransferNRGBA(img *image.NRGBA, r, g, b, a TransferFunction, opts ...Option) {
 	o := newOptions(opts)
-	forEachRow(img, func(row []byte) {
-		if o.linearRGB {
-			intoLinearRGB(row)
-		}
-		applyComponentTransfer(&r, &g, &b, &a, row)
-		if o.linearRGB {
-			fromLinearRGB(row)
+	functions := [4][][2]float32{regions(&r), regions(&g), regions(&b), regions(&a)}
+	forEachNRGBA(img, o, func(c [4]float32) [4]float32 {
+		return [4]float32{
+			remap(c[0], 255, functions[0]),
+			remap(c[1], 255, functions[1]),
+			remap(c[2], 255, functions[2]),
+			remap(c[3], 255, functions[3]),
 		}
 	})
 }
 
-// forEachRow calls fn with the bytes of each row of the pixels of img.
-func forEachRow(img *image.NRGBA, fn func(row []byte)) {
+// forEachNRGBA applies fn to each pixel of img. fn takes the channels from
+// 0 to 255 and returns them from 0 to 1. The channels are read and written as the kernels
+// of filtra read and write an opaque pixel, with the conversion to
+// linearRGB of an opaque pixel when o asks for it.
+func forEachNRGBA(img *image.NRGBA, o options, fn func(c [4]float32) [4]float32) {
 	if img == nil || img.Rect.Empty() {
 		return
 	}
+	var toLinear, toSRGB *[256]byte
+	if o.linearRGB {
+		toLinear, toSRGB = &colorSpaceTable(true)[255], &colorSpaceTable(false)[255]
+	}
 	n := img.Rect.Dx() * 4
 	for y := range img.Rect.Dy() {
-		fn(img.Pix[y*img.Stride : y*img.Stride+n : y*img.Stride+n])
+		row := img.Pix[y*img.Stride : y*img.Stride+n : y*img.Stride+n]
+		for i := 0; i+4 <= len(row); i += 4 {
+			px := row[i : i+4 : i+4]
+			if toLinear != nil {
+				px[0], px[1], px[2] = toLinear[px[0]], toLinear[px[1]], toLinear[px[2]]
+			}
+			c := fn(unpack(px))
+			for j := range c {
+				c[j] = fmin32(fmax32(c[j], 0), 1) * 255
+			}
+			pack(c, px)
+			if toSRGB != nil {
+				px[0], px[1], px[2] = toSRGB[px[0]], toSRGB[px[1]], toSRGB[px[2]]
+			}
+		}
 	}
 }

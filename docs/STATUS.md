@@ -6,7 +6,7 @@ and the open questions.
 
 ## The packages
 
-On 2026-11-25 each part of okage is in this state:
+On 2026-11-29 each part of okage is in this state:
 
 1. The port of tiny-skia is done, in the root package and in `path`. It gives
    the same bytes as tiny-skia in the scalar build, in the SIMD build and
@@ -18,9 +18,12 @@ On 2026-11-25 each part of okage is in this state:
 2. The package `svg` is the port of usvg and resvg. It parses and renders
    each test file of resvg. A file without text and without a raster image
    gives the same pixels as resvg. A file with text or an image is within
-   the tolerance of D31. The package `filter` holds the Gaussian blur, the
-   color matrix and the transfer functions of resvg for a caller, and `svg`
-   and `lottie` call it (D88).
+   the tolerance of D31. `svg` follows the commit `d950e16b` of resvg,
+   which draws the filters with filtra. Its filter tree takes the types of
+   `filter`, and it draws each filter with `filter.Apply` (D108). The Rust
+   oracle in `test/oracle` runs the kernels of filtra at the level
+   `Fallback`, and it gives the same pixels as `svg` on each file of the
+   filters without an image.
 3. The package `lottie` is the port of velato. It gives the same calls to
    its sink as velato for each of the 879 Noto animated emoji. Each sampled
    frame of them is within the tolerance of D43 of ThorVG.
@@ -41,6 +44,11 @@ On 2026-11-25 each part of okage is in this state:
    other scales (D73, D90, D97).
 8. The package `texmath` is a fork of go-tex/math. It parses each formula of
    its corpus that KaTeX parses (D78, D95).
+9. The package `filter` is the port of filtra, at the scalar level
+   `Fallback` of fearless_simd (D108). The Rust oracle in `test/filtra`
+   gives the same bytes on each of the 367 SVG files of the tests of
+   filtra, and on 60,000 random filters. The functions of D88 for a mask, a
+   pixmap and an `image.NRGBA` call the kernels of filtra.
 
 ## The upstreams
 
@@ -55,7 +63,7 @@ base commit. [UPSTREAM.md](UPSTREAM.md) gives the rules.
 | --- | --- | --- | --- |
 | [tiny-skia](https://github.com/linebender/tiny-skia) | tiny-skia 0.12.0, tiny-skia-path 0.12.0 | the root package, `path` | `5d475477` of 2026-08-20 |
 | [strict-num](https://github.com/RazrFalcon/strict-num) | strict-num 0.1.1 | `path` | `76d36feb` of 2024-04-25 |
-| [resvg](https://github.com/linebender/resvg) | usvg 0.49.0, resvg 0.49.0 | `svg`, `filter` | `1938e970` of 2026-11-23 |
+| [resvg](https://github.com/linebender/resvg) | usvg 0.49.0, resvg 0.49.0 | `svg` | `664c8dc1` of 2026-11-27 |
 | [svgtypes](https://github.com/linebender/svgtypes) | svgtypes 0.16.2 | `internal/svgtypes` | `723dad9c` of 2026-11-13 |
 | [roxmltree](https://github.com/RazrFalcon/roxmltree) | roxmltree 0.21.1 | `roxmltree` | none yet, see the ledger |
 | [simplecss](https://github.com/linebender/simplecss) | simplecss 0.2.2 | `internal/simplecss` | none yet, see the ledger |
@@ -66,10 +74,11 @@ base commit. [UPSTREAM.md](UPSTREAM.md) gives the rules.
 | [tinycss2](https://github.com/Kozea/tinycss2) | tinycss2 1.5.1 | `tinycss2` | `2cab2705` of 2026-10-25 |
 | [cssselect2](https://github.com/Kozea/cssselect2) | cssselect2 0.10.1 | `cssselect2` | `fc22accd` of 2026-10-25 |
 | [typesetting](https://github.com/go-text/typesetting) | github.com/go-text/typesetting v0.3.5 | `typesetting` | `89b8eb0a` of 2026-11-25 |
-| [krilla](https://github.com/LaurenzV/krilla) | krilla 0.8.2, krilla-svg 0.8.1 | `pdf`, `pdfsvg` | `7b15610d` of 2026-11-24 |
-| [xmp-writer](https://github.com/typst/xmp-writer) | xmp-writer 0.3.3 at `9498ae2b` | `internal/xmpwriter` | `9498ae2b` of 2026-11-19 |
+| [krilla](https://github.com/LaurenzV/krilla) | krilla 0.8.2, krilla-svg 0.8.1 | `pdf`, `pdfsvg` | `70a0aa80` of 2026-11-28 |
+| [xmp-writer](https://github.com/LaurenzV/xmp-writer) | xmp-writer 0.3.3 at `9498ae2b` | `internal/xmpwriter` | `a7be4a59` of 2026-11-24, on the branch `pretty` of the fork (D109) |
 | [pdf-writer](https://github.com/typst/pdf-writer) | pdf-writer 0.15.0 | `internal/pdfwriter` | none yet, see the ledger |
 | [subsetter](https://github.com/typst/subsetter) | subsetter 0.2.6 | `internal/subsetter` | `8221117c` of 2026-11-23 |
 | [siphasher](https://github.com/jedisct1/rust-siphash) | siphasher 1.0.2 | `internal/siphasher` | none yet, see the ledger |
 | [write-fonts](https://github.com/googlefonts/fontations) | write-fonts 0.48.0 | `internal/subsetter` | none yet, see the ledger |
+| [filtra](https://github.com/LaurenzV/filtra) | filtra 0.1.0, filtra_types 0.1.0, filtra_core 0.1.0, filtra_kernels 0.1.0 | `filter` | `3ed2551c` of 2026-11-22 |
 | [go-tex-math](https://github.com/go-tex/math) | github.com/go-tex/math v0.50.0+11 | `texmath`, `texmath/stixtwomath`, `typesetting/font` | `55c5deec` of 2026-11-28 |

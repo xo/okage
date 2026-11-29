@@ -1,6 +1,6 @@
 # D29. The filter types of `svg` take the suffix `Filter`
 
-Status: Decided.
+Status: Decided, amended by D108.
 
 usvg keeps its filter types in the module `filter`, and `svg` holds them in
 one package with the other types of usvg (D5). Names such as `Kind`, `Input`,

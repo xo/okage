@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/xo/okage/filter"
 	"github.com/xo/okage/internal/svgtypes"
 	"github.com/xo/okage/internal/wide"
 	"github.com/xo/okage/internal/xmlwriter"
@@ -234,12 +235,14 @@ func convertWriter(tree *Tree, opt *writeOptions) string {
 // writeFilters is write_filters in usvg src/writer.rs.
 func writeFilters(tree *Tree, opt *writeOptions, xml svgWriter) {
 	var writtenFeImageNodes []string
-	for _, filter := range tree.Filters() {
-		for i := range filter.primitives {
-			fe := &filter.primitives[i]
-			if img, ok := fe.kind.(*ImageFilter); ok {
-				if len(img.Root().children) != 0 {
-					child := img.Root().children[0]
+	for _, flt := range tree.Filters() {
+		region := flt.Region
+		nodes := flt.Nodes()
+		for i := range nodes {
+			if img, ok := nodes[i].Primitive.(filter.Image[*Group]); ok {
+				root := img.Content
+				if len(root.children) != 0 {
+					child := root.children[0]
 					seen := false
 					for _, id := range writtenFeImageNodes {
 						if id == child.ID() {
@@ -256,277 +259,201 @@ func writeFilters(tree *Tree, opt *writeOptions, xml svgWriter) {
 		}
 
 		xml.startSvgElement(EIdFilter)
-		xml.writeIDAttribute(filter.ID(), opt)
-		xml.writeRectAttrs(filter.rect)
+		xml.writeIDAttribute(flt.ID(), opt)
+		xml.writeSvgAttributeF32(AIdX, region.X)
+		xml.writeSvgAttributeF32(AIdY, region.Y)
+		xml.writeSvgAttributeF32(AIdWidth, region.Width)
+		xml.writeSvgAttributeF32(AIdHeight, region.Height)
 		xml.writeUnits(
 			AIdFilterUnits,
 			unitsUserSpaceOnUse,
 			unitsObjectBoundingBox,
 		)
 
-		for i := range filter.primitives {
-			fe := &filter.primitives[i]
-			switch kind := fe.kind.(type) {
-			case *DropShadowFilter:
+		for index := range nodes {
+			fe := &nodes[index]
+			switch primitive := fe.Primitive.(type) {
+			case filter.DropShadow:
 				xml.startSvgElement(EIdFeDropShadow)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 				xml.WriteAttribute(
 					AIdStdDeviation.ToStr(),
-					fmtF32(kind.stdDevX.Get())+" "+fmtF32(kind.stdDevY.Get()),
+					fmtF32(primitive.StdDevX)+" "+fmtF32(primitive.StdDevY),
 				)
-				xml.writeSvgAttributeF32(AIdDx, kind.dx)
-				xml.writeSvgAttributeF32(AIdDy, kind.dy)
-				xml.writeColor(AIdFloodColor, kind.color)
-				xml.writeSvgAttributeF32(AIdFloodOpacity, kind.opacity.Get())
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeSvgAttributeF32(AIdDx, primitive.Dx)
+				xml.writeSvgAttributeF32(AIdDy, primitive.Dy)
+				xml.writeFlood(primitive.Color, primitive.Opacity)
 				xml.EndElement()
-			case *GaussianBlurFilter:
+			case filter.GaussianBlur:
 				xml.startSvgElement(EIdFeGaussianBlur)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 				xml.WriteAttribute(
 					AIdStdDeviation.ToStr(),
-					fmtF32(kind.stdDevX.Get())+" "+fmtF32(kind.stdDevY.Get()),
+					fmtF32(primitive.StdDevX)+" "+fmtF32(primitive.StdDevY),
 				)
-				xml.writeSvgAttribute(AIdResult, fe.result)
 				xml.EndElement()
-			case *OffsetFilter:
+			case filter.Offset:
 				xml.startSvgElement(EIdFeOffset)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input)
-				xml.writeSvgAttributeF32(AIdDx, kind.dx)
-				xml.writeSvgAttributeF32(AIdDy, kind.dy)
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
+				xml.writeSvgAttributeF32(AIdDx, primitive.Dx)
+				xml.writeSvgAttributeF32(AIdDy, primitive.Dy)
 				xml.EndElement()
-			case *BlendFilter:
+			case filter.Blend:
 				xml.startSvgElement(EIdFeBlend)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input1)
-				xml.writeFilterInput(AIdIn2, kind.input2)
-				xml.writeSvgAttribute(AIdMode, kind.mode.String())
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
+				xml.writeSvgAttribute(AIdMode, primitive.Mode.Keyword())
 				xml.EndElement()
-			case *FloodFilter:
+			case filter.Flood:
 				xml.startSvgElement(EIdFeFlood)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeColor(AIdFloodColor, kind.color)
-				xml.writeSvgAttributeF32(AIdFloodOpacity, kind.opacity.Get())
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
+				xml.writeFlood(primitive.Color, primitive.Opacity)
 				xml.EndElement()
-			case *CompositeFilter:
+			case filter.Composite:
 				xml.startSvgElement(EIdFeComposite)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input1)
-				xml.writeFilterInput(AIdIn2, kind.input2)
-				var operator string
-				switch kind.operator.Kind {
-				case CompositeOperatorFilterOver:
-					operator = "over"
-				case CompositeOperatorFilterIn:
-					operator = "in"
-				case CompositeOperatorFilterOut:
-					operator = "out"
-				case CompositeOperatorFilterAtop:
-					operator = "atop"
-				case CompositeOperatorFilterXor:
-					operator = "xor"
-				case CompositeOperatorFilterLighter:
-					operator = "lighter"
-				case CompositeOperatorFilterArithmetic:
-					operator = "arithmetic"
-				}
-				xml.writeSvgAttribute(AIdOperator, operator)
+				xml.writeFilterPrimitiveAttrs(index, fe)
+				xml.writeSvgAttribute(AIdOperator, primitive.Operator.Keyword())
 
-				if kind.operator.Kind == CompositeOperatorFilterArithmetic {
-					xml.writeSvgAttributeF32(AIdK1, kind.operator.K1)
-					xml.writeSvgAttributeF32(AIdK2, kind.operator.K2)
-					xml.writeSvgAttributeF32(AIdK3, kind.operator.K3)
-					xml.writeSvgAttributeF32(AIdK4, kind.operator.K4)
+				if op := primitive.Operator; op.Kind == filter.CompositeArithmetic {
+					xml.writeSvgAttributeF32(AIdK1, op.K1)
+					xml.writeSvgAttributeF32(AIdK2, op.K2)
+					xml.writeSvgAttributeF32(AIdK3, op.K3)
+					xml.writeSvgAttributeF32(AIdK4, op.K4)
 				}
 
-				xml.writeSvgAttribute(AIdResult, fe.result)
 				xml.EndElement()
-			case *MergeFilter:
+			case filter.Merge:
 				xml.startSvgElement(EIdFeMerge)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeSvgAttribute(AIdResult, fe.result)
-				for _, input := range kind.inputs {
+				xml.writeFilterPrimitiveAttrs(index, fe)
+				for _, input := range fe.Inputs {
 					xml.startSvgElement(EIdFeMergeNode)
 					xml.writeFilterInput(AIdIn, input)
 					xml.EndElement()
 				}
 
 				xml.EndElement()
-			case *TileFilter:
+			case filter.Tile:
 				xml.startSvgElement(EIdFeTile)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input)
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 				xml.EndElement()
-			case *ImageFilter:
+			case filter.Image[*Group]:
 				xml.startSvgElement(EIdFeImage)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				if len(kind.root.children) != 0 {
-					child := kind.root.children[0]
+				xml.writeFilterPrimitiveAttrs(index, fe)
+				if root := primitive.Content; len(root.children) != 0 {
+					child := root.children[0]
 					xml.WriteAttribute("xlink:href", "#"+opt.idPrefix+child.ID())
 				}
 
-				xml.writeSvgAttribute(AIdResult, fe.result)
 				xml.EndElement()
-			case *ComponentTransferFilter:
+			case filter.ComponentTransfer:
 				xml.startSvgElement(EIdFeComponentTransfer)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input)
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 
-				xml.writeFilterTransferFunction(EIdFeFuncR, kind.funcR)
-				xml.writeFilterTransferFunction(EIdFeFuncG, kind.funcG)
-				xml.writeFilterTransferFunction(EIdFeFuncB, kind.funcB)
-				xml.writeFilterTransferFunction(EIdFeFuncA, kind.funcA)
+				xml.writeFilterTransferFunction(EIdFeFuncR, primitive.Red)
+				xml.writeFilterTransferFunction(EIdFeFuncG, primitive.Green)
+				xml.writeFilterTransferFunction(EIdFeFuncB, primitive.Blue)
+				xml.writeFilterTransferFunction(EIdFeFuncA, primitive.Alpha)
 
 				xml.EndElement()
-			case *ColorMatrixFilter:
+			case filter.ColorMatrix:
 				xml.startSvgElement(EIdFeColorMatrix)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input)
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 
-				switch k := kind.kind.(type) {
-				case ColorMatrixKindFilterMatrix:
-					xml.writeSvgAttribute(AIdType, "matrix")
-					xml.writeNumbers(AIdValues, k)
-				case ColorMatrixKindFilterSaturate:
-					xml.writeSvgAttribute(AIdType, "saturate")
-					xml.writeSvgAttributeF32(AIdValues, PositiveF32(k).Get())
-				case ColorMatrixKindFilterHueRotate:
-					xml.writeSvgAttribute(AIdType, "hueRotate")
-					xml.writeSvgAttributeF32(AIdValues, float32(k))
-				case ColorMatrixKindFilterLuminanceToAlpha:
-					xml.writeSvgAttribute(AIdType, "luminanceToAlpha")
+				xml.writeSvgAttribute(AIdType, primitive.Keyword())
+				switch primitive.Kind() {
+				case filter.ColorMatrixMatrix:
+					values := primitive.Values()
+					xml.writeNumbers(AIdValues, values[:])
+				case filter.ColorMatrixSaturate, filter.ColorMatrixHueRotate:
+					xml.writeSvgAttributeF32(AIdValues, primitive.Value())
+				case filter.ColorMatrixLuminanceToAlpha:
 				}
 
 				xml.EndElement()
-			case *ConvolveMatrixFilter:
+			case filter.ConvolveMatrix:
 				xml.startSvgElement(EIdFeConvolveMatrix)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input)
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 
 				xml.WriteAttribute(
 					AIdOrder.ToStr(),
-					strconv.FormatUint(uint64(kind.matrix.columns), 10)+" "+strconv.FormatUint(uint64(kind.matrix.rows), 10),
+					strconv.FormatUint(uint64(primitive.OrderX), 10)+" "+strconv.FormatUint(uint64(primitive.OrderY), 10),
 				)
-				xml.writeNumbers(AIdKernelMatrix, kind.matrix.data)
-				xml.writeSvgAttributeF32(AIdDivisor, kind.divisor.Get())
-				xml.writeSvgAttributeF32(AIdBias, kind.bias)
-				xml.writeSvgAttribute(AIdTargetX, strconv.FormatUint(uint64(kind.matrix.targetX), 10))
-				xml.writeSvgAttribute(AIdTargetY, strconv.FormatUint(uint64(kind.matrix.targetY), 10))
-				var edgeMode string
-				switch kind.edgeMode {
-				case EdgeModeFilterNone:
-					edgeMode = "none" //nolint:goconst // an SVG keyword, as upstream writes it
-				case EdgeModeFilterDuplicate:
-					edgeMode = "duplicate"
-				case EdgeModeFilterWrap:
-					edgeMode = "wrap"
+				xml.writeNumbers(AIdKernelMatrix, primitive.Kernel)
+				if primitive.Divisor.Valid {
+					xml.writeSvgAttributeF32(AIdDivisor, primitive.Divisor.Value)
 				}
-				xml.writeSvgAttribute(AIdEdgeMode, edgeMode)
-				preserveAlpha := "false" //nolint:goconst // an SVG keyword, as upstream writes it
-				if kind.preserveAlpha {
+				xml.writeSvgAttributeF32(AIdBias, primitive.Bias)
+				if primitive.TargetX.Valid {
+					xml.writeSvgAttribute(AIdTargetX, strconv.FormatInt(int64(primitive.TargetX.Value), 10))
+				}
+				if primitive.TargetY.Valid {
+					xml.writeSvgAttribute(AIdTargetY, strconv.FormatInt(int64(primitive.TargetY.Value), 10))
+				}
+				xml.writeSvgAttribute(AIdEdgeMode, primitive.EdgeMode.Keyword())
+				preserveAlpha := "false"
+				if primitive.PreserveAlpha {
 					preserveAlpha = "true" //nolint:goconst // an SVG keyword, as upstream writes it
 				}
 				xml.writeSvgAttribute(AIdPreserveAlpha, preserveAlpha)
 
 				xml.EndElement()
-			case *MorphologyFilter:
+			case filter.Morphology:
 				xml.startSvgElement(EIdFeMorphology)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input)
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 
-				operator := "erode"
-				if kind.operator == MorphologyOperatorFilterDilate {
-					operator = "dilate"
-				}
-				xml.writeSvgAttribute(AIdOperator, operator)
+				xml.writeSvgAttribute(AIdOperator, primitive.Operator.Keyword())
 				xml.WriteAttribute(
 					AIdRadius.ToStr(),
-					fmtF32(kind.radiusX.Get())+" "+fmtF32(kind.radiusY.Get()),
+					fmtF32(primitive.RadiusX)+" "+fmtF32(primitive.RadiusY),
 				)
 
 				xml.EndElement()
-			case *DisplacementMapFilter:
+			case filter.DisplacementMap:
 				xml.startSvgElement(EIdFeDisplacementMap)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeFilterInput(AIdIn, kind.input1)
-				xml.writeFilterInput(AIdIn2, kind.input2)
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 
-				xml.writeSvgAttributeF32(AIdScale, kind.scale)
+				xml.writeSvgAttributeF32(AIdScale, primitive.Scale)
 
-				writeChannel := func(c ColorChannelFilter, aid AId) {
-					var name string
-					switch c {
-					case ColorChannelFilterR:
-						name = "R"
-					case ColorChannelFilterG:
-						name = "G"
-					case ColorChannelFilterB:
-						name = "B"
-					case ColorChannelFilterA:
-						name = "A"
-					}
-					xml.writeSvgAttribute(aid, name)
-				}
-				writeChannel(kind.xChannelSelector, AIdXChannelSelector)
-				writeChannel(kind.yChannelSelector, AIdYChannelSelector)
+				xml.writeSvgAttribute(AIdXChannelSelector, primitive.XChannel.Keyword())
+				xml.writeSvgAttribute(AIdYChannelSelector, primitive.YChannel.Keyword())
 
 				xml.EndElement()
-			case *TurbulenceFilter:
+			case filter.Turbulence:
 				xml.startSvgElement(EIdFeTurbulence)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 
 				xml.WriteAttribute(
 					AIdBaseFrequency.ToStr(),
-					fmtF32(kind.baseFrequencyX.Get())+" "+fmtF32(kind.baseFrequencyY.Get()),
+					fmtF32(primitive.BaseFrequencyX)+" "+fmtF32(primitive.BaseFrequencyY),
 				)
-				xml.writeSvgAttribute(AIdNumOctaves, strconv.FormatUint(uint64(kind.numOctaves), 10))
-				xml.writeSvgAttribute(AIdSeed, strconv.FormatInt(int64(kind.seed), 10))
+				xml.writeSvgAttribute(AIdNumOctaves, strconv.FormatInt(int64(primitive.NumOctaves), 10))
+				xml.writeSvgAttributeF32(AIdSeed, primitive.Seed)
 				stitchTiles := "noStitch"
-				if kind.stitchTiles {
+				if primitive.StitchTiles {
 					stitchTiles = "stitch"
 				}
 				xml.writeSvgAttribute(AIdStitchTiles, stitchTiles)
-				typ := "fractalNoise"
-				if kind.kind == TurbulenceKindFilterTurbulence {
-					typ = "turbulence"
-				}
-				xml.writeSvgAttribute(AIdType, typ)
+				xml.writeSvgAttribute(AIdType, primitive.Kind.Keyword())
 
 				xml.EndElement()
-			case *DiffuseLightingFilter:
+			case filter.DiffuseLighting:
 				xml.startSvgElement(EIdFeDiffuseLighting)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 
-				xml.writeSvgAttributeF32(AIdSurfaceScale, kind.surfaceScale)
-				xml.writeSvgAttributeF32(AIdDiffuseConstant, kind.diffuseConstant)
-				xml.writeColor(AIdLightingColor, kind.lightingColor)
-				writeLightSource(kind.lightSource, xml)
+				xml.writeSvgAttributeF32(AIdSurfaceScale, primitive.SurfaceScale)
+				xml.writeSvgAttributeF32(AIdDiffuseConstant, primitive.DiffuseConstant)
+				xml.writeFilterColor(AIdLightingColor, primitive.LightingColor)
+				writeLightSource(primitive.LightSource, xml)
 
 				xml.EndElement()
-			case *SpecularLightingFilter:
+			case filter.SpecularLighting:
 				xml.startSvgElement(EIdFeSpecularLighting)
-				xml.writeFilterPrimitiveAttrs(filter.Rect(), fe)
-				xml.writeSvgAttribute(AIdResult, fe.result)
+				xml.writeFilterPrimitiveAttrs(index, fe)
 
-				xml.writeSvgAttributeF32(AIdSurfaceScale, kind.surfaceScale)
-				xml.writeSvgAttributeF32(AIdSpecularConstant, kind.specularConstant)
-				xml.writeSvgAttributeF32(AIdSpecularExponent, kind.specularExponent)
-				xml.writeColor(AIdLightingColor, kind.lightingColor)
-				writeLightSource(kind.lightSource, xml)
+				xml.writeSvgAttributeF32(AIdSurfaceScale, primitive.SurfaceScale)
+				xml.writeSvgAttributeF32(AIdSpecularConstant, primitive.SpecularConstant)
+				xml.writeSvgAttributeF32(AIdSpecularExponent, primitive.SpecularExponent)
+				xml.writeFilterColor(AIdLightingColor, primitive.LightingColor)
+				writeLightSource(primitive.LightSource, xml)
 
 				xml.EndElement()
 			}
@@ -534,6 +461,11 @@ func writeFilters(tree *Tree, opt *writeOptions, xml svgWriter) {
 
 		xml.EndElement()
 	}
+}
+
+// resultName is result_name in usvg src/writer.rs.
+func resultName(index int) string {
+	return "result" + strconv.Itoa(index+1)
 }
 
 // writeDefs is write_defs in usvg src/writer.rs.
@@ -605,7 +537,7 @@ func writeDefs(tree *Tree, opt *writeOptions, xml svgWriter, writeTextPaths bool
 		if mask.kind == MaskTypeAlpha {
 			xml.writeSvgAttribute(AIdMaskType, "alpha")
 		}
-		if mask.colorInterpolation == ColorInterpolationFilterLinearRGB {
+		if mask.colorInterpolation == ColorInterpolationLinearRGB {
 			xml.writeSvgAttribute(AIdColorInterpolation, "linearRGB")
 		}
 		xml.writeUnits(
@@ -1078,67 +1010,90 @@ func (w svgWriter) writeNumbers(aid AId, list []float32) {
 	})
 }
 
+// writeFilterColor is XmlWriterExt::write_filter_color in usvg
+// src/writer.rs.
+func (w svgWriter) writeFilterColor(id AId, color filter.Color) {
+	toU8 := func(c float32) uint8 { return wide.TruncU8(round32(c * 255.0)) }
+	w.writeColor(
+		id,
+		NewColorRGB(toU8(color.R), toU8(color.G), toU8(color.B)),
+	)
+}
+
+// writeFlood is XmlWriterExt::write_flood in usvg src/writer.rs.
+func (w svgWriter) writeFlood(color filter.Color, opacity float32) {
+	w.writeFilterColor(AIdFloodColor, color)
+	w.writeSvgAttributeF32(AIdFloodOpacity, color.WithOpacity(opacity).A)
+}
+
 // writeFilterInput is XmlWriterExt::write_filter_input in usvg
 // src/writer.rs.
-func (w svgWriter) writeFilterInput(id AId, input InputFilter) {
-	var value string
+func (w svgWriter) writeFilterInput(id AId, input filter.Input) {
 	switch input.Kind {
-	case InputFilterSourceGraphic:
-		value = "SourceGraphic" //nolint:goconst // an SVG keyword, as upstream writes it
-	case InputFilterSourceAlpha:
-		value = "SourceAlpha" //nolint:goconst // an SVG keyword, as upstream writes it
-	case InputFilterReference:
-		value = input.Reference
+	case filter.InputSourceGraphic:
+		w.WriteAttribute(id.ToStr(), "SourceGraphic")
+	case filter.InputSourceAlpha:
+		w.WriteAttribute(id.ToStr(), "SourceAlpha")
+	case filter.InputResult:
+		w.WriteAttribute(id.ToStr(), resultName(input.Index))
 	}
-	w.WriteAttribute(id.ToStr(), value)
 }
 
 // writeFilterPrimitiveAttrs is XmlWriterExt::write_filter_primitive_attrs in
 // usvg src/writer.rs.
-func (w svgWriter) writeFilterPrimitiveAttrs(parentRect NonZeroRect, fe *PrimitiveFilter) {
-	if parentRect.X() != fe.Rect().X() {
-		w.writeSvgAttributeF32(AIdX, fe.Rect().X())
+func (w svgWriter) writeFilterPrimitiveAttrs(index int, fe *filter.Node[*Group]) {
+	subregion := fe.Subregion
+	attributes := [...]struct {
+		aid   AId
+		value filter.Optional[float32]
+	}{
+		{AIdX, subregion.X},
+		{AIdY, subregion.Y},
+		{AIdWidth, subregion.Width},
+		{AIdHeight, subregion.Height},
 	}
-	if parentRect.Y() != fe.Rect().Y() {
-		w.writeSvgAttributeF32(AIdY, fe.Rect().Y())
-	}
-	if parentRect.Width() != fe.Rect().Width() {
-		w.writeSvgAttributeF32(AIdWidth, fe.Rect().Width())
-	}
-	if parentRect.Height() != fe.Rect().Height() {
-		w.writeSvgAttributeF32(AIdHeight, fe.Rect().Height())
+	for _, attr := range attributes {
+		if attr.value.Valid {
+			w.writeSvgAttributeF32(attr.aid, attr.value.Value)
+		}
 	}
 
-	value := "linearRGB" //nolint:goconst // an SVG keyword, as upstream writes it
-	if fe.colorInterpolation == ColorInterpolationFilterSRGB {
-		value = "sRGB"
+	w.WriteAttribute(
+		AIdColorInterpolationFilters.ToStr(),
+		fe.ColorInterpolation.Keyword(),
+	)
+
+	if _, ok := fe.Primitive.(filter.Merge); !ok {
+		for i, aid := range [...]AId{AIdIn, AIdIn2} {
+			if i >= len(fe.Inputs) {
+				break
+			}
+			w.writeFilterInput(aid, fe.Inputs[i])
+		}
 	}
-	w.WriteAttribute(AIdColorInterpolationFilters.ToStr(), value)
+
+	w.writeSvgAttribute(AIdResult, resultName(index))
 }
 
 // writeFilterTransferFunction is XmlWriterExt::write_filter_transfer_function
 // in usvg src/writer.rs.
-func (w svgWriter) writeFilterTransferFunction(eid EId, fe TransferFunctionFilter) {
+func (w svgWriter) writeFilterTransferFunction(eid EId, fe filter.TransferFunction) {
 	w.startSvgElement(eid)
+	w.writeSvgAttribute(AIdType, fe.Keyword())
 
-	switch f := fe.(type) {
-	case TransferFunctionFilterIdentity:
-		w.writeSvgAttribute(AIdType, "identity")
-	case TransferFunctionFilterTable:
-		w.writeSvgAttribute(AIdType, "table")
-		w.writeNumbers(AIdTableValues, f)
-	case TransferFunctionFilterDiscrete:
-		w.writeSvgAttribute(AIdType, "discrete")
-		w.writeNumbers(AIdTableValues, f)
-	case TransferFunctionFilterLinear:
-		w.writeSvgAttribute(AIdType, "linear")
-		w.writeSvgAttributeF32(AIdSlope, f.Slope)
-		w.writeSvgAttributeF32(AIdIntercept, f.Intercept)
-	case TransferFunctionFilterGamma:
-		w.writeSvgAttribute(AIdType, "gamma")
-		w.writeSvgAttributeF32(AIdAmplitude, f.Amplitude)
-		w.writeSvgAttributeF32(AIdExponent, f.Exponent)
-		w.writeSvgAttributeF32(AIdOffset, f.Offset)
+	switch fe.Kind() {
+	case filter.TransferIdentity:
+	case filter.TransferTableKind, filter.TransferDiscreteKind:
+		w.writeNumbers(AIdTableValues, fe.Values())
+	case filter.TransferLinearKind:
+		slope, intercept := fe.Linear()
+		w.writeSvgAttributeF32(AIdSlope, slope)
+		w.writeSvgAttributeF32(AIdIntercept, intercept)
+	case filter.TransferGammaKind:
+		amplitude, exponent, offset := fe.Gamma()
+		w.writeSvgAttributeF32(AIdAmplitude, amplitude)
+		w.writeSvgAttributeF32(AIdExponent, exponent)
+		w.writeSvgAttributeF32(AIdOffset, offset)
 	}
 
 	w.EndElement()
@@ -1174,9 +1129,9 @@ func hasXlink(parent *Group) bool {
 	for _, node := range parent.children {
 		switch n := node.(type) {
 		case *Group:
-			for _, filter := range n.filters {
-				for i := range filter.primitives {
-					if _, ok := filter.primitives[i].kind.(*ImageFilter); ok {
+			for _, flt := range n.filters {
+				for _, node := range flt.Nodes() {
+					if _, ok := node.Primitive.(filter.Image[*Group]); ok {
 						return true
 					}
 				}
@@ -1230,7 +1185,7 @@ func writeBaseGrad(g *BaseGradient, opt *writeOptions, xml svgWriter) {
 		xml.writeSvgAttribute(AIdSpreadMethod, "repeat")
 	}
 
-	if g.colorInterpolation == ColorInterpolationFilterLinearRGB {
+	if g.colorInterpolation == ColorInterpolationLinearRGB {
 		xml.writeSvgAttribute(AIdColorInterpolation, "linearRGB")
 	}
 
@@ -1437,18 +1392,18 @@ func writePaint(aid AId, paint Paint, opt *writeOptions, xml svgWriter) {
 }
 
 // writeLightSource is write_light_source in usvg src/writer.rs.
-func writeLightSource(light LightSourceFilter, xml svgWriter) {
+func writeLightSource(light filter.LightSource, xml svgWriter) {
 	switch l := light.(type) {
-	case DistantLightFilter:
+	case filter.DistantLight:
 		xml.startSvgElement(EIdFeDistantLight)
 		xml.writeSvgAttributeF32(AIdAzimuth, l.Azimuth)
 		xml.writeSvgAttributeF32(AIdElevation, l.Elevation)
-	case PointLightFilter:
+	case filter.PointLight:
 		xml.startSvgElement(EIdFePointLight)
 		xml.writeSvgAttributeF32(AIdX, l.X)
 		xml.writeSvgAttributeF32(AIdY, l.Y)
 		xml.writeSvgAttributeF32(AIdZ, l.Z)
-	case SpotLightFilter:
+	case filter.SpotLight:
 		xml.startSvgElement(EIdFeSpotLight)
 		xml.writeSvgAttributeF32(AIdX, l.X)
 		xml.writeSvgAttributeF32(AIdY, l.Y)
@@ -1456,9 +1411,9 @@ func writeLightSource(light LightSourceFilter, xml svgWriter) {
 		xml.writeSvgAttributeF32(AIdPointsAtX, l.PointsAtX)
 		xml.writeSvgAttributeF32(AIdPointsAtY, l.PointsAtY)
 		xml.writeSvgAttributeF32(AIdPointsAtZ, l.PointsAtZ)
-		xml.writeSvgAttributeF32(AIdSpecularExponent, l.SpecularExponent.Get())
-		if l.LimitingConeAngle != nil {
-			xml.writeSvgAttributeF32(AIdLimitingConeAngle, *l.LimitingConeAngle)
+		xml.writeSvgAttributeF32(AIdSpecularExponent, l.SpecularExponent)
+		if l.LimitingConeAngle.Valid {
+			xml.writeSvgAttributeF32(AIdLimitingConeAngle, l.LimitingConeAngle.Value)
 		}
 	}
 

@@ -22,7 +22,7 @@ func ExampleBlurMask() {
 	mask, _ := okage.NewMask(80, 70)
 	mask.FillPath(shape, okage.FillRuleWinding, true, okage.IdentityTransform())
 
-	// A standard deviation of 4 pixels takes the box blur of resvg.
+	// The blur halves the mask once, blurs the small mask and doubles it again.
 	filter.BlurMask(mask, 4, 4)
 
 	pixmap, _ := okage.NewPixmap(80, 70)
@@ -34,11 +34,10 @@ func ExampleBlurMask() {
 	row := mask.Data()[35*80:]
 	fmt.Println(row[10], row[16], row[20], row[24], row[40])
 	// Output:
-	// 4 57 139 214 255
+	// 3 48 140 222 255
 }
 
-// This example blurs a pixmap with a small standard deviation, which takes
-// the IIR blur of resvg.
+// This example blurs a pixmap with a small standard deviation.
 func ExampleBlur() {
 	pixmap, _ := okage.NewPixmap(30, 30)
 	paint := okage.DefaultPaint()
@@ -53,9 +52,9 @@ func ExampleBlur() {
 		fmt.Println(c.Red(), c.Green(), c.Blue(), c.Alpha())
 	}
 	// Output:
-	// 26 6 6 34
-	// 131 32 32 168
-	// 197 49 49 252
+	// 31 8 8 39
+	// 126 32 32 161
+	// 200 50 50 254
 }
 
 // This example makes a picture gray and then tints it with two colors, as a
@@ -87,8 +86,8 @@ func ExampleApplyColorMatrixNRGBA() {
 	filter.ApplyColorMatrixNRGBA(img, duotone)
 	fmt.Printf("%v\n", img.Pix)
 	// Output:
-	// [151 151 151 255 66 66 66 128]
-	// [151 143 162 255 66 62 128 128]
+	// [151 151 151 255 67 67 67 128]
+	// [151 143 162 255 67 64 129 128]
 }
 
 // This example changes the contrast and the brightness of a picture with a
@@ -114,6 +113,33 @@ func ExampleApplyComponentTransferNRGBA() {
 	filter.ApplyComponentTransferNRGBA(img, biLevel, biLevel, biLevel, filter.TransferFunction{})
 	fmt.Printf("%v\n", img.Pix)
 	// Output:
-	// [21 21 21 255 111 111 111 255 255 255 255 255]
+	// [22 22 22 255 112 112 112 255 255 255 255 255]
 	// [0 0 0 255 0 0 0 255 255 255 255 255]
+}
+
+// This example applies a graph of two primitives with Apply: a blurred
+// copy of the alpha of the content, moved by 5 pixels, under the content.
+func ExampleApply() {
+	pixmap, _ := okage.NewPixmap(40, 40)
+	paint := okage.DefaultPaint()
+	paint.SetColorRGBA8(0, 0, 255, 255)
+	square, _ := okage.RectFromXYWH(10, 10, 15, 15)
+	pixmap.FillRect(square, &paint, okage.IdentityTransform(), nil)
+
+	f := filter.NewFilter[struct{}](filter.NewRect(0, 0, 40, 40))
+	blurred := f.Push(filter.NewNode[struct{}](filter.GaussianBlur{StdDevX: 2, StdDevY: 2}, filter.SourceAlpha))
+	shadow := f.Push(filter.NewNode[struct{}](filter.Offset{Dx: 5, Dy: 5}, blurred))
+	f.Push(filter.NewNode[struct{}](filter.Merge{}, shadow, filter.SourceGraphic))
+
+	target := filter.NewPixmapMut(pixmap.DataMut(), pixmap.Width(), pixmap.Height())
+	filter.Apply(&f, target, filter.NewBufferPool(4), filter.NewTransform(1, 1, 0, 0), nil)
+
+	for _, x := range []uint32{15, 27, 32} {
+		c, _ := pixmap.Pixel(x, 20)
+		fmt.Println(c.Red(), c.Green(), c.Blue(), c.Alpha())
+	}
+	// Output:
+	// 0 0 255 255
+	// 0 0 0 228
+	// 0 0 0 26
 }

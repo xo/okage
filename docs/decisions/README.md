@@ -24,7 +24,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D2 | [okage is set up for coding agents as dbmeta D110 says](D002-okage-is-set-up-for-coding-agents-as-dbmeta-d110-says.md) | Decided |
 | D3 | [The plan and the rules come before any code](D003-the-plan-and-the-rules-come-before-any-code.md) | Decided |
 | D4 | [Each decision is a file of its own](D004-each-decision-is-a-file-of-its-own.md) | Decided |
-| D5 | [The packages follow the crates](D005-the-packages-follow-the-crates.md) | Decided, amended by D38, D41, D47, D48, D49, D50, D51, D52, D62, D78 and D88 |
+| D5 | [The packages follow the crates](D005-the-packages-follow-the-crates.md) | Decided, amended by D38, D41, D47, D48, D49, D50, D51, D52, D62, D78, D88 and D108 |
 | D6 | [The goal is no dependencies](D006-the-goal-is-no-dependencies.md) | Decided, amended by D52 |
 | D7 | [Each crate has a policy: port, subset, replace or none](D007-each-crate-has-a-policy-port-subset-replace-or-none.md) | Decided, amended by D41, D45, D48, D52, D62 and D78 |
 | D8 | [The XML and CSS parsers are ports of roxmltree and simplecss](D008-the-xml-and-css-parsers-are-ports-of-roxmltree-and-simplecss.md) | Decided, amended by D47 and D50 |
@@ -48,7 +48,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D26 | [The math functions are correctly rounded](D026-the-math-functions-are-correctly-rounded.md) | Decided |
 | D27 | [A Rust enum with data becomes a struct or an interface](D027-a-rust-enum-with-data-becomes-a-struct-or-an-interface.md) | Decided |
 | D28 | [The vector types are arrays in both builds](D028-the-vector-types-are-arrays-in-both-builds.md) | Decided, amends D15, amended by D33 |
-| D29 | [The filter types of `svg` take the suffix `Filter`](D029-the-filter-types-of-svg-take-the-suffix-filter.md) | Decided |
+| D29 | [The filter types of `svg` take the suffix `Filter`](D029-the-filter-types-of-svg-take-the-suffix-filter.md) | Decided, amended by D108 |
 | D30 | [An arc makes at most 4,096 curves](D030-an-arc-makes-at-most-4096-curves.md) | Decided |
 | D31 | [Images are compared with the pixel metric of resvg](D031-images-are-compared-with-the-pixel-metric-of-resvg.md) | Decided |
 | D32 | [`svg` walks the paint graph of COLRv1](D032-svg-walks-the-paint-graph-of-colrv1.md) | Decided, amends D9, amended by D62 and D100 |
@@ -98,7 +98,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D76 | [The test fonts of go-text are a module of their own](D076-the-test-fonts-of-go-text-are-a-module-of-their-own.md) | Decided, amends D63 |
 | D77 | [shaping shapes a paragraph once for its lines](D077-shaping-shapes-a-paragraph-once-for-its-lines.md) | Decided, amends D70, amended by D93 |
 | D78 | [`texmath` lays out math, as a port of go-tex/math](D078-texmath-lays-out-math-as-a-port-of-go-tex-math.md) | Decided, amends D5, D7, D9 and D13, amended by D95 |
-| D79 | [lottie draws text layers, blurs and drop shadows](D079-lottie-draws-text-layers-blurs-and-drop-shadows.md) | Decided, amends D41, amended by D82, D85, D88 and D94 |
+| D79 | [lottie draws text layers, blurs and drop shadows](D079-lottie-draws-text-layers-blurs-and-drop-shadows.md) | Decided, amends D41, amended by D82, D85, D88, D94 and D108 |
 | D80 | [pdf draws a font as paths when its subset fails](D080-pdf-draws-a-font-as-paths-when-its-subset-fails.md) | Decided, amends D62 |
 | D81 | [typesetting skips repeated work in the shaper](D081-typesetting-skips-repeated-work-in-the-shaper.md) | Decided, amends D72, amended by D83 and D90 |
 | D82 | [lottie follows ThorVG at the edges and in the tracking](D082-lottie-follows-thorvg-at-the-edges-and-in-the-tracking.md) | Decided, amends D41, D75 and D79 |
@@ -107,7 +107,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D85 | [lottie draws text animators, capitals and text on a path](D085-lottie-draws-text-animators-capitals-and-text-on-a-path.md) | Decided, amends D79 |
 | D86 | [A mask can hold a rectangle and no pixels](D086-a-mask-can-hold-a-rectangle-and-no-pixels.md) | Decided, amends D60 |
 | D87 | [typesetting walks the glyphs and splits the lines with less work](D087-typesetting-walks-the-glyphs-and-splits-the-lines-with-less-work.md) | Decided |
-| D88 | [The blur and the color matrix of the filters get a public API](D088-the-blur-and-the-color-matrix-of-the-filters-get-a-public-api.md) | Decided, amends D5 and D79 |
+| D88 | [The blur and the color matrix of the filters get a public API](D088-the-blur-and-the-color-matrix-of-the-filters-get-a-public-api.md) | Decided, amends D5 and D79, amended by D108 |
 | D89 | [pdf makes a Type 3 font from images that the caller gives](D089-pdf-makes-a-type-3-font-from-images-that-the-caller-gives.md) | Decided, amends D62 and D68 |
 | D90 | [harfbuzz scales the values of a font as HarfBuzz does, in 32 bits](D090-harfbuzz-scales-the-values-of-a-font-as-harfbuzz-does-in-32-bits.md) | Decided, amends D81, amended by D97 |
 | D91 | [lottie ignores expressions, and webfont reads no MicroType Express](D091-lottie-ignores-expressions-and-webfont-reads-no-microtype-express.md) | Decided, amends D41 and D45 |
@@ -118,7 +118,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D96 | [The speed work of phase 4, and the cost of the SIMD build](D096-the-speed-work-of-phase-4-and-the-cost-of-the-simd-build.md) | Decided, amends D17, amended by D98 |
 | D97 | [harfbuzz follows HarfBuzz 15.2.0](D097-harfbuzz-follows-harfbuzz-15-2-0.md) | Decided, amends D73, D90 and D93 |
 | D98 | [The pipeline runs fused copies of common programs of stages](D098-the-pipeline-runs-fused-copies-of-common-programs-of-stages.md) | Decided, amends D17 and D96 |
-| D99 | [`pdf` writes XMP metadata and validates PDF/A](D099-pdf-writes-xmp-metadata-and-validates-pdf-a.md) | Decided, amends D62 |
+| D99 | [`pdf` writes XMP metadata and validates PDF/A](D099-pdf-writes-xmp-metadata-and-validates-pdf-a.md) | Decided, amends D62, amended by D109 |
 | D100 | [svg follows the font model of read-fonts 0.46](D100-svg-follows-the-font-model-of-read-fonts-0-46.md) | Decided, amends D32, amended by D101 |
 | D101 | [typesetting normalizes as skrifa, reads long deltas and the null offsets of trak](D101-typesetting-normalizes-as-skrifa-reads-long-deltas-and-null-offsets-of-trak.md) | Decided, amends D84 and D100 |
 | D102 | [`pdf` gives a glyph a second CID for a second text](D102-pdf-gives-a-glyph-a-second-cid-for-a-second-text.md) | Decided, amends D62 |
@@ -127,3 +127,5 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D105 | [roxmltree and cssselect2 allocate less for a large document](D105-roxmltree-and-cssselect2-allocate-less-for-a-large-document.md) | Decided, amends D47 and D50 |
 | D106 | [`pdf` draws glyphs as invisible text](D106-pdf-draws-glyphs-as-invisible-text.md) | Decided, amends D68 |
 | D107 | [The bounds of a path check each point, and a hairline stays in the pixmap](D107-the-bounds-of-a-path-check-each-point-and-a-hairline-stays-in-the-pixmap.md) | Decided, amends D16 and D74 |
+| D108 | [`filter` ports filtra](D108-filter-ports-filtra.md) | Decided, amends D5, D29, D79 and D88 |
+| D109 | [`internal/xmpwriter` follows the fork that krilla takes](D109-xmpwriter-follows-the-fork-that-krilla-takes.md) | Decided, amends D99 |

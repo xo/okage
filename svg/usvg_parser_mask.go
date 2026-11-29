@@ -88,7 +88,7 @@ func convertMask(
 			id:                 id,
 			rect:               rect,
 			kind:               MaskTypeLuminance,
-			colorInterpolation: ColorInterpolationFilterSRGB,
+			colorInterpolation: ColorInterpolationSRGB,
 			mask:               nil,
 			root:               emptyGroupValue(),
 		}
