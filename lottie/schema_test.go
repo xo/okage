@@ -131,12 +131,3 @@ func TestImageDeserialize(t *testing.T) {
 		t.Errorf("got %+v", img)
 	}
 }
-
-// TestUnknownLayerType checks that a layer of another type, such as an
-// audio layer, is an error, as in velato.
-func TestUnknownLayerType(t *testing.T) {
-	var l AnyLayer
-	if err := json.Unmarshal([]byte(`{"ty": 6, "ip": 0, "op": 1, "ks": {"p": {"k": [0, 0]}}}`), &l); err == nil {
-		t.Error("an audio layer gave no error")
-	}
-}

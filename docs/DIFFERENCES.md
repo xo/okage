@@ -43,6 +43,10 @@ okage differs from upstream only where a decision says so:
    result draws by compositing (D42). A stroke or a trim path of the result
    draws the path of a geometric boolean operation of `internal/pathbool`
    (D94).
+   `lottie` also reads a file that does not follow the schema exactly, as
+   ThorVG does. An integer can have a fraction, a boolean can be a number,
+   and an unknown enumeration value, layer type or shape type does not give
+   an error (D110).
 10. `html` builds a tree with a node for each run of text, where tinyhtml5
     builds an ElementTree of Python. It goes on where upstream raises an
     error, and options bound the depth, the nodes and the issues of a parse

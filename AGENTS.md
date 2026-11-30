@@ -27,7 +27,7 @@ on each random scene with no cubic curve. okage has no speed target, and work
 that makes it faster is always welcome (D35, D96). `svg` holds the port of
 usvg and resvg, with the layout of text on go-text (D9), up to the commit
 `664c8dc1` of resvg of 2026-11-27. The maintainers accepted the decisions D1
-to D109. The package `html` parses
+to D110. The package `html` parses
 and lays out the HTML-like labels of Graphviz, with `dot` as its oracle
 (D38). It also parses HTML documents, as
 a port of tinyhtml5 (D49). The package `lottie` is the port of
@@ -86,7 +86,7 @@ every other agent read the same rules. Edit this file, not `CLAUDE.md`.
 | working on the PDF writer, or comparing it with krilla | D62, D65, D66, D68, D74, D80, D84, D89, D99, D101, D102, D104, D106 and D109, then "The PDF writer" in [docs/PLAN.md](docs/PLAN.md), then the questions of the oracle in `test/krilla/doc.go` |
 | working on the math layout of `texmath`, the table MATH, or applying a commit of go-tex/math | D78, D95 and D103, then D52 for the reader of the table MATH in `typesetting` |
 | working on the filters of `filter`, the port of filtra, or a filter of `svg` or `lottie` | D108, then D88, D79 and D16 |
-| working on the Lottie animations of `lottie` | D41, D42, D43, D44, D75, D79, D82, D85, D91 and D94 |
+| working on the Lottie animations of `lottie` | D41, D42, D43, D44, D75, D79, D82, D85, D91, D94 and D110 |
 | working on the XML parser or the CSS parser of `svg`, or asked to use another package for them | D8, then D47 and D50 |
 | writing an option, a logger or an error | D20 and D21 |
 | comparing the images of `svg` with resvg or libvips | D23 and D22 |

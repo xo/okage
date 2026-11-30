@@ -60,7 +60,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D38 | [`html` parses and lays out the HTML labels of Graphviz](D038-html-parses-and-lays-out-the-html-labels-of-graphviz.md) | Decided, amends D5, amended by D49 |
 | D39 | [Text falls back past a missing character, and `ShapeText` draws color glyphs](D039-text-falls-back-past-a-missing-character-and-draws-color-glyphs.md) | Decided, amends D37, amended by D40 |
 | D40 | [Text falls back for an emoji that the font does not draw as an emoji](D040-text-falls-back-for-an-emoji-that-the-font-does-not-draw-as-emoji.md) | Decided, amends D39 |
-| D41 | [`lottie` renders Lottie animations, as a port of velato](D041-lottie-renders-lottie-animations-as-a-port-of-velato.md) | Decided, amends D5 and D7, amended by D42, D43, D44, D75, D79, D82 and D91 |
+| D41 | [`lottie` renders Lottie animations, as a port of velato](D041-lottie-renders-lottie-animations-as-a-port-of-velato.md) | Decided, amends D5 and D7, amended by D42, D43, D44, D75, D79, D82, D91 and D110 |
 | D42 | [`lottie` draws merge paths by compositing](D042-lottie-draws-merge-paths-by-compositing.md) | Decided, amends D41, amended by D43 and D94 |
 | D43 | [`lottie` draws as ThorVG where velato differs](D043-lottie-draws-as-thorvg-where-velato-differs.md) | Decided, amends D41 and D42 |
 | D44 | [`lottie` loads files and draws frames for a program](D044-lottie-loads-and-draws-frames-for-a-program.md) | Decided, amends D41 |
@@ -129,3 +129,4 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D107 | [The bounds of a path check each point, and a hairline stays in the pixmap](D107-the-bounds-of-a-path-check-each-point-and-a-hairline-stays-in-the-pixmap.md) | Decided, amends D16 and D74 |
 | D108 | [`filter` ports filtra](D108-filter-ports-filtra.md) | Decided, amends D5, D29, D79 and D88 |
 | D109 | [`internal/xmpwriter` follows the fork that krilla takes](D109-xmpwriter-follows-the-fork-that-krilla-takes.md) | Decided, amends D99 |
+| D110 | [`lottie` reads JSON that does not follow the schema exactly](D110-lottie-reads-json-that-does-not-follow-the-schema-exactly.md) | Decided, amends D41 |

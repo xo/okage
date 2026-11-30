@@ -7,11 +7,6 @@ package lottie
 
 // This file ports velato src/schema/shapes.
 
-import (
-	"encoding/json"
-	"fmt"
-)
-
 // AnyShape is AnyShape in velato src/schema/shapes/mod.rs: a shape item,
 // tagged by its key "ty" (D27). The field of the type holds the item.
 type AnyShape struct {
@@ -53,17 +48,21 @@ var shapeRequired = map[string][]string{
 	"sr": {"p", "or", "os", "r", "pt", "sy"},
 }
 
-// UnmarshalJSON reads the item of the type that "ty" names. An unknown type
-// is an error, as in serde.
+// UnmarshalJSON reads the item of the type that "ty" names.
+//
+// Port: velato gives an error for an item of another type, and for an item
+// with no type. okage keeps the type and no item, and the conversion skips
+// it, as ThorVG does (D110).
 func (s *AnyShape) UnmarshalJSON(data []byte) error {
 	var tag struct {
 		Type *string `json:"ty"`
 	}
-	if err := json.Unmarshal(data, &tag); err != nil {
+	if err := decode(data, &tag); err != nil {
 		return err
 	}
 	if tag.Type == nil {
-		return errMissingField("ty")
+		*s = AnyShape{}
+		return nil
 	}
 	*s = AnyShape{Type: *tag.Type}
 	if err := requireKeys(data, shapeRequired[s.Type]...); err != nil {
@@ -123,9 +122,11 @@ func (s *AnyShape) UnmarshalJSON(data []byte) error {
 		s.PolyStar = new(PolyStarShape)
 		target = s.PolyStar
 	default:
-		return fmt.Errorf("unknown variant `%s`", s.Type)
+		// Port: velato gives an error for a shape of another type. okage
+		// skips it, as ThorVG does (D110).
+		return nil
 	}
-	if err := json.Unmarshal(data, target); err != nil {
+	if err := decode(data, target); err != nil {
 		return err
 	}
 	if s.Transform != nil && s.Transform.Position == nil {

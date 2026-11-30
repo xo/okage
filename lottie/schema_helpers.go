@@ -9,6 +9,7 @@ package lottie
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -26,7 +27,7 @@ func (b *Bezier) UnmarshalJSON(data []byte) error {
 	if err := requireKeys(data, "v", "i", "o"); err != nil {
 		return err
 	}
-	return json.Unmarshal(data, (*plain)(b))
+	return decode(data, (*plain)(b))
 }
 
 // BoolInt is BoolInt in velato src/schema/helpers/int_boolean.rs: 0 is
@@ -40,15 +41,19 @@ const (
 )
 
 // UnmarshalJSON reads 0 or 1.
+//
+// Port: velato takes only 0 and 1. okage takes any number, a boolean, or a
+// string that holds a number, and a value that is not 0 is true, as in
+// ThorVG (D110).
 func (b *BoolInt) UnmarshalJSON(data []byte) error {
-	var v uint8
-	if err := json.Unmarshal(data, &v); err != nil {
+	var v float64
+	if err := decode(data, &v); err != nil {
 		return err
 	}
-	if v > 1 {
-		return fmt.Errorf("invalid value: %d, expected one of: 0, 1", v)
+	*b = BoolIntFalse
+	if v != 0 {
+		*b = BoolIntTrue
 	}
-	*b = BoolInt(v)
 	return nil
 }
 
@@ -101,12 +106,12 @@ type AnyTransformP struct {
 // UnmarshalJSON tries a position first, then a split position.
 func (p *AnyTransformP) UnmarshalJSON(data []byte) error {
 	var pos PositionSchema
-	if err := json.Unmarshal(data, &pos); err == nil {
+	if err := decode(data, &pos); err == nil {
 		*p = AnyTransformP{Position: pos}
 		return nil
 	}
 	var split SplitVector
-	if err := json.Unmarshal(data, &split); err != nil {
+	if err := decode(data, &split); err != nil {
 		return fmt.Errorf("data did not match any variant of untagged enum AnyTransformP: %w", err)
 	}
 	*p = AnyTransformP{SplitPosition: split, IsSplit: true}
@@ -127,7 +132,7 @@ type AnyTransformR struct {
 // UnmarshalJSON tries a rotation first, then a split rotation.
 func (r *AnyTransformR) UnmarshalJSON(data []byte) error {
 	var rot FloatValue
-	if err := json.Unmarshal(data, &rot); err == nil {
+	if err := decode(data, &rot); err == nil {
 		*r = AnyTransformR{Rotation: rot}
 		return nil
 	}
@@ -139,7 +144,7 @@ func (r *AnyTransformR) UnmarshalJSON(data []byte) error {
 	}
 	err := requireKeys(data, "x", "y", "z", "or")
 	if err == nil {
-		err = json.Unmarshal(data, &v)
+		err = decode(data, &v)
 	}
 	if err != nil {
 		return fmt.Errorf("data did not match any variant of untagged enum AnyTransformR: %w", err)
@@ -159,7 +164,7 @@ type VisualObject struct {
 // JSON object data does not hold.
 func requireKeys(data []byte, keys ...string) error {
 	var m map[string]json.RawMessage
-	if err := json.Unmarshal(data, &m); err != nil {
+	if err := decode(data, &m); err != nil {
 		return err
 	}
 	for _, k := range keys {
@@ -290,7 +295,7 @@ const (
 // UnmarshalJSON reads one of the letters of the modes.
 func (m *MaskMode) UnmarshalJSON(data []byte) error {
 	var s string
-	if err := json.Unmarshal(data, &s); err != nil {
+	if err := decode(data, &s); err != nil {
 		return err
 	}
 	switch MaskMode(s) {
@@ -298,7 +303,7 @@ func (m *MaskMode) UnmarshalJSON(data []byte) error {
 		*m = MaskMode(s)
 		return nil
 	}
-	return fmt.Errorf("unknown variant `%s`", s)
+	return fmt.Errorf("%w: unknown variant `%s`", errUnknownValue, s)
 }
 
 // MatteMode is MatteMode in velato src/schema/constants/matte_mode.rs.
@@ -348,11 +353,11 @@ const (
 // UnmarshalJSON reads 1 or 3.
 func (d *ShapeDirection) UnmarshalJSON(data []byte) error {
 	var v uint8
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	if v != 1 && v != 3 {
-		return fmt.Errorf("invalid value: %d, expected one of: 1, 3", v)
+		return fmt.Errorf("%w: invalid value: %d, expected one of: 1, 3", errUnknownValue, v)
 	}
 	*d = ShapeDirection(v)
 	return nil
@@ -368,8 +373,15 @@ const (
 )
 
 // UnmarshalJSON reads 1 or 2.
+//
+// Port: velato gives an error for another value. okage reads it as a star
+// (D110).
 func (s *StarType) UnmarshalJSON(data []byte) error {
-	return readEnum(data, (*uint8)(s), 1, 2)
+	err := readEnum(data, (*uint8)(s), 1, 2)
+	if errors.Is(err, errUnknownValue) {
+		*s, err = StarTypeStar, nil
+	}
+	return err
 }
 
 // StrokeDashType is StrokeDashType in velato
@@ -379,11 +391,11 @@ type StrokeDashType string
 // UnmarshalJSON reads "d", "g" or "o".
 func (s *StrokeDashType) UnmarshalJSON(data []byte) error {
 	var v string
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	if v != "d" && v != "g" && v != "o" {
-		return fmt.Errorf("unknown variant `%s`", v)
+		return fmt.Errorf("%w: unknown variant `%s`", errUnknownValue, v)
 	}
 	*s = StrokeDashType(v)
 	return nil
@@ -405,14 +417,15 @@ func (t *TrimMultipleShapes) UnmarshalJSON(data []byte) error {
 }
 
 // readEnum reads an integer from lo to hi into v, as serde_repr reads an
-// enum.
+// enum. Another integer gives an error that wraps errUnknownValue, so an
+// optional field with it is absent (D110).
 func readEnum(data []byte, v *uint8, lo, hi uint8) error {
 	var n uint8
-	if err := json.Unmarshal(data, &n); err != nil {
+	if err := decode(data, &n); err != nil {
 		return err
 	}
 	if n < lo || n > hi {
-		return fmt.Errorf("invalid value: %d, expected a value from %d to %d", n, lo, hi)
+		return fmt.Errorf("%w: invalid value: %d, expected a value from %d to %d", errUnknownValue, n, lo, hi)
 	}
 	*v = n
 	return nil

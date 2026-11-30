@@ -10,10 +10,6 @@ package lottie
 // (D79). The keys and their meaning follow the Lottie loader of ThorVG, in
 // src/loaders/lottie/tvgLottieParser.cpp.
 
-import (
-	"encoding/json"
-)
-
 // TextLayer is a text layer, ty 5.
 type TextLayer struct {
 	VisualLayer
@@ -113,7 +109,7 @@ func (p *TextDocumentProperty) UnmarshalJSON(data []byte) error {
 	if err := requireKeys(data, "k"); err != nil {
 		return err
 	}
-	return json.Unmarshal(data, (*plain)(p))
+	return decode(data, (*plain)(p))
 }
 
 // TextDocumentKeyframe is a keyframe of a text document: the document from

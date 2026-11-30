@@ -1,6 +1,6 @@
 # D41. `lottie` renders Lottie animations, as a port of velato
 
-Status: Decided, amends D5 and D7, amended by D42, D43, D44, D75, D79, D82 and D91.
+Status: Decided, amends D5 and D7, amended by D42, D43, D44, D75, D79, D82, D91 and D110.
 
 Lottie is a JSON format for vector animations. The package
 `github.com/xo/lottie` renders it today. It runs ThorVG, compiled to

@@ -29,7 +29,7 @@ type AnimatedProperty[T any] struct {
 // UnmarshalJSON reads the property. The key "k" is required.
 func (p *AnimatedProperty[T]) UnmarshalJSON(data []byte) error {
 	var v animatedPropertyFields
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	if v.K == nil {
@@ -68,13 +68,13 @@ type AnimatedPropertyK[T any] struct {
 func (k *AnimatedPropertyK[T]) UnmarshalJSON(data []byte) error {
 	if isKeyframeList(data) {
 		var frames []Keyframe
-		if err := json.Unmarshal(data, &frames); err == nil {
+		if err := decode(data, &frames); err == nil {
 			k.Keyframes, k.IsAnimated = frames, true
 			return nil
 		}
 	}
 	var static T
-	if err := json.Unmarshal(data, &static); err != nil {
+	if err := decode(data, &static); err != nil {
 		return fmt.Errorf("data did not match any variant of untagged enum AnimatedPropertyK: %w", err)
 	}
 	k.Static, k.IsAnimated = static, false
@@ -114,7 +114,7 @@ func (m *MultiDimensional) UnmarshalJSON(data []byte) error {
 	var v struct {
 		Length *float64 `json:"l"`
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	m.Length = v.Length
@@ -140,7 +140,7 @@ func (g *GradientColors) UnmarshalJSON(data []byte) error {
 		Colors *MultiDimensional `json:"k"`
 		Count  *uint             `json:"p"`
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	if v.Colors == nil {
@@ -171,7 +171,7 @@ func readKeyframeBase(data []byte) (KeyframeBase, error) {
 		InTangent  *KeyframeBezierHandle `json:"i"`
 		OutTangent *KeyframeBezierHandle `json:"o"`
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return KeyframeBase{}, err
 	}
 	if v.Time == nil {
@@ -193,7 +193,7 @@ func (h *KeyframeBezierHandle) UnmarshalJSON(data []byte) error {
 		X *KeyframeComponent `json:"x"`
 		Y *KeyframeComponent `json:"y"`
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	if v.X == nil {
@@ -218,12 +218,12 @@ type KeyframeComponent struct {
 // UnmarshalJSON reads an array or a number.
 func (c *KeyframeComponent) UnmarshalJSON(data []byte) error {
 	var values []float64
-	if err := json.Unmarshal(data, &values); err == nil {
+	if err := decode(data, &values); err == nil {
 		*c = KeyframeComponent{Values: values, IsArray: true}
 		return nil
 	}
 	var single float64
-	if err := json.Unmarshal(data, &single); err != nil {
+	if err := decode(data, &single); err != nil {
 		return fmt.Errorf("data did not match any variant of untagged enum KeyframeComponent: %w", err)
 	}
 	*c = KeyframeComponent{Single: single}
@@ -247,7 +247,7 @@ func (k *Keyframe) UnmarshalJSON(data []byte) error {
 		Value *[]float64 `json:"s"`
 		End   []float64  `json:"e"`
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	if v.Value == nil {
@@ -275,7 +275,7 @@ func (k *PositionKeyframe) UnmarshalJSON(data []byte) error {
 		In  []float64 `json:"ti"`
 		Out []float64 `json:"to"`
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	k.ValueInTangent, k.ValueOutTangent = v.In, v.Out
@@ -301,7 +301,7 @@ func (p *PositionSchema) UnmarshalJSON(data []byte) error {
 		Length        *float64        `json:"l"`
 		K             json.RawMessage `json:"k"`
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	if v.K == nil {
@@ -324,13 +324,13 @@ type PositionValueK struct {
 func (k *PositionValueK) UnmarshalJSON(data []byte) error {
 	if isKeyframeList(data) {
 		var frames []PositionKeyframe
-		if err := json.Unmarshal(data, &frames); err == nil {
+		if err := decode(data, &frames); err == nil {
 			*k = PositionValueK{Keyframes: frames, IsAnimated: true}
 			return nil
 		}
 	}
 	var static []float64
-	if err := json.Unmarshal(data, &static); err != nil {
+	if err := decode(data, &static); err != nil {
 		return fmt.Errorf("data did not match any variant of untagged enum PositionValueK: %w", err)
 	}
 	*k = PositionValueK{Static: static}
@@ -358,7 +358,7 @@ func (k *ShapeKeyframe) UnmarshalJSON(data []byte) error {
 		Start *[]Bezier `json:"s"`
 		End   *[]Bezier `json:"e"`
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	*k = ShapeKeyframe{Base: base}
@@ -388,7 +388,7 @@ func (p *ShapeProperty) UnmarshalJSON(data []byte) error {
 		Expression    *string         `json:"x"`
 		K             json.RawMessage `json:"k"`
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	if v.K == nil {
@@ -413,7 +413,7 @@ func (k *ShapePropertyK) UnmarshalJSON(data []byte) error {
 	var keyframesErr error
 	if isKeyframeList(data) {
 		var frames []ShapeKeyframe
-		if keyframesErr = json.Unmarshal(data, &frames); keyframesErr == nil {
+		if keyframesErr = decode(data, &frames); keyframesErr == nil {
 			if keyframesErr = checkShapeKeyframes(frames); keyframesErr == nil {
 				*k = ShapePropertyK{Keyframes: frames, IsAnimated: true}
 				return nil
@@ -421,7 +421,7 @@ func (k *ShapePropertyK) UnmarshalJSON(data []byte) error {
 		}
 	}
 	var static Bezier
-	if err := json.Unmarshal(data, &static); err != nil {
+	if err := decode(data, &static); err != nil {
 		return fmt.Errorf("data did not match any variant of untagged enum ShapePropertyK: %w", err)
 	}
 	*k = ShapePropertyK{Static: static}
@@ -466,7 +466,7 @@ func (s *SplitVector) UnmarshalJSON(data []byte) error {
 		Y     *FloatValue `json:"y"`
 		Z     *FloatValue `json:"z"`
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := decode(data, &v); err != nil {
 		return err
 	}
 	switch {

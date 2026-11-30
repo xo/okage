@@ -114,18 +114,33 @@ var layerRequired = map[uint64][]string{
 	5: {"ty", "ip", "op", "ks", "t"},
 }
 
-// UnmarshalJSON reads the layer of the type that "ty" names. Another type is
-// an error.
+// UnmarshalJSON reads the layer of the type that "ty" names.
+//
+// Port: velato gives an error for a layer of another type, such as a camera
+// or an audio layer, and for a layer with no type. okage reads such a layer as
+// a null layer, so that its children keep their parent, as in ThorVG. Its
+// keys are not required, and its position is 0, 0 when it has none (D110).
 func (l *AnyLayer) UnmarshalJSON(data []byte) error {
 	var tag struct {
 		Type *uint64 `json:"ty"`
 	}
-	if err := json.Unmarshal(data, &tag); err != nil || tag.Type == nil {
-		return errMissingField("ty")
+	if err := decode(data, &tag); err != nil {
+		return err
 	}
-	required, ok := layerRequired[*tag.Type]
+	var required []string
+	ok := tag.Type != nil
+	if ok {
+		required, ok = layerRequired[*tag.Type]
+	}
 	if !ok {
-		return fmt.Errorf("unknown layer type: %d", *tag.Type)
+		*l = AnyLayer{Null: new(NullLayer)}
+		if err := decode(data, l.Null); err != nil {
+			return err
+		}
+		if l.Null.Transform.Position == nil {
+			l.Null.Transform.Position = &AnyTransformP{Position: positionZero}
+		}
+		return nil
 	}
 	if err := requireKeys(data, required...); err != nil {
 		return err
@@ -152,7 +167,7 @@ func (l *AnyLayer) UnmarshalJSON(data []byte) error {
 		l.Text = new(TextLayer)
 		target = l.Text
 	}
-	if err := json.Unmarshal(data, target); err != nil {
+	if err := decode(data, target); err != nil {
 		return err
 	}
 	if l.visual().Transform.Position == nil {
@@ -224,13 +239,13 @@ type AnyAsset struct {
 // UnmarshalJSON picks the type of the asset by its keys, as velato does.
 func (a *AnyAsset) UnmarshalJSON(data []byte) error {
 	var m map[string]json.RawMessage
-	if err := json.Unmarshal(data, &m); err != nil {
+	if err := decode(data, &m); err != nil {
 		return err
 	}
 	id := "<unknown>"
 	if raw, ok := m["id"]; ok {
 		var s string
-		if json.Unmarshal(raw, &s) == nil {
+		if decode(raw, &s) == nil {
 			id = s
 		}
 	}
@@ -239,7 +254,7 @@ func (a *AnyAsset) UnmarshalJSON(data []byte) error {
 		p := new(Precomposition)
 		err := requireKeys(data, "id", "layers")
 		if err == nil {
-			err = json.Unmarshal(data, p)
+			err = decode(data, p)
 		}
 		if err != nil {
 			return fmt.Errorf("asset id=%q (Precomposition): %w", id, err)
@@ -249,7 +264,7 @@ func (a *AnyAsset) UnmarshalJSON(data []byte) error {
 	}
 	if raw, ok := m["t"]; ok {
 		var t uint64
-		if json.Unmarshal(raw, &t) == nil && t == 3 {
+		if decode(raw, &t) == nil && t == 3 {
 			return fmt.Errorf("asset id=%q: DataSource asset not yet supported", id)
 		}
 	}
@@ -259,12 +274,12 @@ func (a *AnyAsset) UnmarshalJSON(data []byte) error {
 		img := new(Image)
 		err := requireKeys(data, "id", "p")
 		if err == nil {
-			err = json.Unmarshal(data, img)
+			err = decode(data, img)
 		}
 		if err == nil {
 			if raw, ok := m["t"]; ok {
 				var s string
-				if err = json.Unmarshal(raw, &s); err == nil && s == "seq" {
+				if err = decode(raw, &s); err == nil && s == "seq" {
 					seq := true
 					img.Sequence = &seq
 				}
@@ -321,12 +336,16 @@ type Animation struct {
 
 // ParseAnimation is Animation::from_slice in velato
 // src/schema/animation/animation.rs.
+//
+// Port: serde reads only the types of the schema. ParseAnimation also reads a
+// file that does not follow the schema exactly, such as a width of 200.0 or
+// a boolean of 1, as decode says (D110).
 func ParseAnimation(data []byte) (*Animation, error) {
 	if err := requireKeys(data, "layers", "fr", "ip", "op", "w", "h"); err != nil {
 		return nil, err
 	}
 	a := new(Animation)
-	if err := json.Unmarshal(data, a); err != nil {
+	if err := decode(data, a); err != nil {
 		return nil, err
 	}
 	return a, nil

@@ -194,13 +194,13 @@ func (c *converter) convLayer(source *AnyLayer) layerEntry {
 
 	for _, raw := range visual.Effects {
 		var effect map[string]json.RawMessage
-		if json.Unmarshal(raw, &effect) != nil {
+		if decode(raw, &effect) != nil {
 			continue
 		}
 		if en, ok := effect["en"]; ok {
 			var b bool
 			var n uint64
-			if (json.Unmarshal(en, &b) == nil && !b) || (json.Unmarshal(en, &n) == nil && n == 0) {
+			if (decode(en, &b) == nil && !b) || (decode(en, &n) == nil && n == 0) {
 				continue
 			}
 		}
@@ -209,12 +209,12 @@ func (c *converter) convLayer(source *AnyLayer) layerEntry {
 		} else {
 			var name string
 			if nm, ok := effect["nm"]; ok {
-				_ = json.Unmarshal(nm, &name)
+				_ = decode(nm, &name)
 			}
 			u := UnsupportedEffect{Name: name}
 			if ty, ok := effect["ty"]; ok {
 				var n uint64
-				if json.Unmarshal(ty, &n) == nil {
+				if decode(ty, &n) == nil {
 					u.EffectType = &n
 				}
 			}
@@ -329,7 +329,7 @@ func castUsize(x float64) uint {
 // convLayerEffect is conv_layer_effect in velato src/import/converters.rs.
 func (c *converter) convLayerEffect(effect map[string]json.RawMessage) (LayerEffect, bool) {
 	var parameters []map[string]json.RawMessage
-	if raw, ok := effect["ef"]; !ok || json.Unmarshal(raw, &parameters) != nil {
+	if raw, ok := effect["ef"]; !ok || decode(raw, &parameters) != nil {
 		return LayerEffect{}, false
 	}
 	param := func(index int) (json.RawMessage, bool) {
@@ -345,7 +345,7 @@ func (c *converter) convLayerEffect(effect map[string]json.RawMessage) (LayerEff
 			return Value[float64]{}, false
 		}
 		var v FloatValue
-		if json.Unmarshal(raw, &v) != nil {
+		if decode(raw, &v) != nil {
 			return Value[float64]{}, false
 		}
 		return c.convScalar(&v), true
@@ -356,7 +356,7 @@ func (c *converter) convLayerEffect(effect map[string]json.RawMessage) (LayerEff
 			return Value[Color]{}, false
 		}
 		var v ColorValue
-		if json.Unmarshal(raw, &v) != nil {
+		if decode(raw, &v) != nil {
 			return Value[Color]{}, false
 		}
 		return c.convColor(&v), true
@@ -368,7 +368,7 @@ func (c *converter) convLayerEffect(effect map[string]json.RawMessage) (LayerEff
 		return fixedValue(def)
 	}
 	var ty uint64
-	if raw, ok := effect["ty"]; !ok || json.Unmarshal(raw, &ty) != nil {
+	if raw, ok := effect["ty"]; !ok || decode(raw, &ty) != nil {
 		return LayerEffect{}, false
 	}
 	var e LayerEffect
