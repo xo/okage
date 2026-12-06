@@ -166,12 +166,12 @@ func (f SepiaFunction) toPrimitive() Primitive {
 // for Blur. It returns region grown by what the function draws beyond it.
 func (f BlurFunction) extend(region Rect) Rect {
 	// A blur visibly extends the content by about 3 standard deviations on each side.
-	return region.outset(3 * fmax32(float32(f), 0))
+	return region.outset(float32(3 * fmax32(float32(f), 0)))
 }
 
 // extend is FilterFunction::extend, for DropShadow.
 func (f DropShadowFunction) extend(region Rect) Rect {
-	shadow := region.outset(3 * fmax32(f.StdDev, 0))
+	shadow := region.outset(float32(3 * fmax32(f.StdDev, 0)))
 	shadow.X += f.Dx
 	shadow.Y += f.Dy
 	return region.union(shadow)

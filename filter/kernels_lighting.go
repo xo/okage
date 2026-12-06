@@ -85,7 +85,7 @@ func gradient(above, center, below []float32, width int, slopes *[2][]float32) {
 		below = center
 	}
 	columnDifference := func(x int) float32 {
-		return differenceScale * (below[x+1] - above[x+1])
+		return float32(differenceScale * (below[x+1] - above[x+1]))
 	}
 
 	for x := range width {
@@ -93,7 +93,7 @@ func gradient(above, center, below []float32, width int, slopes *[2][]float32) {
 			return row[x+2] - row[x]
 		}
 		vertical := func(offset int) float32 {
-			return (below[x+offset] - above[x+offset]) * differenceScale
+			return float32((below[x+offset] - above[x+offset]) * differenceScale)
 		}
 
 		xSum := float32(horizontal(above)*aboveWeight) + float32(horizontal(center)*2)

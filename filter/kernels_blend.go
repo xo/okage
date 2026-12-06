@@ -181,7 +181,7 @@ func dodge(cs, sa, cb, ba float32) float32 {
 
 // burn is burn in filtra_kernels src/blend.rs, for one lane.
 func burn(cs, sa, cb, ba float32) float32 {
-	both := sa * ba
+	both := float32(sa * ba)
 	mixed := both - fmin32((ba-cb)*sa*sa/cs, both)
 	if cs <= 0 {
 		mixed = 0

@@ -96,10 +96,10 @@ func turbulenceInner(lattice *lattice, noise *noise, dst kernelTarget) {
 					if lane >= 4 {
 						m00, m10, m01, m11 = ry0, ry0, ry1, ry1
 					}
-					d00 := g00[lane] * m00
-					d10 := g10[lane] * m10
-					d01 := g01[lane] * m01
-					d11 := g11[lane] * m11
+					d00 := float32(g00[lane] * m00)
+					d10 := float32(g10[lane] * m10)
+					d01 := float32(g01[lane] * m01)
+					d11 := float32(g11[lane] * m11)
 					a := d00 + float32((d10-d00)*sx)
 					b := d01 + float32((d11-d01)*sx)
 					halves[lane] = a + float32((b-a)*sy)
