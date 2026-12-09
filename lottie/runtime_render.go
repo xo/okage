@@ -767,11 +767,6 @@ func (b *batch) applyTrim(trim *FixedTrim, geometryStart int, items trimItems) {
 	b.trimElements = b.trimElements[:0]
 }
 
-// copiesEqual reports if two lists of copy layers are equal.
-func copiesEqual(a, b []copyLayer) bool {
-	return slices.Equal(a, b)
-}
-
 // render is Batch::render in velato src/runtime/render.rs.
 func (b *batch) render(sink Sink, clipBounds kurbo.Rect) {
 	var activeCopies []copyLayer
@@ -796,7 +791,7 @@ func (b *batch) render(sink Sink, clipBounds kurbo.Rect) {
 		geometries := b.geometries[draw.geometry[0]:draw.geometry[1]]
 		for len(geometries) > 0 {
 			n := 1
-			for n < len(geometries) && copiesEqual(geometries[n-1].opacityCopies(), geometries[n].opacityCopies()) {
+			for n < len(geometries) && slices.Equal(geometries[n-1].opacityCopies(), geometries[n].opacityCopies()) {
 				n++
 			}
 			chunk := geometries[:n]
@@ -1004,7 +999,7 @@ func mergeOp(m MergeMode) pathbool.Op {
 // path of the first one and with its copies of a repeater.
 func mergeRun(geometries []geometryData) int {
 	n := 1
-	for n < len(geometries) && geometries[n].mergeID == geometries[0].mergeID && copiesEqual(geometries[n].copies, geometries[0].copies) {
+	for n < len(geometries) && geometries[n].mergeID == geometries[0].mergeID && slices.Equal(geometries[n].copies, geometries[0].copies) {
 		n++
 	}
 	return n

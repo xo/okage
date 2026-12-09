@@ -395,7 +395,7 @@ func (e *ElementWrapper) Classes() []string {
 		e.classesDone = true
 		class, _ := e.Element.Attr("", "class")
 		for _, c := range splitWhitespace(class) {
-			if !contains(e.classes, c) {
+			if !slices.Contains(e.classes, c) {
 				e.classes = append(e.classes, c)
 			}
 		}

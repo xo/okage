@@ -524,7 +524,7 @@ func (s *tokenStream) skip(skipTypes ...string) bool {
 	found := false
 	for {
 		peek := s.peek()
-		if peek == nil || !contains(skipTypes, peek.Type()) {
+		if peek == nil || !slices.Contains(skipTypes, peek.Type()) {
 			break
 		}
 		s.next()
@@ -547,11 +547,6 @@ func (s *tokenStream) skipComment() bool {
 // Upstream returns whether it skipped a token, and no caller reads it.
 func (s *tokenStream) skipWhitespaceAndComment() {
 	s.skip(tinycss2.TypeComment, tinycss2.TypeWhitespace)
-}
-
-// contains reports whether list holds s.
-func contains(list []string, s string) bool {
-	return slices.Contains(list, s)
 }
 
 // isLiteralIn is `token in (...)` of upstream for literal tokens.

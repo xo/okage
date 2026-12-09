@@ -7,6 +7,7 @@ package cssselect2
 
 import (
 	"math/big"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -173,7 +174,7 @@ func subjectNames(selector SelectorNode, depth int) ([]string, bool) {
 				break
 			}
 			for _, name := range sub {
-				if !contains(union, name) {
+				if !slices.Contains(union, name) {
 					union = append(union, name)
 				}
 			}
@@ -193,7 +194,7 @@ func intersectNames(a []string, found bool, b []string) []string {
 	}
 	var names []string
 	for _, name := range b {
-		if contains(a, name) {
+		if slices.Contains(a, name) {
 			names = append(names, name)
 		}
 	}
@@ -403,7 +404,7 @@ func compileNode(selector SelectorNode, depth int) (expr, error) {
 
 	case *ClassSelector:
 		className := selector.ClassName
-		return fn(func(el *ElementWrapper) bool { return contains(el.Classes(), className) }), nil
+		return fn(func(el *ElementWrapper) bool { return slices.Contains(el.Classes(), className) }), nil
 
 	case *IDSelector:
 		ident := selector.Ident
@@ -517,7 +518,7 @@ func compileAttributeSelector(selector *AttributeSelector) (expr, error) {
 			return exprFalse, nil
 		}
 		return fn(func(el *ElementWrapper) bool {
-			return contains(splitWhitespace(attributeValue(el)), value)
+			return slices.Contains(splitWhitespace(attributeValue(el)), value)
 		}), nil
 	case "|=":
 		return fn(func(el *ElementWrapper) bool {
@@ -559,9 +560,9 @@ const (
 // equality with HTML local names.
 func htmlTagEq(el *ElementWrapper, localNames ...string) bool {
 	if el.InHTMLDocument {
-		return contains(localNames, el.LocalName())
+		return slices.Contains(localNames, el.LocalName())
 	}
-	return el.NamespaceURL() == xhtmlNamespace && contains(localNames, el.LocalName())
+	return el.NamespaceURL() == xhtmlNamespace && slices.Contains(localNames, el.LocalName())
 }
 
 // attr is etree_element.get(name) of upstream, for an attribute in no
