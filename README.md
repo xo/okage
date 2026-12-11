@@ -1,6 +1,7 @@
 <div align="center">
   <img src="docs/okage.svg" alt="okage" width="600"/>
   <br/>
+  <a href="https://okage.xoxo.sh" title="Site">Site</a> |
   <a href="#installing" title="Installing">Installing</a> |
   <a href="#examples" title="Examples">Examples</a> |
   <a href="#packages" title="Packages">Packages</a> |
@@ -32,6 +33,9 @@
 SVG files, draws Lottie animations, lays out text and math, and writes PDF
 files. It needs the Go toolchain and nothing else: no cgo, no C library and
 no WebAssembly runtime.
+
+The site of okage, [okage.xoxo.sh](https://okage.xoxo.sh), has guides with
+programs that you can run, and a gallery of okage next to resvg.
 
 okage is a port of [tiny-skia][ts], the small 2D renderer of the Rust
 ecosystem, and of [resvg][resvg], which renders SVG files with tiny-skia.
