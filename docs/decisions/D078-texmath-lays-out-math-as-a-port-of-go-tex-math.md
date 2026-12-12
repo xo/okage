@@ -1,6 +1,6 @@
 # D78. `texmath` lays out math, as a port of go-tex/math
 
-Status: Decided, amends D5, D7, D9 and D13, amended by D95 and D113.
+Status: Decided, amends D5, D7, D9 and D13, amended by D95, D113 and D114.
 
 On 2026-11-20 a maintainer brought a request of the programs ivy and zuzu.
 ivy will read and write LaTeX. It will copy the TeX engine

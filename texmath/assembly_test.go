@@ -91,3 +91,37 @@ func slicesMax(v []float64) float64 {
 	}
 	return m
 }
+
+// TestLimitKern checks that a large operator with limits in display style
+// holds the kern ξ13 of TeX, 0.1 em, over its upper limit and under its
+// lower limit, as TeX Appendix G, rule 13a, says (D114).
+func TestLimitKern(t *testing.T) {
+	face := testFace(t)
+	const size = 10
+	box, err := LayoutTeX(`\sum_{i}^{n}`, face, size, Display)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var upper, lower *Item
+	for i := range box.Items {
+		switch box.Items[i].Text {
+		case "𝑛":
+			upper = &box.Items[i]
+		case "𝑖":
+			lower = &box.Items[i]
+		}
+	}
+	if upper == nil || lower == nil {
+		t.Fatalf("the limits are not in the box: %+v", box.Items)
+	}
+	top, _ := inkY(t, face, *upper)
+	_, bottom := inkY(t, face, *lower)
+	// A box holds its own baseline, so a limit without depth ends there.
+	bottom = max(bottom, lower.Y)
+	if got := -top + bigOpSpacing5*size; math.Abs(box.Height-got) > 1e-9 {
+		t.Errorf("the height is %.4f, want %.4f, the top of the upper limit and ξ13", box.Height, got)
+	}
+	if got := bottom + bigOpSpacing5*size; math.Abs(box.Depth-got) > 1e-9 {
+		t.Errorf("the depth is %.4f, want %.4f, the bottom of the lower limit and ξ13", box.Depth, got)
+	}
+}

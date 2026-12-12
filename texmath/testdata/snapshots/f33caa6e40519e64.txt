@@ -1,7 +1,7 @@
 tex "\\prod^{mmmmmm} b"
 
 style display
-box 46.922666666666665 15.849 4.07 0.05
+box 46.922666666666665 16.849 4.07 0.05
 glyph 1641 10 12.928 -0.04000000000000048 text "∏" color 0 0 0 1
 glyph 4436 7 0 -12.23 text "𝑚" color 0 0 0 1
 glyph 4436 7 6.671 -12.23 text "𝑚" color 0 0 0 1

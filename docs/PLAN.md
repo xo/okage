@@ -1115,8 +1115,34 @@ and D85 answers question 37 with answer 1, on 2026-11-21. D87 answers
 question 38 with answer 1, and D90 answers question 41 with answer 1, on
 2026-11-21. On 2026-11-25 the maintainers answered questions 39 and 40 with
 answer 1, which D88 and D89 record, and question 42 with answer 1, which
-D98 records. No question is open. The next question is question 43.
+D98 records. Question 43 is open, from D114. The next question is question
+44.
 
 The maintainers answered questions 1 to 18 by 2026-11-10, and the decisions
 record the answers. D31 answers question 16, how two images are compared
 within a tolerance.
+
+### Question 43: the boxes of the display operators of cmex10
+
+Asked on 2026-12-12, from D114. ivy compares the displays of its TeX
+engine with pdfLaTeX, and sets the math with Latin Modern Math. pdfLaTeX
+takes the box of a display operator from the TFM file of cmex10. The boxes
+of `\sum`, `\prod` and `\bigcup` there are 1.6 em tall, with 0.1 em more
+above and below the ink. The display glyphs of Latin Modern Math have
+boxes of their ink, 1.4 em tall. The box of the display `\int`, and of each
+operator in text style, is the same in both. So a display with the limits
+of `\sum` is about 1 point shorter above and below than in pdfLaTeX, at 10
+points. The maintainers can choose one of these answers:
+
+1. `texmath` keeps the box of the ink of each glyph, as the MATH table
+   gives it. ivy pads the box of such an operator itself, if it needs the
+   numbers of pdfLaTeX.
+2. An option of `texmath` adds a length above and below the box of a
+   large operator in display style, which a caller sets to 0.1 em for
+   Latin Modern Math.
+3. `texmath` always adds 0.1 em above and below the box of a display
+   operator whose variant is a glyph and not an assembly, as cmex10 does
+   for `\sum`, `\prod` and `\bigcup`. This also changes the integral.
+
+The recommendation is answer 2. It gives ivy the numbers of pdfLaTeX, and
+it does not change the box of any other font.

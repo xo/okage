@@ -521,6 +521,11 @@ func (l *layout) glyphKern(b *box, c font.MathKernCorner, h float64) float64 {
 	return float64(float64(l.face.MathKern(b.gid, c, float32((h-b.gy)/s))) * s)
 }
 
+// bigOpSpacing5 is ξ13 of TeX, \bigopspacing5 of plain.tex: the kern above
+// an upper limit and below a lower limit, in em. It is the value of cmex10,
+// 1pt at 10pt. The MATH table has no such constant.
+const bigOpSpacing5 = 0.1
+
 // attachLimits sets an upper and a lower limit, centered, over and under a
 // large operator, by TeX Appendix G, rule 13a, with the constants of the
 // MATH table.
@@ -528,7 +533,9 @@ func (l *layout) glyphKern(b *box, c font.MathKernCorner, h float64) float64 {
 // okage: the baseline of a limit is at least UpperLimitBaselineRiseMin over
 // the operator, or LowerLimitBaselineDropMin under it. The source takes only
 // the gaps, UpperLimitGapMin and LowerLimitGapMin (math.go:512 and
-// math.go:517).
+// math.go:517). The box also holds the kern ξ13 over an upper limit and
+// under a lower limit, as rule 13a says, so that a display with limits has
+// the height and the depth of TeX (D114). The source has no such kern.
 //
 //go:noinline
 func (l *layout) attachLimits(op, over, under *box, st Style) *box {
@@ -554,12 +561,12 @@ func (l *layout) attachLimits(op, over, under *box, st Style) *box {
 	place(out, op, (w-op.w)/2, 0)
 	if over != nil {
 		base := op.h + max(l.mc(font.UpperLimitBaselineRiseMin, px), l.mc(font.UpperLimitGapMin, px)+over.d)
-		out.h = base + over.h
+		out.h = base + over.h + float64(bigOpSpacing5*px)
 		place(out, over, float64((w-over.w)/2)+shift, -base)
 	}
 	if under != nil {
 		base := op.d + max(l.mc(font.LowerLimitBaselineDropMin, px), l.mc(font.LowerLimitGapMin, px)+under.h)
-		out.d = base + under.d
+		out.d = base + under.d + float64(bigOpSpacing5*px)
 		place(out, under, float64((w-under.w)/2)-shift, base)
 	}
 	return out

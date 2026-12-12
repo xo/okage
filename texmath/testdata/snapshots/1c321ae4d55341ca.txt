@@ -1,7 +1,7 @@
 tex "\\operatorname*{argmax}_i f"
 
 style display
-box 39.186666666666675 7.11 9.113000000000001 0.2
+box 39.186666666666675 7.11 10.113000000000001 0.2
 glyph 255 10 0 0 text "a" color 0 0 0 1
 glyph 273 10 4.8 0 text "r" color 0 0 0 1
 glyph 261 10 8.6 0 text "g" color 0 0 0 1

@@ -245,7 +245,9 @@
 //   - math.go:512 and math.go:517 place a limit by UpperLimitGapMin and
 //     LowerLimitGapMin only. Its baseline is also at least
 //     UpperLimitBaselineRiseMin over the operator, or
-//     LowerLimitBaselineDropMin under it.
+//     LowerLimitBaselineDropMin under it. The box of the operator also
+//     holds the kern ξ13 of TeX, 0.1 em, over an upper limit and under a
+//     lower limit (D114).
 //   - math.go:553 and math.go:555 place the numerator and the denominator by
 //     the gaps only. Their baselines are also at least
 //     FractionNumeratorShiftUp and FractionDenominatorShiftDown from the
