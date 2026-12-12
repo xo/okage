@@ -114,7 +114,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D92 | [typesetting finds the line breaks alone and scans runes with SIMD](D092-typesetting-finds-the-line-breaks-alone-and-scans-runes-with-simd.md) | Decided, amends D72 |
 | D93 | [shaping gives the flag unsafe-to-concat, and Line shapes reversed runs again](D093-shaping-gives-the-flag-unsafe-to-concat-and-line-shapes-reversed-runs-again.md) | Decided, amends D70 and D77, amended by D97 |
 | D94 | [lottie strokes the result of a merge path, and blurs at each quality](D094-lottie-strokes-the-result-of-a-merge-path-and-blurs-at-each-quality.md) | Decided, amends D42 and D79 |
-| D95 | [texmath gets the rest of the math backlog](D095-texmath-gets-the-rest-of-the-math-backlog.md) | Decided, amends D78 |
+| D95 | [texmath gets the rest of the math backlog](D095-texmath-gets-the-rest-of-the-math-backlog.md) | Decided, amends D78, amended by D112 |
 | D96 | [The speed work of phase 4, and the cost of the SIMD build](D096-the-speed-work-of-phase-4-and-the-cost-of-the-simd-build.md) | Decided, amends D17, amended by D98 |
 | D97 | [harfbuzz follows HarfBuzz 15.2.0](D097-harfbuzz-follows-harfbuzz-15-2-0.md) | Decided, amends D73, D90 and D93 |
 | D98 | [The pipeline runs fused copies of common programs of stages](D098-the-pipeline-runs-fused-copies-of-common-programs-of-stages.md) | Decided, amends D17 and D96 |
@@ -131,3 +131,4 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D109 | [`internal/xmpwriter` follows the fork that krilla takes](D109-xmpwriter-follows-the-fork-that-krilla-takes.md) | Decided, amends D99 |
 | D110 | [`lottie` reads JSON that does not follow the schema exactly](D110-lottie-reads-json-that-does-not-follow-the-schema-exactly.md) | Decided, amends D41 |
 | D111 | [A glyph of glyf that does not parse has no outline](D111-a-glyph-of-glyf-that-does-not-parse-has-no-outline.md) | Decided, amends D67 |
+| D112 | [typesetting gives the ligature of a sequence of glyphs](D112-typesetting-gives-the-ligature-of-a-sequence-of-glyphs.md) | Decided, amends D95 |

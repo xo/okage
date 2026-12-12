@@ -1,6 +1,6 @@
 # D95. texmath gets the rest of the math backlog
 
-Status: Decided, amends D78.
+Status: Decided, amends D78, amended by D112.
 
 On 2026-11-25 the maintainers asked for all of the section "Math" of
 `docs/BACKLOG.md` at once. Before that day, the items of that section

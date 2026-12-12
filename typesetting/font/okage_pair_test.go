@@ -109,3 +109,55 @@ func TestLigaturePair(t *testing.T) {
 		t.Error("the pair of .notdef has a ligature")
 	}
 }
+
+// TestLigatureSequence compares LigatureSequence with the ligatures of the
+// shaper on Latin Modern Roman, which sets "ffl" as one ligature of three
+// glyphs and "ffi" as f_f and then f_f_i (D112).
+func TestLigatureSequence(t *testing.T) {
+	face := pairFace(t, "../../pdf/testdata/fonts/LatinModernRoman-Regular.otf")
+	noLiga := shaping.FontFeature{Tag: ot.MustNewTag("liga"), Value: 0}
+	for _, test := range []struct {
+		text string
+		n    int
+	}{
+		{"ffl", 3},
+		{"ffi", 3},
+		{"fflx", 3},
+		{"ff", 2},
+		{"fi", 2},
+		{"fl", 2},
+		{"fx", 0},
+		{"ab", 0},
+	} {
+		plain := shapePair(face, test.text, noLiga)
+		glyphs := make([]font.GID, len(plain.Glyphs))
+		for i, g := range plain.Glyphs {
+			glyphs[i] = g.GlyphID
+		}
+		lig, n, ok := face.LigatureSequence(glyphs)
+		if n != test.n || ok != (test.n != 0) {
+			t.Errorf("LigatureSequence(%q) takes %d glyphs, %v, want %d", test.text, n, ok, test.n)
+			continue
+		}
+		if !ok {
+			continue
+		}
+		out := shapePair(face, test.text)
+		if out.Glyphs[0].GlyphID != lig {
+			t.Errorf("LigatureSequence(%q) = %d, want %d, the glyph of the shaper", test.text, lig, out.Glyphs[0].GlyphID)
+		}
+		if len(out.Glyphs) != len(glyphs)-n+1 {
+			t.Errorf("the shaper gives %q %d glyphs, want %d", test.text, len(out.Glyphs), len(glyphs)-n+1)
+		}
+	}
+	// LigatureSequence keeps the result of LigaturePair for a pair.
+	f, _ := face.NominalGlyph('f')
+	i, _ := face.NominalGlyph('i')
+	want, _ := face.LigaturePair(f, i)
+	if lig, n, ok := face.LigatureSequence([]font.GID{f, i}); !ok || n != 2 || lig != want {
+		t.Errorf("LigatureSequence(f, i) = %d, %d, %v, want %d, 2", lig, n, ok, want)
+	}
+	if _, _, ok := face.LigatureSequence([]font.GID{f}); ok {
+		t.Error("one glyph has a ligature")
+	}
+}

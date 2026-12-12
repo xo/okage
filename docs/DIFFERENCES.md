@@ -342,7 +342,8 @@ okage also adds APIs that upstream does not have:
     give its values in font units, as the API `hb-ot-math` of HarfBuzz does.
     A malformed MATH table is left out of the font, and never panics (D78).
     `Face.KernPair` and `Font.LigaturePair` give the kern and the ligature
-    of one pair of glyphs, for a TeX engine (D95).
+    of one pair of glyphs, for a TeX engine (D95). `Font.LigatureSequence`
+    gives the ligature of more than two glyphs, such as "ffl" (D112).
 20. `texmath.Parse` reads TeX math into a tree of nodes, and a program can
     build such a tree itself, for example from MathML. `texmath.Layout` lays
     out a tree with a face that has a MATH table, and `texmath.LayoutTeX`
