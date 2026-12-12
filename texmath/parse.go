@@ -1227,6 +1227,7 @@ func init() {
 		"mkern":              (*parser).parseMuKern,
 		"mskip":              (*parser).parseMuKern,
 		"raisebox":           (*parser).parseRaisebox,
+		"hdotsfor":           (*parser).parseHDotsFor,
 		"rule":               (*parser).parseRule,
 		"phantom":            (*parser).parsePhantom,
 		"hphantom":           (*parser).parsePhantom,

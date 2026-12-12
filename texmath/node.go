@@ -196,6 +196,16 @@ type Array struct {
 	Stretch     float64 // \arraystretch, 0 for 1
 }
 
+// HDotsFor is \hdotsfor[Spacing]{Columns} of amsmath: a cell of an Array
+// that spans Columns columns and fills them with periods. Spacing is the
+// factor of the space of 1.5mu on each side of a period, 1 by default. It
+// spans the columns only as the first node of a cell, and is empty
+// elsewhere (D115).
+type HDotsFor struct {
+	Columns int
+	Spacing float64
+}
+
 // Space is a horizontal space, such as \quad or \,, or a negative one. In a
 // List, it is not an atom, as a kern or glue of TeX.
 type Space struct{ Width Length }
@@ -473,3 +483,4 @@ func (Stretch) node()     {}
 func (VCenter) node()     {}
 func (Angl) node()        {}
 func (Sideset) node()     {}
+func (HDotsFor) node()    {}

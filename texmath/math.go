@@ -115,6 +115,11 @@ type box struct {
 	gid   font.GID
 	gpx   float64
 	gy    float64
+
+	// span and dots are set on a cell of \hdotsfor, which spans span
+	// columns of a grid and has its periods filled in by the grid (D115).
+	span int
+	dots *hdots
 }
 
 func newBox(cls Class) *box { return &box{cls: cls} }
@@ -1551,7 +1556,7 @@ type gridOpts struct {
 func (l *layout) gridLayout(rows [][]*box, o gridOpts) *box {
 	ncol := 0
 	for _, r := range rows {
-		ncol = max(ncol, len(r))
+		ncol = max(ncol, rowColumns(r))
 	}
 	align := func(j int) Align {
 		if j < len(o.aligns) {
@@ -1569,10 +1574,16 @@ func (l *layout) gridLayout(rows [][]*box, o gridOpts) *box {
 	rowH := make([]float64, len(rows))
 	rowD := make([]float64, len(rows))
 	for i, r := range rows {
-		for j, c := range r {
-			colW[j] = max(colW[j], c.w)
+		j := 0
+		for _, c := range r {
+			// okage: a cell of \hdotsfor fills the columns that it spans,
+			// and its leaders have no width of their own (D115).
+			if c.dots == nil {
+				colW[j] = max(colW[j], c.w)
+			}
 			rowH[i] = max(rowH[i], c.h)
 			rowD[i] = max(rowD[i], c.d)
+			j += cellColumns(c)
 		}
 	}
 	sh, sd := o.lead.strut()
@@ -1656,7 +1667,14 @@ func (l *layout) gridLayout(rows [][]*box, o gridOpts) *box {
 	for i, r := range rows {
 		hline(i)
 		y += rowH[i]
-		for j, c := range r {
+		j := 0
+		for _, c := range r {
+			if c.dots != nil {
+				last := min(j+cellColumns(c), ncol) - 1
+				l.fillHDots(grid, c, colStart[j], y, colStart[last]+colW[last]-colStart[j])
+				j += cellColumns(c)
+				continue
+			}
 			var off float64
 			switch align(j) {
 			case AlignRight:
@@ -1665,6 +1683,7 @@ func (l *layout) gridLayout(rows [][]*box, o gridOpts) *box {
 				off = (colW[j] - c.w) / 2
 			}
 			place(grid, c, colStart[j]+off, y)
+			j++
 		}
 		y += rowD[i]
 		if i+1 < len(rows) {
@@ -1674,6 +1693,22 @@ func (l *layout) gridLayout(rows [][]*box, o gridOpts) *box {
 	hline(len(rows))
 	grid.w = gw
 	return grid
+}
+
+// cellColumns returns the count of the columns of a grid that the cell c
+// takes: the span of a cell of \hdotsfor, and 1 for any other cell.
+func cellColumns(c *box) int {
+	return max(c.span, 1)
+}
+
+// rowColumns returns the count of the columns of a grid that the cells of
+// the row r take.
+func rowColumns(r []*box) int {
+	n := 0
+	for _, c := range r {
+		n += cellColumns(c)
+	}
+	return n
 }
 
 // hdashLength is the length of a dash of \hdashline and of the gap after it,

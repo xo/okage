@@ -141,6 +141,11 @@
 // of TeX. The cells of aligned, alignedat, split and gathered, and of the
 // environments of KaTeX that take their layout, are in display style.
 //
+// On 2026-12-12 ivy asked for \hdotsfor[f]{n} of amsmath (D115). It is a
+// cell that spans n columns of a matrix or an array, and fills them with
+// periods, as the \xleaders of amsmath do. The space on each side of a
+// period is f times 1.5mu. The periods add no width to the columns.
+//
 // Three commits of go-tex/math of 2026-11-28 are ported:
 //
 //   - A glyph of a script is the alternate of the feature ssty of the face.

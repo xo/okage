@@ -187,7 +187,8 @@ okage differs from upstream only where a decision says so:
     2026-11-29, okage ported three commits of go-tex/math. The glyph of a
     script is its alternate of `ssty`. The delimiters of a fraction take
     delim1 and delim2 of TeX. A group of one character is that character
-    before its scripts.
+    before its scripts. On 2026-12-12, D115 added `\hdotsfor` of amsmath,
+    a cell of periods that spans columns, with the node `HDotsFor`.
 25. A glyph of a TrueType CID font of `pdf` whose text differs from the
     text of its first use takes a second CID, with its own entry in the
     ToUnicode map, where krilla marks the use with ActualText. A

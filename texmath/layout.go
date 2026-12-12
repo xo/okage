@@ -357,6 +357,8 @@ func (l *layout) nestedMore(n Node, st Style) *box {
 		return l.layoutAngl(n, st)
 	case Sideset:
 		return l.layoutSideset(n, st)
+	case HDotsFor:
+		return l.layoutHDotsFor(n, st)
 	}
 	return newBox(Ord)
 }
@@ -955,6 +957,10 @@ func (l *layout) layoutArray(n Node, st Style) *box {
 	for i, r := range a.Rows {
 		rows[i] = make([]*box, len(r))
 		for j, c := range r {
+			if d, ok := hdotsCell(c); ok {
+				rows[i][j] = l.hdotsBox(d, cst)
+				continue
+			}
 			rows[i][j] = l.node(c, cst)
 		}
 	}
