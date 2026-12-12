@@ -153,7 +153,9 @@ okage differs from upstream only where a decision says so:
     the constants of the MATH table, a radical sign that centers its body, a
     large operator on the math axis, and delimiters with
     `\delimiterfactor` and `\delimitershortfall`. The parts of an assembly go
-    from the bottom up, so a tall parenthesis is not upside down. The
+    from the bottom up, so a tall parenthesis is not upside down, and the
+    bottom of the ink of each part sits where the part below it ends, so
+    the assembly is on the axis and inside its box (D113). The
     additions of phase 26 of D78 use the italic correction, the top accent
     attachment and the math kerning of the MATH table, and an option turns
     each one off. They set `\text` and its kin with a text face, shaped with

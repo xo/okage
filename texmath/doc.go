@@ -276,7 +276,10 @@
 //   - math.go:1038 stacks the parts of an assembly from the last one up. The
 //     OpenType specification lists the parts from the bottom to the top, so
 //     the top part was at the bottom, and a tall parenthesis was upside
-//     down. The first part is at the bottom.
+//     down. The first part is at the bottom. It also moved up by a part
+//     before it placed the part, so the stack sat one part too high and
+//     went over the top of its box. The bottom of the ink of each part now
+//     sits where the part below it ends (D113).
 //   - parse.go:1702 sets each accent with the spacing accent, such as
 //     U+02C6, centered on the advance of its nucleus, and \vec with a
 //     combining mark of no advance, so the arrow was too far to the left.

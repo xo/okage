@@ -1342,9 +1342,16 @@ func (l *layout) assembleVertical(asm font.MathGlyphAssembly, target, px float64
 				y += ov
 			}
 			first = false
-			y -= float64(float64(p.FullAdvance) * s)
+			// okage: the bottom of the ink of the part sits on y, and the
+			// next part starts a full advance above it. The source moved y
+			// up by the advance before it placed the part, so the stack sat
+			// one part too high, and its top part went over the height of
+			// the box (D113). A part such as the bar of STIX Two Math has ink
+			// below its baseline, so the part goes up by that ink.
+			_, bot := l.gidInk(p.Glyph, px)
 			w = max(w, g.w)
-			place(out, g, 0, y)
+			place(out, g, 0, y+bot)
+			y -= float64(float64(p.FullAdvance) * s)
 		}
 	}
 	// The stack is built up from the baseline, so it is all above it.
