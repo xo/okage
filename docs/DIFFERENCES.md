@@ -301,7 +301,8 @@ okage also adds APIs that upstream does not have:
     (D65). It also applies the 23 commits of go-text that fix a panic, a
     loop or a missing bound on malformed input, out of order, and fixes two
     more panics of the feature indexes of GSUB and GPOS and of the table
-    cmap (D67).
+    cmap (D67). A glyph of glyf that does not parse has no outline, and
+    the other glyphs keep theirs (D111).
     `internal/subsetter` makes the instances of variable fonts with
     `typesetting`. `typesetting` computes the deltas of the variations in
     the 16.16 fixed-point numbers of OpenType, as skrifa does, so each

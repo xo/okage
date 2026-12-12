@@ -40,7 +40,6 @@ type Glyf []Glyph
 // locaOffsets has length numGlyphs + 1, and is returned by ParseLoca
 func ParseGlyf(src []byte, locaOffsets []uint32) (Glyf, error) {
 	out := make(Glyf, len(locaOffsets)-1)
-	var err error
 	for i := range out {
 		start, end := locaOffsets[i], locaOffsets[i+1]
 		// If a glyph has no outline, then loca[n] = loca [n+1].
@@ -55,10 +54,15 @@ func ParseGlyf(src []byte, locaOffsets []uint32) (Glyf, error) {
 		if start > end || uint64(end) > uint64(len(src)) {
 			continue
 		}
-		out[i], _, err = ParseGlyph(src[start:end])
+		// okage: go-text returns an error for the whole table when one
+		// glyph does not parse, and NewFont then drops the table. A glyph
+		// that does not parse has no outline instead, as in FreeType and
+		// pdf.js, and the other glyphs keep theirs (D111).
+		g, _, err := ParseGlyph(src[start:end])
 		if err != nil {
-			return nil, err
+			continue
 		}
+		out[i] = g
 	}
 	return out, nil
 }

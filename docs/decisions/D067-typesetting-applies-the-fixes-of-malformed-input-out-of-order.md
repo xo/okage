@@ -1,6 +1,6 @@
 # D67. typesetting applies the fixes of malformed input out of order
 
-Status: Decided, amends D65.
+Status: Decided, amends D65, amended by D111.
 
 `pdf.NewFont` gives the bytes of its caller to `typesetting`, and ivy reads
 fonts from strangers. The merge of phases 15 and 16 of the PDF writer ran

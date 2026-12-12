@@ -346,6 +346,22 @@ func TestParseGlyfMalformed(t *testing.T) {
 	tu.Assert(t, bytes.Equal(cg.Instructions, []byte{0xAB, 0xCD}))
 }
 
+func TestParseGlyfBrokenGlyph(t *testing.T) {
+	// okage: a glyph that does not parse has no outline, as in FreeType
+	// and pdf.js, and the other glyphs keep theirs. go-text returns an
+	// error for the whole table (D111).
+	src := []byte{
+		0, 1, 0, 0, 0, 0, 0, 10, 0, 10, // a header of one contour, and no more
+		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // a glyph of no contour
+		0, 0,
+	}
+	glyf, err := ParseGlyf(src, []uint32{0, 10, 22})
+	tu.AssertNoErr(t, err)
+	tu.Assert(t, len(glyf) == 2 && glyf[0].Data == nil)
+	_, ok := glyf[1].Data.(SimpleGlyph)
+	tu.Assert(t, ok)
+}
+
 func TestParseCBLCMalformed(t *testing.T) {
 	bitmapSize := make([]byte, 48)
 	bitmapSize[3] = 56 // indexSubTableArrayOffset = 8 + 48
