@@ -1260,9 +1260,11 @@ func (s *stream) ConsumeReference() (reference, bool) {
 			return reference{}, false
 		}
 
+		// Surrogates and values above U+10FFFF are not characters,
+		// so they are not legal in a character reference either.
 		c := rune(n)
 		if !utf8.ValidRune(c) {
-			c = '�'
+			return reference{}, false
 		}
 		if !isXMLCharRune(c) {
 			return reference{}, false
