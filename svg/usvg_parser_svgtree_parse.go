@@ -1040,8 +1040,9 @@ func references(node svgNode) []reference {
 // forEachContentDescendant is for_each_content_descendant in usvg
 // src/parser/svgtree/parse.rs.
 //
-// Calls `f` for each descendant of `node`, skipping nested resources and other definitions.
-// Those are only rendered where they are referenced, and resources are visited on their own.
+// Calls `f` for each displayed descendant of `node`, skipping nested resources and other
+// definitions. Those are only rendered where they are referenced, and resources are visited on
+// their own.
 func forEachContentDescendant(node svgNode, f func(svgNode)) {
 	nodeTag, nodeOK := node.tagName()
 	for child := range node.children() {
@@ -1050,7 +1051,9 @@ func forEachContentDescendant(node svgNode, f func(svgNode)) {
 		isDefinition := isResource(child) ||
 			(ok && tag == EIdDefs) ||
 			(ok && tag == EIdSymbol && (!nodeOK || nodeTag != EIdUse))
-		if !isDefinition {
+		display, hasDisplay := child.attributeStr(AIdDisplay)
+		isHidden := hasDisplay && display == "none"
+		if !isDefinition && !isHidden {
 			f(child)
 			forEachContentDescendant(child, f)
 		}
