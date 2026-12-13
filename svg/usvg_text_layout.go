@@ -480,13 +480,11 @@ func convertSpan(
 
 	for i := range clusters {
 		cluster := &clusters[i]
-		if !cluster.visible {
+		if !cluster.visible || !spanContains(span, cluster.byteIdx) {
 			continue
 		}
 
-		if spanContains(span, cluster.byteIdx) {
-			spanClusters = append(spanClusters, cluster.clone())
-		}
+		spanClusters = append(spanClusters, cluster.clone())
 
 		advance := cluster.advance
 		if advance <= 0.0 {
