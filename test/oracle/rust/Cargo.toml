@@ -19,8 +19,8 @@ publish = false
 tiny-skia = { version = "=0.12.0", default-features = false, features = ["std"] }
 roxmltree = "=0.21.3"
 svgtypes = "=0.16.2"
-usvg = { git = "https://github.com/linebender/resvg", rev = "de68471f106dcd5a872f9b40a232ecdba30614ec", default-features = false, features = ["svgz", "writer"] }
-resvg = { git = "https://github.com/linebender/resvg", rev = "de68471f106dcd5a872f9b40a232ecdba30614ec", default-features = false, features = ["raster-images"] }
+usvg = { git = "https://github.com/linebender/resvg", rev = "488f4497da6e8dec38595bb6f2f3d40ab238723b", default-features = false, features = ["svgz", "writer"] }
+resvg = { git = "https://github.com/linebender/resvg", rev = "488f4497da6e8dec38595bb6f2f3d40ab238723b", default-features = false, features = ["raster-images"] }
 # The feature force_support_fallback gives the level Fallback on x86 and
 # aarch64, for the copy of filtra_kernels that the Go test makes.
 fearless_simd = { version = "=1.2.0", default-features = false, features = ["std", "force_support_fallback"] }

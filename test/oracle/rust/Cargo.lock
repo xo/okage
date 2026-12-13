@@ -334,7 +334,7 @@ dependencies = [
 [[package]]
 name = "resvg"
 version = "0.51.0"
-source = "git+https://github.com/linebender/resvg?rev=de68471f106dcd5a872f9b40a232ecdba30614ec#de68471f106dcd5a872f9b40a232ecdba30614ec"
+source = "git+https://github.com/linebender/resvg?rev=488f4497da6e8dec38595bb6f2f3d40ab238723b#488f4497da6e8dec38595bb6f2f3d40ab238723b"
 dependencies = [
  "filtra",
  "gif",
@@ -342,7 +342,7 @@ dependencies = [
  "log",
  "pico-args",
  "rgb",
- "svgtypes 0.16.2 (git+https://github.com/linebender/resvg?rev=de68471f106dcd5a872f9b40a232ecdba30614ec)",
+ "svgtypes 0.16.2 (git+https://github.com/linebender/resvg?rev=488f4497da6e8dec38595bb6f2f3d40ab238723b)",
  "tiny-skia",
  "usvg",
  "zune-jpeg",
@@ -469,7 +469,7 @@ dependencies = [
 [[package]]
 name = "svgtypes"
 version = "0.16.2"
-source = "git+https://github.com/linebender/resvg?rev=de68471f106dcd5a872f9b40a232ecdba30614ec#de68471f106dcd5a872f9b40a232ecdba30614ec"
+source = "git+https://github.com/linebender/resvg?rev=488f4497da6e8dec38595bb6f2f3d40ab238723b#488f4497da6e8dec38595bb6f2f3d40ab238723b"
 dependencies = [
  "kurbo",
  "siphasher",
@@ -519,7 +519,7 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 [[package]]
 name = "usvg"
 version = "0.51.0"
-source = "git+https://github.com/linebender/resvg?rev=de68471f106dcd5a872f9b40a232ecdba30614ec#de68471f106dcd5a872f9b40a232ecdba30614ec"
+source = "git+https://github.com/linebender/resvg?rev=488f4497da6e8dec38595bb6f2f3d40ab238723b#488f4497da6e8dec38595bb6f2f3d40ab238723b"
 dependencies = [
  "base64",
  "data-url",
@@ -533,7 +533,7 @@ dependencies = [
  "simplecss",
  "siphasher",
  "strict-num",
- "svgtypes 0.16.2 (git+https://github.com/linebender/resvg?rev=de68471f106dcd5a872f9b40a232ecdba30614ec)",
+ "svgtypes 0.16.2 (git+https://github.com/linebender/resvg?rev=488f4497da6e8dec38595bb6f2f3d40ab238723b)",
  "tiny-skia-path",
  "xmlwriter",
 ]

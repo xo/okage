@@ -103,7 +103,12 @@ func DefaultStringResolver(opts ...Option) ImageHrefStringResolverFn {
 //
 //nolint:gosec // upstream opens and reads the file that the SVG names
 func defaultStringResolver(href string, opts *options) (ImageKind, bool) {
-	p := opts.getAbsPath(href)
+	decoded, err := svgtypes.PercentDecode(href)
+	if err != nil {
+		opts.warnf("'%s' does not percent-decode to valid UTF-8.", href)
+		return nil, false
+	}
+	p := opts.getAbsPath(decoded)
 
 	if _, err := os.Stat(p); err != nil {
 		opts.warnf("'%s' is not a path to an image.", href)
