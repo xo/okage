@@ -632,7 +632,9 @@ func parseEntityDecl(s *stream, events xmlEvents) error {
 	if err != nil {
 		return err
 	}
-	if ok {
+	// Parameter entities have their own namespace and can only be
+	// referenced in the DTD, so they must not resolve `&name;` references.
+	if ok && isGE {
 		if err := events.token(token{kind: tokenEntityDeclaration, local: name, span: definition}); err != nil {
 			return err
 		}
