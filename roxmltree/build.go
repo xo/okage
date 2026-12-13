@@ -207,7 +207,7 @@ func (b *Builder) Namespace(prefix, uri string) error {
 		return b.fail(okage.ErrXMLInvalidXMLPrefixURI)
 	case prefix != nsXMLPrefix && uri == NSXMLURI:
 		return b.fail(okage.ErrXMLUnexpectedXMLURI)
-	case b.ctx.doc.namespaces.exists(b.ctx.namespaceStartIdx, prefix):
+	case b.ctx.doc.namespaces.exists(b.ctx.namespaceStartIdx, len(b.ctx.doc.namespaces.treeOrder), prefix):
 		return b.fail(okage.ErrXMLDuplicatedNamespace)
 	case prefix == nsXMLPrefix:
 		// The parser does not add the namespace xml either.

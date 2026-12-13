@@ -72,6 +72,8 @@ func errInvalidElementNamePrefix(pos TextPos) error {
 // errDuplicatedNamespace is Error::DuplicatedNamespace.
 //
 // A namespace was already defined on this element.
+//
+// The name is the prefix, or empty for the default namespace (`xmlns`).
 func errDuplicatedNamespace(name string, pos TextPos) error {
 	return &Error{kind: okage.ErrXMLDuplicatedNamespace, name: name, pos: pos}
 }
@@ -321,6 +323,9 @@ func (e *Error) Message() string {
 	case okage.ErrXMLInvalidElementNamePrefix:
 		return "the 'xmlns' prefix is used at " + pos + ", but it must not be"
 	case okage.ErrXMLDuplicatedNamespace:
+		if e.name == "" {
+			return "the default namespace at " + pos + " is already defined"
+		}
 		return "namespace '" + e.name + "' at " + pos + " is already defined"
 	case okage.ErrXMLUnknownNamespace:
 		return "an unknown namespace prefix '" + e.name + "' at " + pos
@@ -896,7 +901,8 @@ func processAttribute(
 		}
 
 		// Check for duplicated namespaces.
-		if ctx.doc.namespaces.exists(ctx.namespaceStartIdx, local) {
+		ownNSEnd := len(ctx.doc.namespaces.treeOrder)
+		if ctx.doc.namespaces.exists(ctx.namespaceStartIdx, ownNSEnd, local) {
 			pos := ctx.doc.TextPosAt(rng.Start)
 			return errDuplicatedNamespace(local, pos)
 		}
@@ -918,6 +924,12 @@ func processAttribute(
 		if value == NSXMLNSURI {
 			pos := ctx.doc.TextPosAt(rng.Start)
 			return errUnexpectedXMLNSURI(pos)
+		}
+
+		ownNSEnd := len(ctx.doc.namespaces.treeOrder)
+		if ctx.doc.namespaces.exists(ctx.namespaceStartIdx, ownNSEnd, "") {
+			pos := ctx.doc.TextPosAt(rng.Start)
+			return errDuplicatedNamespace("", pos)
 		}
 
 		if err := ctx.doc.namespaces.pushNS("", value); err != nil {
@@ -1059,12 +1071,15 @@ func (ctx *context) resolveNamespaces() shortRange {
 			return parentNS
 		}
 
+		// An inherited binding is shadowed only by the element's own
+		// declarations. Those have distinct prefixes (a repeated `xmlns`
+		// or `xmlns:p` is an error), and so do the parent's bindings,
+		// so the ones copied here need not be searched again.
+		ownNSStart, ownNSEnd := ctx.namespaceStartIdx, len(ctx.doc.namespaces.treeOrder)
 		start, end := parentNS.toURange()
 		for i := start; i < end; i++ {
-			if !ctx.doc.namespaces.exists(
-				ctx.namespaceStartIdx,
-				ctx.doc.namespaces.get(ctx.doc.namespaces.treeOrder[i]).name,
-			) {
+			name := ctx.doc.namespaces.get(ctx.doc.namespaces.treeOrder[i]).name
+			if !ctx.doc.namespaces.exists(ownNSStart, ownNSEnd, name) {
 				ctx.doc.namespaces.pushRef(i)
 			}
 		}

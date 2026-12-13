@@ -582,8 +582,8 @@ func (n *namespaces) pushRef(treeIdx int) {
 
 // exists is Namespaces::exists in roxmltree src/lib.rs. An empty prefix is
 // None.
-func (n *namespaces) exists(start int, prefix string) bool {
-	for _, idx := range n.treeOrder[start:] {
+func (n *namespaces) exists(start, end int, prefix string) bool {
+	for _, idx := range n.treeOrder[start:end] {
 		if n.values[idx].name == prefix {
 			return true
 		}

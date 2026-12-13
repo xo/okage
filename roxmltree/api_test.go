@@ -550,3 +550,101 @@ func TestEmptyDtdIsRejectedByDefault(t *testing.T) {
 		}
 	}
 }
+
+// TestDuplicatedDefaultNamespace is the test duplicated_default_namespace in
+// roxmltree tests/api.rs.
+func TestDuplicatedDefaultNamespace(t *testing.T) {
+	_, err := Parse("<e xmlns='a' xmlns='b'/>")
+	var e *Error
+	if !errors.As(err, &e) || !errors.Is(err, okage.ErrXMLDuplicatedNamespace) {
+		t.Fatalf("Parse() error = %v, want %v", err, okage.ErrXMLDuplicatedNamespace)
+	}
+	checkPos(t, "error", e.Pos(), NewTextPos(1, 14))
+	if got, want := e.Message(), "the default namespace at 1:14 is already defined"; got != want {
+		t.Errorf("Message() = %q, want %q", got, want)
+	}
+}
+
+// TestDuplicatedDefaultNamespaceFromAnEntity is the test
+// duplicated_default_namespace_from_an_entity in roxmltree tests/api.rs.
+func TestDuplicatedDefaultNamespaceFromAnEntity(t *testing.T) {
+	data := `<!DOCTYPE r [<!ENTITY c '<c xmlns="1" xmlns="2"/>'>]><r>&c;</r>`
+	opt := DefaultParsingOptions()
+	opt.AllowDTD = true
+	_, err := ParseWithOptions(data, opt)
+	var e *Error
+	if !errors.As(err, &e) || !errors.Is(err, okage.ErrXMLDuplicatedNamespace) || e.name != "" {
+		t.Errorf("ParseWithOptions() error = %v, want %v of the default namespace", err, okage.ErrXMLDuplicatedNamespace)
+	}
+}
+
+// namespacePairs returns the name and the URI of each namespace of n, with
+// "-" for no name.
+func namespacePairs(n Node) []string {
+	var ns []string
+	for v := range n.Namespaces() {
+		name, ok := v.Name()
+		if !ok {
+			name = "-"
+		}
+		ns = append(ns, name+"="+v.URI())
+	}
+	return ns
+}
+
+// TestInheritedNamespacesAreShadowedByOwnDeclarations is the test
+// inherited_namespaces_are_shadowed_by_own_declarations in roxmltree
+// tests/api.rs.
+func TestInheritedNamespacesAreShadowedByOwnDeclarations(t *testing.T) {
+	data := "<r xmlns='d1' xmlns:a='a1' xmlns:b='b1'><c xmlns='d2' xmlns:b='b2'/></r>"
+	doc := mustParse(t, data)
+	c, _ := doc.RootElement().FirstElementChild()
+	want := []string{"-=d2", "b=b2", "a=a1"}
+	if got := namespacePairs(c); !slices.Equal(got, want) {
+		t.Errorf("namespaces = %v, want %v", got, want)
+	}
+}
+
+// TestNamespacesAreInheritedThroughSeveralLevels is the test
+// namespaces_are_inherited_through_several_levels in roxmltree tests/api.rs.
+func TestNamespacesAreInheritedThroughSeveralLevels(t *testing.T) {
+	data := "<r xmlns:a='a1'><m xmlns:b='b1'><c xmlns:a='a2' xmlns:d='d1'/></m></r>"
+	doc := mustParse(t, data)
+	var c Node
+	for n := range doc.Descendants() {
+		if n.HasTagName(ExpandedNameFromStr("c")) {
+			c = n
+			break
+		}
+	}
+	want := []string{"a=a2", "d=d1", "b=b1"}
+	if got := namespacePairs(c); !slices.Equal(got, want) {
+		t.Errorf("namespaces = %v, want %v", got, want)
+	}
+}
+
+// TestAnEmptyDefaultNamespaceShadowsTheInheritedOne is the test
+// an_empty_default_namespace_shadows_the_inherited_one in roxmltree
+// tests/api.rs.
+func TestAnEmptyDefaultNamespaceShadowsTheInheritedOne(t *testing.T) {
+	data := "<r xmlns='d1' xmlns:a='a1'><c xmlns=''/></r>"
+	doc := mustParse(t, data)
+	c, _ := doc.RootElement().FirstElementChild()
+	want := []string{"-=", "a=a1"}
+	if got := namespacePairs(c); !slices.Equal(got, want) {
+		t.Errorf("namespaces = %v, want %v", got, want)
+	}
+}
+
+// TestDeclaringOnlyTheXMLPrefixKeepsTheInheritedNamespaces is the test
+// declaring_only_the_xml_prefix_keeps_the_inherited_namespaces in roxmltree
+// tests/api.rs.
+func TestDeclaringOnlyTheXMLPrefixKeepsTheInheritedNamespaces(t *testing.T) {
+	data := "<r xmlns:a='a1'><c xmlns:xml='http://www.w3.org/XML/1998/namespace'/></r>"
+	doc := mustParse(t, data)
+	c, _ := doc.RootElement().FirstElementChild()
+	want := []string{"a=a1"}
+	if got := namespacePairs(c); !slices.Equal(got, want) {
+		t.Errorf("namespaces = %v, want %v", got, want)
+	}
+}
