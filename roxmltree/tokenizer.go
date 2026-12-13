@@ -116,27 +116,16 @@ func isXMLCharByte(b byte) bool {
 
 // isXMLStr is is_xml_str in roxmltree src/tokenizer.rs.
 func isXMLStr(s string, valueStart int, stream *stream) error {
-	if isASCII(s) {
-		for i := range len(s) {
-			b := s[i]
-			if !isXMLCharByte(b) {
-				return errNonXMLChar(rune(b), stream.GenTextPosFrom(valueStart+i))
-			}
-		}
-
+	isASCIIXMLStr := true
+	for i := range len(s) {
+		b := s[i]
+		isASCIIXMLStr = isASCIIXMLStr && b < utf8.RuneSelf && isXMLCharByte(b)
+	}
+	if isASCIIXMLStr {
 		return nil
 	}
-	return isXMLStrUnicode(s, valueStart, stream)
-}
 
-// isASCII is <[u8]>::is_ascii of the Rust core library.
-func isASCII(s string) bool {
-	for i := range len(s) {
-		if s[i] >= utf8.RuneSelf {
-			return false
-		}
-	}
-	return true
+	return isXMLStrUnicode(s, valueStart, stream)
 }
 
 // isXMLStrUnicode is is_xml_str_unicode in roxmltree src/tokenizer.rs.
