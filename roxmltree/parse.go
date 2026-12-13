@@ -482,8 +482,8 @@ type tempAttributeData struct {
 	local    string
 	value    string
 	rng      Range
-	qnameLen uint16
-	eqLen    uint8
+	qnameLen uint32
+	eqLen    uint32
 }
 
 // Parse is Document::parse in roxmltree src/parse.rs. It parses the input
@@ -857,8 +857,8 @@ func (ctx *context) resolveEntity(pubID string, hasPubID bool, uri string) (stri
 // processAttribute is process_attribute in roxmltree src/parse.rs.
 func processAttribute(
 	rng Range,
-	qnameLen uint16,
-	eqLen uint8,
+	qnameLen uint32,
+	eqLen uint32,
 	prefix string,
 	local string,
 	span strSpan,

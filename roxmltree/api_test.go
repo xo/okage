@@ -344,7 +344,29 @@ func TestTextPos06(t *testing.T) {
 	checkPos(t, "attr end", doc.TextPosAt(attr.Range().End), NewTextPos(1, 269))
 	checkPos(t, "qname start", doc.TextPosAt(attr.RangeQName().Start), NewTextPos(1, 4))
 	checkPos(t, "qname end", doc.TextPosAt(attr.RangeQName().End), NewTextPos(1, 5))
-	attr.RangeValue() // unreliable since >254 spaces around equal sign, but still shouldn't panic
+	checkPos(t, "value start", doc.TextPosAt(attr.RangeValue().Start), NewTextPos(1, 267))
+	checkPos(t, "value end", doc.TextPosAt(attr.RangeValue().End), NewTextPos(1, 268))
+	if got := data[attr.RangeValue().Start:attr.RangeValue().End]; got != "b" {
+		t.Errorf("value = %q, want %q", got, "b")
+	}
+}
+
+// TestTextPos07 is the test text_pos_07 in roxmltree tests/api.rs.
+func TestTextPos07(t *testing.T) {
+	// A qname longer than u16::MAX bytes and more than u8::MAX bytes around the equal sign.
+	name := "n:" + strings.Repeat("a", 70_000)
+	data := "<e xmlns:n='http://www.w3.org' " + name + strings.Repeat(" ", 300) + "=" +
+		strings.Repeat(" ", 300) + `"value"/>`
+
+	doc := mustParse(t, data)
+	attr := slices.Collect(doc.RootElement().Attributes())[0]
+
+	if got := data[attr.RangeQName().Start:attr.RangeQName().End]; got != name {
+		t.Errorf("qname has %d bytes, want %d", len(got), len(name))
+	}
+	if got := data[attr.RangeValue().Start:attr.RangeValue().End]; got != "value" {
+		t.Errorf("value = %q, want %q", got, "value")
+	}
 }
 
 // TestNextSiblingElement01 is the test next_sibling_element_01 in roxmltree

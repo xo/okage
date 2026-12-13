@@ -391,8 +391,8 @@ type attributeData struct {
 	name     expandedNameIndexed
 	value    string
 	rng      Range
-	qnameLen uint16
-	eqLen    uint8 // includes any surrounding spaces
+	qnameLen uint32
+	eqLen    uint32 // includes any surrounding spaces
 }
 
 // Attribute is Attribute in roxmltree src/lib.rs. It is an attribute.
@@ -461,7 +461,7 @@ func (a Attribute) Range() Range {
 //	<e n:attr='value'/>
 //	   ^^^^^^
 //
-// To reduce memory usage the qname length is limited by u16::MAX.
+// To reduce memory usage the qname length is limited by u32::MAX.
 // If the attribute exceeds that limit then the end of the returned range will be incorrect.
 func (a Attribute) RangeQName() Range {
 	end := a.data.rng.Start + int(a.data.qnameLen)
@@ -477,8 +477,8 @@ func (a Attribute) RangeQName() Range {
 //	<e n:attr='value'/>
 //	           ^^^^^
 //
-// To reduce memory usage the qname length is limited by u16::MAX,
-// and the number of spaces around the equal sign is limited by u8::MAX.
+// To reduce memory usage the qname length is limited by u32::MAX,
+// and the number of spaces around the equal sign is limited by u32::MAX.
 // If the attribute exceeds those limits then the start of the returned range will be incorrect.
 func (a Attribute) RangeValue() Range {
 	// +1 on start and -1 on end are to exclude the quotes around the value (all valid quotes are 1 byte)

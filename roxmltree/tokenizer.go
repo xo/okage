@@ -227,8 +227,8 @@ type token struct {
 	span     strSpan
 	rng      Range
 	start    int
-	qnameLen uint16
-	eqLen    uint8
+	qnameLen uint32
+	eqLen    uint32
 	end      elementEnd
 }
 
@@ -778,11 +778,11 @@ loop:
 				return false, err
 			}
 			qnameEnd := s.Pos()
-			qnameLen := uint16(min(qnameEnd-start, 0xFFFF))
+			qnameLen := uint32(min(uint64(qnameEnd-start), 0xFFFF_FFFF))
 			if err := s.consumeEq(); err != nil {
 				return false, err
 			}
-			eqLen := uint8(min(s.Pos()-qnameEnd, 0xFF))
+			eqLen := uint32(min(uint64(s.Pos()-qnameEnd), 0xFFFF_FFFF))
 			quote, err := s.consumeQuote()
 			if err != nil {
 				return false, err
