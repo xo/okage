@@ -164,6 +164,12 @@
 //     character before its scripts, as math_group of TeX says. So {x}^2 is
 //     x^2.
 //
+// Later commits of go-tex/math are ported too:
+//
+//   - The \big family takes the first variant that reaches 99% of its
+//     nominal size, so a variant a little under 1.2, 1.8, 2.4 or 3.0 em is
+//     not skipped for the next one.
+//
 // The commands that KaTeX parses and Parse does not are in
 // test/texmath/katex_parse.txt, with their reasons.
 //

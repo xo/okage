@@ -190,7 +190,9 @@ okage differs from upstream only where a decision says so:
     before its scripts. On 2026-12-12, D115 added `\hdotsfor` of amsmath,
     a cell of periods that spans columns, with the node `HDotsFor`. On
     2026-12-14, D116 added `texmath.WithDisplayOperatorHeight`, the least
-    height of a large operator in display style.
+    height of a large operator in display style. Later commits of
+    go-tex/math are ported too: the `\big` family takes a variant at 99% of
+    its nominal size.
 25. A glyph of a TrueType CID font of `pdf` whose text differs from the
     text of its first use takes a second CID, with its own entry in the
     ToUnicode map, where krilla marks the use with ActualText. A

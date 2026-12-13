@@ -130,7 +130,7 @@ type Delimited struct {
 type Delimiter struct {
 	Rune   rune
 	Class  Class
-	Size   float64 // the height in em, centered on the math axis. 0 is the natural glyph on the baseline
+	Size   float64 // the nominal height in em, centered on the math axis. 0 is the natural glyph on the baseline
 	Middle bool    // \middle
 }
 

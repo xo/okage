@@ -776,7 +776,12 @@ func (l *layout) delimiter(n Node, st Style) *box {
 	if !(d.Size > 0) {
 		return l.mustGlyph(d.Rune, px, d.Class)
 	}
-	return l.axisCentre(l.stretchVertical(d.Rune, float64(min(d.Size, maxLength)*px), px, d.Class), px)
+	// The size of the \big family is the nominal one, not a least size. The
+	// variant of a face for the size f can be a little under f em: the third
+	// variant of the left parenthesis of Latin Modern Math is 2.3992 em. A
+	// target of exactly f em skipped it for the next, larger one. A slack of
+	// 1% takes the nominal variant, and never the variant of the size before.
+	return l.axisCentre(l.stretchVertical(d.Rune, float64(0.99*min(d.Size, maxLength)*px), px, d.Class), px)
 }
 
 // layoutFraction lays out a Fraction. Its parts are one style down, by
