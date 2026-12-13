@@ -699,13 +699,16 @@ func (ctx *context) resetAfterText() {
 
 // parse is parse in roxmltree src/parse.rs.
 func parse(text string, opt ParsingOptions) (*Document, error) {
-	// Trying to guess rough nodes and attributes amount.
+	// Trying to guess rough nodes and attributes amount. Comments, CDATA and
+	// PIs can be full of `<`, and text and attribute values of `=`, so the
+	// guess is capped at one node per 4 bytes (`<a/>`), one attribute per
+	// 5 bytes (` a=''`), and the node and attribute limits.
 	//
 	// okage: the guess counts the text nodes too, as guessNodes says, so
 	// that the list of the nodes of a large document does not grow
 	// (D105).
-	nodesCapacity := guessNodes(text)
-	attributesCapacity := strings.Count(text, "=")
+	nodesCapacity := int(min(uint64(guessNodes(text)), uint64(len(text)/4), uint64(opt.NodesLimit)))
+	attributesCapacity := int(min(uint64(strings.Count(text, "=")), uint64(len(text)/5), 0xFFFF_FFFF))
 
 	// Init document.
 	doc := Document{
