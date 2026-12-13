@@ -119,18 +119,32 @@ func (a Affine) IsFinite() bool {
 	return true
 }
 
-// svd is Affine::svd in kurbo kurbo/src/affine.rs. It returns the singular
-// values, the larger first, and the angle of the first singular vector.
-func (a Affine) svd() (Vec2, float64) {
+// svdSingularValues is Affine::svd_singular_values in kurbo
+// kurbo/src/affine.rs.
+//
+// Computes the singular values of the singular value decomposition of the
+// linear transformation (ignoring the translation).
+//
+// The returned vector contains the scaling (the diagonal of Σ). The scaling
+// along the x-axis is guaranteed to be greater than or equal to the scaling
+// along the y-axis.
+func (a Affine) svdSingularValues() Vec2 {
 	aa, b, c, d := a[0], a[1], a[2], a[3]
-	a2 := float64(aa * aa)
-	b2 := float64(b * b)
-	c2 := float64(c * c)
-	d2 := float64(d * d)
-	ab := float64(aa * b)
-	cd := float64(c * d)
-	angle := 0.5 * Atan2(2.0*(ab+cd), a2-b2+c2-d2)
 	s1 := Sqrt(Powi(aa+d, 2) + Powi(b-c, 2))
 	s2 := Sqrt(Powi(aa-d, 2) + Powi(b+c, 2))
-	return Vec2{X: 0.5 * (s1 + s2), Y: 0.5 * Abs(s1-s2)}, angle
+	return Vec2{X: 0.5 * (s1 + s2), Y: 0.5 * Abs(s1-s2)}
+}
+
+// svdPostScaleRotation is Affine::svd_post_scale_rotation in kurbo
+// kurbo/src/affine.rs.
+//
+// Computes the post-scale rotation in radians of the singular value
+// decomposition of the linear transformation (ignoring the translation).
+//
+// The `V^T` rotation (i.e., the "pre-scale" rotation) is not computed: we
+// currently only require rotations to construct an ellipse from an affine map
+// on the unit circle.
+func (a Affine) svdPostScaleRotation() float64 {
+	aa, b, c, d := a[0], a[1], a[2], a[3]
+	return 0.5 * Atan2(2.0*(float64(aa*b)+float64(c*d)), float64(aa*aa)-float64(b*b)+float64(c*c)-float64(d*d))
 }

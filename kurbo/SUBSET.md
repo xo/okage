@@ -114,7 +114,8 @@ it makes, `PathEl::CurveTo`. `Arc.PathElements` makes the path elements.
 | `Affine`, `Affine::new`, `IDENTITY` | `Affine`, `NewAffine`, `IdentityAffine` | velato `runtime/render.rs`, `runtime/model/mod.rs` |
 | `Affine::scale`, `scale_non_uniform`, `rotate`, `translate`, `skew` | `AffineScale`, `AffineScaleNonUniform`, `AffineRotate`, `AffineTranslate`, `AffineSkew` | velato `runtime/model/mod.rs`, `runtime/model/fixed.rs` |
 | `impl Mul for Affine`, `impl Mul<Point> for Affine` | `Affine.Mul`, `Affine.MulPoint` | velato `runtime/render.rs`, `runtime/evaluate.rs` |
-| `Affine::translation`, `determinant`, `inverse`, `transform_rect_bbox`, `is_finite`, `svd` | `Affine.Translation`, `Determinant`, `Inverse`, `TransformRectBbox`, `IsFinite`, `svd` | velato `runtime/render.rs`, and `Ellipse::path_elements` |
+| `Affine::translation`, `determinant`, `inverse`, `transform_rect_bbox`, `is_finite` | `Affine.Translation`, `Determinant`, `Inverse`, `TransformRectBbox`, `IsFinite` | velato `runtime/render.rs` |
+| `Affine::svd_singular_values`, `svd_post_scale_rotation` | `Affine.svdSingularValues`, `Affine.svdPostScaleRotation` | for the subset: `Ellipse::path_elements` |
 
 ## bezpath.rs, in bezpath.go
 

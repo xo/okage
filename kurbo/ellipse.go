@@ -28,7 +28,8 @@ func (e Ellipse) Center() Point {
 // PathElements is impl Shape for Ellipse in kurbo kurbo/src/ellipse.rs. The
 // outline has no ClosePath, as in kurbo.
 func (e Ellipse) PathElements(tolerance float64) []PathEl {
-	radii, xRotation := e.inner.svd()
+	radii := e.inner.svdSingularValues()
+	xRotation := e.inner.svdPostScaleRotation()
 	return Arc{
 		Center:     e.Center(),
 		Radii:      radii,
