@@ -1002,10 +1002,14 @@ func convertPath(
 		return
 	}
 
+	vis, _ := nodeFindAttribute(node, AIdVisibility, fromValueVisibility)
+	if state.parentClipPath != nil && vis != visibilityVisible {
+		return
+	}
+
 	hasBBox := tinySkiaPath.Bounds().Width() > 0.0 && tinySkiaPath.Bounds().Height() > 0.0
 	fill, hasFill := resolveFill(node, hasBBox, state, cache)
 	stroke, hasStroke := resolveStroke(node, hasBBox, state, cache)
-	vis, _ := nodeFindAttribute(node, AIdVisibility, fromValueVisibility)
 	visible := vis == visibilityVisible
 	renderingMode, ok := nodeFindAttribute(node, AIdShapeRendering, fromValueShapeRendering)
 	if !ok {

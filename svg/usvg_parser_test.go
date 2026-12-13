@@ -789,3 +789,26 @@ func TestLongClipPathChain(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// TestHiddenShapesDoNotExtendClipPathBounds is the test
+// hidden_shapes_do_not_extend_clip_path_bounds in usvg tests/parser.rs.
+func TestHiddenShapesDoNotExtendClipPathBounds(t *testing.T) {
+	const svg = `
+        <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'>
+            <defs>
+                <clipPath id='clip'>
+                    <rect width='40' height='20' visibility='hidden'/>
+                    <rect x='10' width='12' height='10'/>
+                </clipPath>
+            </defs>
+            <rect width='40' height='20' clip-path='url(#clip)'/>
+        </svg>`
+	tree, err := FromStr(svg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bounds := mustRect(tree.ClipPaths()[0].Root().BoundingBox())
+	if want := mustRect(path.RectFromXYWH(10.0, 0.0, 12.0, 10.0)); bounds != want {
+		t.Errorf("bounds = %v, want %v", bounds, want)
+	}
+}
