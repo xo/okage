@@ -101,6 +101,27 @@ func TestCubicBezInvArclenAccuracy(t *testing.T) {
 	}
 }
 
+// TestCubicBezInvArclenLargeCurve is cubicbez_inv_arclen_large_curve.
+//
+// Regression test for #602: large curve causes tiny epsilon value, which made
+// ITP solver fail.
+func TestCubicBezInvArclenLargeCurve(t *testing.T) {
+	c := NewCubicBez(NewPoint(0., 0.), NewPoint(5e9, 0.), NewPoint(5e9, 1e9), NewPoint(1e10, 1e9))
+	accuracy := 1e-9
+	total := c.Arclen(accuracy)
+	for _, frac := range []float64{0.01, 0.171, 0.3137, 0.5, 0.79, 0.99} {
+		target := total * frac
+		tt := c.InvArclen(target, accuracy)
+		if !(tt > 0. && tt < 1.) {
+			t.Fatalf("frac %v: t = %v", frac, tt)
+		}
+		err := c.Subsegment(0.0, tt).Arclen(accuracy) - target
+		if !(math.Abs(err) < 1e-9*total) {
+			t.Errorf("error exceeds accuracy bound, err=%e", err)
+		}
+	}
+}
+
 // TestDegenerateToQuads is degenerate_to_quads: ToQuads returns something
 // for collinear points.
 func TestDegenerateToQuads(t *testing.T) {

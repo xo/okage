@@ -150,10 +150,8 @@ func Trunc(x float64) float64 {
 // It is assumed that `ya < 0.0` and `yb > 0.0`, otherwise unexpected
 // results may occur.
 //
-// The value of `epsilon` must be larger than 2^-63 times `b - a`,
-// otherwise integer overflow may occur. The `a` and `b` parameters
-// represent the lower and upper bounds of the bracket searched for a
-// solution.
+// The `a` and `b` parameters represent the lower and upper bounds of
+// the bracket searched for a solution.
 //
 // The ITP method has tuning parameters. This implementation hardwires
 // k2 to 2, both because it avoids an expensive floating point
@@ -167,7 +165,8 @@ func Trunc(x float64) float64 {
 // function is smooth, a value of 1 gives the secant method more of a
 // chance to engage, so the average number of iterations is likely
 // lower, though there can be one more iteration than bisection in the
-// worst case.
+// worst case. Its maximum value is 10 for numerical reasons, and this
+// is checked in debug builds.
 //
 // The `k1` parameter is harder to characterize, and interested users
 // are referred to the paper, as well as encouraged to do empirical
@@ -175,8 +174,9 @@ func Trunc(x float64) float64 {
 // suggested, and this is confirmed to give good results.
 //
 // When the function is monotonic, the returned result is guaranteed to
-// be within `epsilon` of the zero crossing. For more detailed analysis,
-// again see the paper.
+// be within `epsilon` of the zero crossing, or within `f64::EPSILON`
+// times the larger endpoint magnitude if `epsilon` is smaller than that.
+// For more detailed analysis, again see the paper.
 //
 // [ITP method]: https://en.wikipedia.org/wiki/ITP_Method
 // [An Enhancement of the Bisection Method Average Performance Preserving Minmax Optimality]: https://dl.acm.org/doi/10.1145/3423597
@@ -195,17 +195,25 @@ func SolveItp(f func(float64) float64, a, b, epsilon float64, n0 uint, k1, ya, y
 //
 // A variant ITP solver that allows fallible functions.
 //
-// Another difference: it returns the bracket that contains the root,
-// which may be important if the function has a discontinuity.
+// Another difference: it returns the bracket that contains the root, which
+// may be important if the function has a discontinuity. The midpoint of the
+// bracket meets the guarantee stated in [SolveItp].
 func solveItpFallible(f func(float64) (float64, error), a, b, epsilon float64, n0 uint, k1, ya, yb float64) (float64, float64, error) {
+	// Protect against unreasonably small (unattainable) epsilon values.
+	magnitude := maxF64(Abs(a), Abs(b))
+	epsilon = maxF64(maxF64(epsilon, f64Epsilon*magnitude), math.SmallestNonzeroFloat64)
 	n12 := f64ToUsize(maxF64(Ceil(Log2((b-a)/epsilon))-1.0, 0.0))
+	// Rust checks n0 <= 10 with debug_assert!. A release build does not
+	// check it, and okage follows the release build.
 	nmax := n0 + n12
 	// Rust shifts a u64 by nmax. A release build masks the shift to the
 	// width of the type.
 	scaledEpsilon := epsilon * float64(uint64(1)<<(nmax&63))
 	for b-a > 2.0*epsilon {
 		x12 := float64(0.5 * (a + b))
-		r := scaledEpsilon - float64(0.5*(b-a))
+		// Not covered by the original paper: r could become negative because of
+		// floating point precision issues.
+		r := maxF64(scaledEpsilon-float64(0.5*(b-a)), 0.0)
 		xf := (float64(yb*a) - float64(ya*b)) / (yb - ya)
 		sigma := x12 - xf
 		// This has k2 = 2 hardwired for efficiency.
@@ -301,6 +309,10 @@ var GaussLegendreCoeffs24Half = [][2]float64{
 
 // The functions below have no Rust source. They are methods of f64 in the
 // Rust core library, with rules that the Go builtins do not have.
+
+// f64Epsilon is f64::EPSILON, the difference between 1.0 and the next
+// larger float64.
+const f64Epsilon = 0x1p-52
 
 // maxF64 is f64::max. If one operand is NaN, it returns the other one.
 //

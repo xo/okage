@@ -145,7 +145,7 @@ func invArclenParamCurve[T ParamCurveArclen[T]](c T, arclen, accuracy float64) f
 	}
 	tLast := 0.0
 	arclenLast := 0.0
-	epsilon := accuracy / totalArclen
+	epsilon := maxF64(accuracy/totalArclen, f64Epsilon)
 	n := 1.0 - minF64(Ceil(Log2(epsilon)), 0.0)
 	innerAccuracy := accuracy / n
 	f := func(t float64) float64 {

@@ -22,6 +22,41 @@ func TestSolveItp(t *testing.T) {
 	}
 }
 
+// TestSolveItpTinyEpsilon is test_solve_itp_tiny_epsilon.
+//
+// Regression test for #602: epsilon was unreasonably small.
+func TestSolveItpTinyEpsilon(t *testing.T) {
+	calls := 0
+	f := func(x float64) float64 { return Powi(x, 3) - x - 2.0 }
+	fCounted := func(x float64) float64 {
+		calls++
+		if calls >= 200 {
+			panic("solve_itp did not converge")
+		}
+		return f(x)
+	}
+	for _, epsilon := range []float64{1e-24, 0.0, -1.0, math.NaN()} {
+		calls = 0
+		x := SolveItp(fCounted, 1., 2., epsilon, 1, 0.2, f(1.), f(2.))
+		if !(math.Abs(f(x)) < 1e-14) {
+			t.Errorf("epsilon %v: f(%v) = %v", epsilon, x, f(x))
+		}
+	}
+}
+
+// TestSolveItpSubnormal is test_solve_itp_subnormal.
+//
+// The epsilon floor must not exceed what is attainable with subnormals.
+func TestSolveItpSubnormal(t *testing.T) {
+	b := 1e-308
+	epsilon := 1e-320
+	f := func(x float64) float64 { return x/b - 0.25 }
+	x := SolveItp(f, 0.0, b, epsilon, 1, 0.2/b, f(0.0), f(b))
+	if !(math.Abs(x-0.25*b) <= epsilon) {
+		t.Errorf("x = %v, want %v within %v", x, 0.25*b, epsilon)
+	}
+}
+
 func TestInvArclen(t *testing.T) {
 	c := NewCubicBez(
 		NewPoint(0.0, 0.0),
