@@ -479,3 +479,23 @@ func TestEntityResolverWorks(t *testing.T) {
 		t.Errorf("first child = %v, want foobar", child)
 	}
 }
+
+// TestDeeplyNestedElements is the test deeply_nested_elements in roxmltree
+// tests/api.rs.
+func TestDeeplyNestedElements(t *testing.T) {
+	const depth = 200_000
+	text := strings.Repeat("<a>", depth) + strings.Repeat("</a>", depth)
+	doc, err := Parse(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for n := range doc.Descendants() {
+		if n.IsElement() {
+			count++
+		}
+	}
+	if count != depth {
+		t.Errorf("elements = %d, want %d", count, depth)
+	}
+}

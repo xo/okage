@@ -6,6 +6,7 @@
 package roxmltree
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -303,8 +304,14 @@ func parseTokenizer(text string, allowDTD bool, events xmlEvents) error {
 
 	s.skipSpaces()
 	if c, err := s.CurrByte(); err == nil && c == '<' {
-		if err := parseElement(&s, events); err != nil {
+		open, err := parseStartTag(&s, events)
+		if err != nil {
 			return err
+		}
+		if open {
+			if err := parseContent(&s, events); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -718,19 +725,22 @@ func consumeDecl(s *stream) error {
 	return s.consumeByte('>')
 }
 
-// parseElement is parse_element in roxmltree src/tokenizer.rs.
+// parseStartTag is parse_start_tag in roxmltree src/tokenizer.rs.
 //
-//	element ::= EmptyElemTag | STag content ETag
-//	'<' Name (S Attribute)* S? '>'
-func parseElement(s *stream, events xmlEvents) error {
+//	EmptyElemTag ::= '<' Name (S Attribute)* S? '/>'
+//	STag         ::= '<' Name (S Attribute)* S? '>'
+//
+// Returns true for a start tag, i.e. when the element's content still has to
+// be parsed.
+func parseStartTag(s *stream, events xmlEvents) (bool, error) {
 	start := s.Pos()
 	s.Advance(1) // <
 	prefix, local, err := s.consumeQName()
 	if err != nil {
-		return err
+		return false, err
 	}
 	if err := events.token(token{kind: tokenElementStart, prefix: prefix, local: local, start: start}); err != nil {
-		return err
+		return false, err
 	}
 
 	open := false
@@ -741,24 +751,24 @@ loop:
 		start := s.Pos()
 		c, err := s.CurrByte()
 		if err != nil {
-			return err
+			return false, err
 		}
 		switch c {
 		case '/':
 			s.Advance(1)
 			if err := s.consumeByte('>'); err != nil {
-				return err
+				return false, err
 			}
 			rng := s.rangeFrom(start)
 			if err := events.token(token{kind: tokenElementEnd, end: elementEnd{kind: elementEndEmpty}, rng: rng}); err != nil {
-				return err
+				return false, err
 			}
 			break loop
 		case '>':
 			s.Advance(1)
 			rng := s.rangeFrom(start)
 			if err := events.token(token{kind: tokenElementEnd, end: elementEnd{kind: elementEndOpen}, rng: rng}); err != nil {
-				return err
+				return false, err
 			}
 			open = true
 			break loop
@@ -767,7 +777,7 @@ loop:
 			if !hasSpace {
 				// Will always trigger an error. Which is what we want.
 				if err := s.consumeSpaces(); err != nil {
-					return err
+					return false, err
 				}
 			}
 
@@ -776,29 +786,29 @@ loop:
 			// because it will blow up the binary size.
 			prefix, local, err := s.consumeQName()
 			if err != nil {
-				return err
+				return false, err
 			}
 			qnameEnd := s.Pos()
 			qnameLen := uint16(min(qnameEnd-start, 0xFFFF))
 			if err := s.consumeEq(); err != nil {
-				return err
+				return false, err
 			}
 			eqLen := uint8(min(s.Pos()-qnameEnd, 0xFF))
 			quote, err := s.consumeQuote()
 			if err != nil {
-				return err
+				return false, err
 			}
 			// The attribute value must not contain the < character.
 			valueStart := s.Pos()
 			if err := s.advanceUntil2(quote, '<'); err != nil {
-				return err
+				return false, err
 			}
 			value := s.sliceBackSpan(valueStart)
 			if err := isXMLStr(value.AsStr(), valueStart, s); err != nil {
-				return err
+				return false, err
 			}
 			if err := s.consumeByte(quote); err != nil {
-				return err
+				return false, err
 			}
 			end := s.Pos()
 			if err := events.token(token{
@@ -810,16 +820,12 @@ loop:
 				local:    local,
 				span:     value,
 			}); err != nil {
-				return err
+				return false, err
 			}
 		}
 	}
 
-	if open {
-		return parseContent(s, events)
-	}
-
-	return nil
+	return open, nil
 }
 
 // parseAttribute is parse_attribute in roxmltree src/tokenizer.rs.
@@ -855,7 +861,14 @@ func parseAttribute(s *stream) (string, string, strSpan, error) {
 // parseContent is parse_content in roxmltree src/tokenizer.rs.
 //
 //	content ::= CharData? ((element | Reference | CDSect | PI | Comment) CharData?)*
+//	element ::= EmptyElemTag | STag content ETag
+//
+// Nested elements are parsed iteratively, tracking the depth explicitly
+// instead of recursing, so deeply nested documents cannot overflow the stack.
+// An end tag at depth 0 closes the caller's element and ends this call.
 func parseContent(s *stream, events xmlEvents) error {
+	var depth uint32
+
 	for !s.AtEnd() {
 		c, err := s.CurrByte()
 		if err != nil {
@@ -890,10 +903,23 @@ func parseContent(s *stream, events xmlEvents) error {
 				return err
 			}
 		case '/':
-			return parseCloseElement(s, events)
-		default:
-			if err := parseElement(s, events); err != nil {
+			if err := parseCloseElement(s, events); err != nil {
 				return err
+			}
+			if depth == 0 {
+				return nil
+			}
+			depth--
+		default:
+			open, err := parseStartTag(s, events)
+			if err != nil {
+				return err
+			}
+			if open {
+				if depth == math.MaxUint32 {
+					return errNodesLimitReached()
+				}
+				depth++
 			}
 		}
 	}

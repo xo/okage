@@ -129,7 +129,8 @@ const (
 	ErrXMLDTDDetected Error = "parsing xml: XML with DTD detected"
 
 	// ErrXMLNodesLimitReached is Error::NodesLimitReached of roxmltree. The
-	// document has more nodes than the option NodesLimit allows.
+	// document has more nodes than the option NodesLimit allows, or its
+	// elements nest deeper than math.MaxUint32 levels.
 	ErrXMLNodesLimitReached Error = "parsing xml: nodes limit reached"
 
 	// ErrXMLAttributesLimitReached is Error::AttributesLimitReached of

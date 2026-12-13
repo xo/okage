@@ -186,7 +186,8 @@ func errDtdDetected() error {
 
 // errNodesLimitReached is Error::NodesLimitReached.
 //
-// Indicates that the [`ParsingOptions::nodes_limit`] was reached.
+// Indicates that the [`ParsingOptions::nodes_limit`] was reached,
+// or that elements are nested deeper than `u32::MAX` levels.
 func errNodesLimitReached() error {
 	return &Error{kind: okage.ErrXMLNodesLimitReached, pos: NewTextPos(1, 1)}
 }
