@@ -246,14 +246,14 @@ func TestNewFontIgnoresInvalidOptionalGlyf(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// okage: ParseGlyf keeps a glyph whose range in loca is out of the
+	// okage: newGlyfTable keeps a glyph whose range in loca is out of the
 	// table, without an outline, as read-fonts and FreeType do. go-text
 	// drops the whole table (D65, D67).
-	if font.glyf == nil {
+	if font.glyf.len() == 0 {
 		t.Fatal("glyf table was dropped")
 	}
-	for gid, glyph := range font.glyf {
-		if glyph.Data != nil {
+	for gid := range font.glyf.len() {
+		if font.glyf.glyph(tables.GlyphID(gid)).Data != nil {
 			t.Fatalf("glyph %d has an outline", gid)
 		}
 	}

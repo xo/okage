@@ -2,8 +2,8 @@
 
 package font
 
-// okage: this file is not in go-text. It tests the change of D111 to
-// tables.ParseGlyf.
+// okage: this file is not in go-text. It tests D111 on the glyphs of a
+// Face, which go-text now parses on demand in the same way.
 
 import "testing"
 

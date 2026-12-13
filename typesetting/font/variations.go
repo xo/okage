@@ -62,8 +62,8 @@ func checkTupleAxisCount(t tables.Tuple, axisCount int) error {
 	return nil
 }
 
-func newGvar(table tables.Gvar, glyf tables.Glyf, axisCount int) (gvar, error) {
-	if len(table.GlyphVariationDatas) != len(glyf) {
+func newGvar(table tables.Gvar, glyf glyfTable, axisCount int) (gvar, error) {
+	if len(table.GlyphVariationDatas) != glyf.len() {
 		return gvar{}, fmt.Errorf("invalid 'gvar' table: mismatch in glyphs count")
 	}
 	for _, ts := range table.SharedTuples.SharedTuples {
@@ -95,7 +95,7 @@ func newGvar(table tables.Gvar, glyf tables.Glyf, axisCount int) (gvar, error) {
 			tvs[j].TupleVariationHeader = header
 		}
 
-		pointsNumberCountAll := pointNumbersCount(glyf[i]) + phantomCount
+		pointsNumberCountAll := glyf.pointCount(tables.GlyphID(i)) + phantomCount
 		err := parseGlyphVariationSerializedData(vs.SerializedData,
 			vs.HasSharedPointNumbers(), pointsNumberCountAll, false, tvs)
 		if err != nil {
@@ -427,6 +427,10 @@ func (gvar gvar) computeDeltas(glyph gID, coords []VarCoord, points []contourPoi
 			if !applyToAll {
 				ptIndex = tuple.pointNumbers[i]
 			}
+			if int(ptIndex) >= len(deltas) {
+				// the glyph is malformed and has fewer points than declared
+				continue
+			}
 			deltas[ptIndex].isExplicit = true
 			deltas[ptIndex].X += tables.FixedFromInt(int32(xDeltas[i])).Mul(scalar)
 			deltas[ptIndex].Y += tables.FixedFromInt(int32(yDeltas[i])).Mul(scalar)
@@ -521,10 +525,10 @@ func (gvar gvar) computeDeltas(glyph gID, coords []VarCoord, points []contourPoi
 //
 // okage: this method is not in go-text (D84).
 func (f *Face) GlyphVariationDeltas(gid GID) [][2]tables.Fixed {
-	if !f.isVar() || int(gid) >= len(f.glyf) {
+	if !f.isVar() || int(gid) >= f.glyf.len() {
 		return nil
 	}
-	g := f.glyf[gid]
+	g := f.glyf.glyph(tables.GlyphID(gid))
 	var points []contourPoint
 	if data, ok := g.Data.(tables.SimpleGlyph); ok {
 		points = getContourPoints(data)
