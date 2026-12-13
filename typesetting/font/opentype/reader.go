@@ -118,6 +118,7 @@ type tableSection struct {
 type Loader struct {
 	file   Resource             // source, needed to parse each table
 	tables map[Tag]tableSection // header only, contents is processed on demand
+	size   int64                // size of the resource, used to check table bounds
 
 	// Type represents the kind of this font being loaded.
 	// It is one of TrueType, TrueTypeApple, PostScript1, OpenType
@@ -189,6 +190,13 @@ func NewLoaders(file Resource) ([]*Loader, error) {
 // dst is an optional storage which may be provided to reduce allocations.
 func (pr *Loader) findTableBuffer(s tableSection, dst []byte) ([]byte, error) {
 	compressed := s.length != 0 && s.length < s.zLength
+
+	// the table directory is not trusted: check that the declared range is
+	// inside the resource before using its length to size a buffer
+	if s.length != 0 && int64(s.offset)+int64(s.length) > pr.size {
+		return nil, errors.New("unsupported table offset or length")
+	}
+
 	if sl, ok := pr.file.(ResourceSlicer); ok {
 		// [dst] may be a table returned by a previous call, which is then a
 		// view of the resource and may be read-only memory: never write into it.
@@ -202,14 +210,6 @@ func (pr *Loader) findTableBuffer(s tableSection, dst []byte) ([]byte, error) {
 		}
 	}
 
-	// okage: the table directory gives the length of a table, and the
-	// copy reads its last byte before it makes a buffer of that length.
-	// So a table that ends after the end of the resource gives the error
-	// of ReadAt, and does not ask for a buffer of up to 4 GB (D61).
-	if err := pr.checkTableEnd(s); err != nil {
-		return nil, err
-	}
-
 	if compressed {
 		zbuf := io.NewSectionReader(pr.file, int64(s.offset), int64(s.length))
 		r, err := zlib.NewReader(zbuf)
@@ -218,57 +218,34 @@ func (pr *Loader) findTableBuffer(s tableSection, dst []byte) ([]byte, error) {
 		}
 		defer r.Close()
 
-		// okage: the uncompressed length is not limited by the size of the
-		// resource. If dst is too small, the copy grows a buffer as the
-		// data comes, instead of making a buffer of zLength (D61). The
-		// comparison is in uint64, because an int of 32 bits makes a
-		// length of almost 4 GB negative.
-		if uint64(cap(dst)) < uint64(s.zLength) {
-			return readZTable(r, s.zLength)
+		if n := int(s.zLength); n > 0 && cap(dst) >= n {
+			dst = dst[0:n]
+			if _, err := io.ReadFull(r, dst); err != nil {
+				return nil, err
+			}
+			return dst, nil
 		}
-		dst = dst[0:s.zLength]
-		if _, err := io.ReadFull(r, dst); err != nil {
+		// the uncompressed length is also untrusted: decode into a buffer
+		// growing with the actual data, so that a bogus length cannot allocate
+		// a huge buffer before any byte is decoded
+		out, err := io.ReadAll(io.LimitReader(r, int64(s.zLength)))
+		if err != nil {
 			return nil, err
 		}
-	} else {
-		if uint64(cap(dst)) < uint64(s.length) {
-			dst = make([]byte, s.length)
+		if int64(len(out)) != int64(s.zLength) {
+			return nil, io.ErrUnexpectedEOF
 		}
-		dst = dst[0:s.length]
-		if _, err := pr.file.ReadAt(dst, int64(s.offset)); err != nil {
-			return nil, err
-		}
+		return out, nil
 	}
-	return dst, nil
-}
 
-// okage: checkTableEnd reads the last byte of the table s, and returns the
-// error of ReadAt if the resource has no such byte (D61).
-func (pr *Loader) checkTableEnd(s tableSection) error {
-	if s.length == 0 {
-		return nil
+	if cap(dst) < int(s.length) {
+		dst = make([]byte, s.length)
 	}
-	var b [1]byte
-	_, err := pr.file.ReadAt(b[:], int64(s.offset)+int64(s.length)-1)
-	return err
-}
-
-// okage: readZTable reads the zLength bytes of a compressed table from r.
-// The buffer grows as the data comes, so that a wrong zLength does not make
-// a large buffer. A stream that ends early gives io.ErrUnexpectedEOF, as
-// io.ReadFull does (D61).
-func readZTable(r io.Reader, zLength uint32) ([]byte, error) {
-	dst, err := io.ReadAll(io.LimitReader(r, int64(zLength)))
-	if err != nil {
+	dst = dst[0:s.length]
+	if _, err := pr.file.ReadAt(dst, int64(s.offset)); err != nil {
 		return nil, err
 	}
-	if len(dst) != int(zLength) {
-		if len(dst) == 0 {
-			return nil, io.EOF
-		}
-		return nil, io.ErrUnexpectedEOF
-	}
-	return dst[:len(dst):len(dst)], nil
+	return dst, nil
 }
 
 // HasTable returns true if [table] is present.
@@ -308,6 +285,12 @@ func (pr *Loader) RawTableTo(tag Tag, dst []byte) ([]byte, error) {
 }
 
 func parseOneFont(file Resource, offset uint32, relativeOffset bool) (parser *Loader, err error) {
+	// keep the resource size, to reject out of bounds tables
+	size, err := file.Seek(0, io.SeekEnd)
+	if err != nil {
+		return nil, fmt.Errorf("invalid resource size: %s", err)
+	}
+
 	_, err = file.Seek(int64(offset), io.SeekStart)
 	if err != nil {
 		return nil, fmt.Errorf("invalid offset: %s", err)
@@ -335,6 +318,7 @@ func parseOneFont(file Resource, offset uint32, relativeOffset bool) (parser *Lo
 		return nil, err
 	}
 
+	parser.size = size
 	return parser, nil
 }
 
