@@ -34,6 +34,7 @@ type AATFeature struct {
 	DisableFlags   uint32 // Complement of flags for the settings that this feature and setting disable.
 }
 
+// binarygen: argument=valuesCount int
 type MorxChainSubtable struct {
 	length uint32 // Total subtable length, including this header.
 
@@ -44,7 +45,7 @@ type MorxChainSubtable struct {
 
 	SubFeatureFlags uint32 // The 32-bit mask identifying which subtable this is (the subtable being executed if the AND of this value and the processed defaultFlags is nonzero)
 
-	Data MorxSubtable `unionField:"version"`
+	Data MorxSubtable `isOpaque:""`
 }
 
 // checkGlyphCoverage checks the glyph coverage of the subtables of a chain
@@ -90,17 +91,31 @@ func checkSubtableGlyphCoverage(src []byte, count, nGlyphs int) error {
 	return nil
 }
 
-// check and return the subtable length
-func (mc *MorxChainSubtable) parseEnd(src []byte, _ int) (int, error) {
-	if L := len(src); L < int(mc.length) {
-		return 0, fmt.Errorf("EOF: expected length: %d, got %d", mc.length, L)
+func (mc *MorxChainSubtable) parseData(src []byte, valuesCount int) (int, error) {
+	const headerSize = 12
+	if mc.length < headerSize || uint64(mc.length) > uint64(len(src)) {
+		return 0, fmt.Errorf("invalid subtable length %d (have %d bytes)", mc.length, len(src))
 	}
-	// okage: HarfBuzz 15.1.0 refuses a subtable shorter than its header
-	// (D73).
-	if mc.length < 12 {
-		return 0, fmt.Errorf("invalid morx subtable length: %d", mc.length)
+
+	// Some arrays, such as the ligature list, are read to the end of the subtable.
+	data := src[headerSize:mc.length:mc.length]
+	var err error
+	switch mc.version {
+	case MorxSubtableVersionContextual:
+		mc.Data, _, err = ParseMorxSubtableContextual(data, valuesCount)
+	case MorxSubtableVersionInsertion:
+		mc.Data, _, err = ParseMorxSubtableInsertion(data, valuesCount)
+	case MorxSubtableVersionLigature:
+		mc.Data, _, err = ParseMorxSubtableLigature(data, valuesCount)
+	case MorxSubtableVersionNonContextual:
+		mc.Data, _, err = ParseMorxSubtableNonContextual(data, valuesCount)
+	case MorxSubtableVersionRearrangement:
+		mc.Data, _, err = ParseMorxSubtableRearrangement(data, valuesCount)
+	default:
+		// okage: HarfBuzz 15.1.0 accepts a subtable of another format, and
+		// does not apply it (D73).
 	}
-	return int(mc.length), nil
+	return int(mc.length), err
 }
 
 // MorxSubtableVersion indicates the kind of 'morx' subtable.
@@ -239,11 +254,11 @@ func (lig *MorxSubtableLigature) parseLigActions(src []byte, _ int) error {
 	return nil
 }
 
-// okage: the components go up to the end of the table, as HarfBuzz 15.1.0
-// reads them. go-text read them up to the ligatures, and refused the table
-// when the ligatures came before the components (D73).
+// okage: the components go up to the end of the subtable, as HarfBuzz
+// 15.1.0 reads them. go-text read them up to the ligatures, and refused the
+// table when the ligatures came before the components (D73).
 func (lig *MorxSubtableLigature) parseComponents(src []byte, _ int) error {
-	if L := len(src); L < int(lig.componentOffset) {
+	if L := len(src); uint64(L) < uint64(lig.componentOffset) {
 		return nil
 	}
 	src = src[lig.componentOffset:]
