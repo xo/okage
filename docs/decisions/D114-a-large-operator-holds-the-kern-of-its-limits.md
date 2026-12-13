@@ -1,6 +1,6 @@
 # D114. A large operator holds the kern of its limits
 
-Status: Decided, amends D78.
+Status: Decided, amends D78, amended by D116.
 
 ivy found that a display with the limits of `\sum`, and the rows of a
 `split` with such a display, were 2 to 4 points shorter than in pdfLaTeX,

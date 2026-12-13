@@ -188,7 +188,9 @@ okage differs from upstream only where a decision says so:
     script is its alternate of `ssty`. The delimiters of a fraction take
     delim1 and delim2 of TeX. A group of one character is that character
     before its scripts. On 2026-12-12, D115 added `\hdotsfor` of amsmath,
-    a cell of periods that spans columns, with the node `HDotsFor`.
+    a cell of periods that spans columns, with the node `HDotsFor`. On
+    2026-12-14, D116 added `texmath.WithDisplayOperatorHeight`, the least
+    height of a large operator in display style.
 25. A glyph of a TrueType CID font of `pdf` whose text differs from the
     text of its first use takes a second CID, with its own entry in the
     ToUnicode map, where krilla marks the use with ActualText. A

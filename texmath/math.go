@@ -1831,6 +1831,20 @@ func (l *layout) finishEnv(n *Array, rows [][]*box, cst, st Style) *box {
 	}
 }
 
+// growOperator grows b, a large operator in display style, to the least
+// height and depth of WithDisplayOperatorHeight. It adds the same length
+// above and below, so the operator stays on the axis. A box that is as tall
+// already does not change.
+func (l *layout) growOperator(b *box, px float64) *box {
+	least := float64(float64(l.cfg.opHeight) * l.scale(px))
+	if total := b.h + b.d; total < least {
+		p := (least - total) / 2
+		b.h += p
+		b.d += p
+	}
+	return b
+}
+
 // displayOperator grows a large operator for display style. TeX takes one
 // step up the charlist of the font (tex.web:14685-14691). A font with a MATH
 // table gives the vertical variants of the glyph and the constant

@@ -83,6 +83,10 @@ type config struct {
 	constants   map[font.MathConstant]float32
 	subSupShift float32
 	hasSubSup   bool
+
+	// okage: the least height of a display operator of
+	// WithDisplayOperatorHeight (D116).
+	opHeight float32
 }
 
 // newConfig returns the defaults, changed by opts.

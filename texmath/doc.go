@@ -146,6 +146,11 @@
 // periods, as the \xleaders of amsmath do. The space on each side of a
 // period is f times 1.5mu. The periods add no width to the columns.
 //
+// On 2026-12-14 the maintainers chose an option for the boxes of the
+// display operators of cmex10 (D116). WithDisplayOperatorHeight grows a
+// large operator in display style to a least height, by the same length
+// above and below.
+//
 // Three commits of go-tex/math of 2026-11-28 are ported:
 //
 //   - A glyph of a script is the alternate of the feature ssty of the face.

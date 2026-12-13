@@ -133,5 +133,6 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D111 | [A glyph of glyf that does not parse has no outline](D111-a-glyph-of-glyf-that-does-not-parse-has-no-outline.md) | Decided, amends D67 |
 | D112 | [typesetting gives the ligature of a sequence of glyphs](D112-typesetting-gives-the-ligature-of-a-sequence-of-glyphs.md) | Decided, amends D95 |
 | D113 | [The parts of an assembly stack from the bottom of their ink](D113-the-parts-of-an-assembly-stack-from-the-bottom-of-their-ink.md) | Decided, amends D78 |
-| D114 | [A large operator holds the kern of its limits](D114-a-large-operator-holds-the-kern-of-its-limits.md) | Decided, amends D78 |
+| D114 | [A large operator holds the kern of its limits](D114-a-large-operator-holds-the-kern-of-its-limits.md) | Decided, amends D78, amended by D116 |
 | D115 | [texmath adds \hdotsfor of amsmath](D115-texmath-adds-hdotsfor-of-amsmath.md) | Decided, amends D78 |
+| D116 | [texmath gives a display operator a least height](D116-texmath-gives-a-display-operator-a-least-height.md) | Decided, amends D114 |

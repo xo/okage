@@ -102,6 +102,22 @@ func WithSubSupShiftDown(v float32) Option {
 	}
 }
 
+// WithDisplayOperatorHeight sets the least height plus depth of the box of a
+// large operator in display style to v, in the units of the font. A shorter
+// box grows by the same length above and below, so it stays on the axis, and
+// its limits move out with it. The default is 0, the box of the glyph.
+//
+// pdfLaTeX takes the boxes of the display operators from cmex10. The boxes of
+// \sum, \prod, \bigcup and the other large operators except the integrals
+// are 1.6 em tall there, taller than their ink. The integrals are taller than
+// 1.6 em. A caller that sets Latin Modern Math and needs the heights and the
+// depths of pdfLaTeX gives 1600, which is 1.6 em of that font (D116).
+func WithDisplayOperatorHeight(v float32) Option {
+	return func(cfg *config) {
+		cfg.opHeight = v
+	}
+}
+
 // WithLogger sets the logger of the layout. It logs, once for each layout, a
 // character that has no glyph in the face, at the level Warn (D20). The
 // source has no logger, and sets such a character as an empty box.
@@ -502,6 +518,7 @@ func (l *layout) atom(n Node, st Style) *box {
 			b = l.mustGlyphLevel(r, px, scriptLevel(st), a.Class)
 			if st == Display {
 				b = l.displayOperator(r, px, a.Class, b)
+				b = l.growOperator(b, px)
 			}
 			b = l.axisCentre(b, px)
 		default:
