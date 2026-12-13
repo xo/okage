@@ -93,7 +93,7 @@ fontations, that writes a simple glyph of the glyf table. fontations is under
 the MIT license or the Apache License 2.0, at the choice of the user. The
 port takes the MIT license:
 
-Copyright (c) 2019 Colin Rothfels
+Copyright (c) 2019 Fontations Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
