@@ -88,7 +88,7 @@ SOFTWARE.
 ==============================================================================
 
 write-fonts
-writefonts_simple.go ports the code of write-fonts 0.48.0, a crate of
+writefonts_simple.go ports the code of write-fonts 0.56.0, a crate of
 fontations, that writes a simple glyph of the glyf table. fontations is under
 the MIT license or the Apache License 2.0, at the choice of the user. The
 port takes the MIT license:

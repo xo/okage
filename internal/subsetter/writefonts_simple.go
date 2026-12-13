@@ -11,7 +11,7 @@ import (
 	"github.com/xo/okage/kurbo"
 )
 
-// This file ports the code of write-fonts 0.48.0 that
+// This file ports the code of write-fonts 0.56.0 that
 // SkrifaInterjector::interject of subsetter src/interjector.rs calls to
 // write a simple glyph of the glyf table (D62):
 //
@@ -94,10 +94,12 @@ func (p bezPath) controlBox() kurbo.Rect {
 }
 
 // curvePoint is CurvePoint in read-fonts src/tables/glyf.rs: a point of a
-// glyph, with its flag on-curve.
+// glyph, with its flag on-curve. cubic is true when the flag CUBIC is set,
+// also on a point on the curve.
 type curvePoint struct {
 	x, y    int16
 	onCurve bool
+	cubic   bool
 }
 
 // bboxGlyf is Bbox in write-fonts src/tables/glyf.rs: the bounding box of a
@@ -154,7 +156,7 @@ func isclose(a, b float64) bool {
 }
 
 // simpleGlyphGlyf is SimpleGlyph in write-fonts src/tables/glyf/simple.rs: a
-// glyph without components. Each contour holds only line and quadratic
+// glyph without components. Each contour holds line, quadratic or cubic
 // Bézier segments. Its name has the suffix of the module glyf, as D10 says,
 // because a helper of the tests of the package is named simpleGlyph.
 type simpleGlyphGlyf struct {
@@ -192,6 +194,7 @@ const (
 	flagXIsSameOrPositiveXShortVector uint8 = 0x10
 	flagYIsSameOrPositiveYShortVector uint8 = 0x20
 	flagOverlapSimple                 uint8 = 0x40
+	flagCubic                         uint8 = 0x80
 )
 
 // coordDeltaShortMax is SHORT_MAX of compute_point_deltas in write-fonts
@@ -373,6 +376,9 @@ func (g simpleGlyphGlyf) computePointDeltas() []pointDelta {
 
 			if point.onCurve {
 				flag |= flagOnCurvePoint
+			}
+			if point.cubic {
+				flag |= flagCubic
 			}
 			xFlag, xData := flagAndDelta(dx, flagXShortVector, flagXIsSameOrPositiveXShortVector)
 			yFlag, yData := flagAndDelta(dy, flagYShortVector, flagYIsSameOrPositiveYShortVector)

@@ -75,7 +75,7 @@
 //
 // interjector_skrifa.go holds the rest of src/interjector.rs, which draws
 // the glyphs of an instance of a variable font. writefonts_simple.go holds
-// the code of write-fonts 0.48.0 that writes a simple glyph, which
+// the code of write-fonts 0.56.0 that writes a simple glyph, which
 // interjector.rs calls. It has the license of write-fonts, which LICENSE
 // holds.
 //

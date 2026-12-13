@@ -105,7 +105,7 @@ func TestFontToolsVariations(t *testing.T) {
 					for _, end := range sg.EndPtsOfContours {
 						var c []curvePoint
 						for _, p := range sg.Points[start : end+1] {
-							c = append(c, curvePoint{p.X, p.Y, p.Flag&flagOnCurvePoint != 0})
+							c = append(c, curvePoint{x: p.X, y: p.Y, onCurve: p.Flag&flagOnCurvePoint != 0})
 						}
 						contours = append(contours, c)
 						start = int(end) + 1
@@ -170,7 +170,7 @@ func readTTX(t *testing.T, name string) []ttxGlyph {
 				var contour []curvePoint
 				for p := range c.Children() {
 					if p.IsElement() && p.TagName().Name() == "pt" {
-						contour = append(contour, curvePoint{int16(num(p, "x")), int16(num(p, "y")), attr(p, "on") == "1"})
+						contour = append(contour, curvePoint{x: int16(num(p, "x")), y: int16(num(p, "y")), onCurve: attr(p, "on") == "1"})
 					}
 				}
 				g.contours = append(g.contours, contour)
@@ -636,8 +636,8 @@ func TestInterjectTrueType(t *testing.T) {
 		// The left side bearing of the glyph i of buildTrueType is i, and the
 		// xMin of each glyph is 0, so the outline moves i units to the right,
 		// as the phantom points of TrueType say.
-		{900, []curvePoint{{26, 0, true}, {151, 0, false}, {176, 100, true}, {26, 100, true}},
-			[]curvePoint{{37, 25, true}, {162, 25, false}, {187, 125, true}, {37, 125, true}}},
+		{900, []curvePoint{{26, 0, true, false}, {151, 0, false, false}, {176, 100, true, false}, {26, 100, true, false}},
+			[]curvePoint{{37, 25, true, false}, {162, 25, false, false}, {187, 125, true, false}, {37, 125, true, false}}},
 	} {
 		out, err := SubsetWithVariations(data, 0, []Variation{{Tag{'w', 'g', 'h', 't'}, tc.wght}}, m)
 		if err != nil {
@@ -664,7 +664,7 @@ func TestInterjectTrueType(t *testing.T) {
 			}
 			var got []curvePoint
 			for _, p := range sg.Points {
-				got = append(got, curvePoint{p.X, p.Y, p.Flag&flagOnCurvePoint != 0})
+				got = append(got, curvePoint{x: p.X, y: p.Y, onCurve: p.Flag&flagOnCurvePoint != 0})
 			}
 			if !slices.Equal(got, want) {
 				t.Errorf("wght %v: the glyph %d has the points %v, want %v", tc.wght, gid, got, want)

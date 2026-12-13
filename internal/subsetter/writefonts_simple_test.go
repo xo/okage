@@ -55,7 +55,7 @@ func checkPoints(t *testing.T, sg tables.SimpleGlyph, ends []uint16, want []curv
 	}
 	var got []curvePoint
 	for _, p := range sg.Points {
-		got = append(got, curvePoint{p.X, p.Y, p.Flag&flagOnCurvePoint != 0})
+		got = append(got, curvePoint{x: p.X, y: p.Y, onCurve: p.Flag&flagOnCurvePoint != 0, cubic: p.Flag&flagCubic != 0})
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("the points are %v, want %v", got, want)
@@ -89,8 +89,8 @@ func TestSimpleGlyphOpenPath(t *testing.T) {
 	path.lineTo(pt(20., -100.))
 
 	checkPoints(t, dumpAndRead(t, path), []uint16{5}, []curvePoint{
-		{20, -100, true}, {1337, 1338, false}, {-50, -69, true},
-		{13, 255, false}, {-255, 256, true}, {20, -100, true},
+		{20, -100, true, false}, {1337, 1338, false, false}, {-50, -69, true, false},
+		{13, 255, false, false}, {-255, 256, true, false}, {20, -100, true, false},
 	})
 }
 
@@ -114,8 +114,8 @@ func TestSimpleGlyphClosedPathImplicitVsExplicitClosingLine(t *testing.T) {
 
 	for _, path := range []bezPath{path1, path2} {
 		checkPoints(t, dumpAndRead(t, path), []uint16{4}, []curvePoint{
-			{20, -100, true}, {1337, 1338, false}, {-50, -69, true},
-			{13, 255, false}, {-255, 256, true},
+			{20, -100, true, false}, {1337, 1338, false, false}, {-50, -69, true, false},
+			{13, 255, false, false}, {-255, 256, true, false},
 		})
 	}
 }
@@ -129,7 +129,7 @@ func TestKeepSinglePointContours(t *testing.T) {
 	path.moveTo(pt(1.0, 2.0))
 	path.closePath()
 
-	checkPoints(t, dumpAndRead(t, path), []uint16{0, 1}, []curvePoint{{0, 0, true}, {1, 2, true}})
+	checkPoints(t, dumpAndRead(t, path), []uint16{0, 1}, []curvePoint{{0, 0, true, false}, {1, 2, true, false}})
 }
 
 // TestCompileRepeatableFlags is compile_repeatable_flags.
@@ -149,7 +149,7 @@ func TestCompileRepeatableFlags(t *testing.T) {
 		t.Errorf("the flags are %v, want 2 flags", r)
 	}
 	checkPoints(t, dumpAndRead(t, path), []uint16{3}, []curvePoint{
-		{20, -100, true}, {25, -90, true}, {50, -69, true}, {80, -20, true},
+		{20, -100, true, false}, {25, -90, true, false}, {50, -69, true, false}, {80, -20, true, false},
 	})
 }
 
@@ -166,7 +166,7 @@ func TestSimpleGlyphsFromKurboKeepOnCurveUnlessImpliable(t *testing.T) {
 	// when making a SimpleGlyph from this path alone, the on-curve point at
 	// (1, 1) can be implied/dropped.
 	glyph, _ := simpleGlyphFromBezPath(path)
-	want := [][]curvePoint{{{0, 0, true}, {0, 1, false}, {2, 1, false}, {2, 0, true}}}
+	want := [][]curvePoint{{{0, 0, true, false}, {0, 1, false, false}, {2, 1, false, false}, {2, 0, true, false}}}
 	if !slices.EqualFunc(glyph.contours, want, slices.Equal) {
 		t.Errorf("the contours are %v, want %v", glyph.contours, want)
 	}
@@ -183,14 +183,14 @@ func TestSimpleGlyphFromKurboEquidistantButNotCollinearPoints(t *testing.T) {
 
 	glyph, _ := simpleGlyphFromBezPath(path)
 	want := [][]curvePoint{{
-		{0, 0, true},
-		{2, 2, false},
+		{0, 0, true, false},
+		{2, 2, false, false},
 		// the following on-curve point is equidistant from the
 		// previous/next off-curve points but it is not on the same line
 		// hence it must NOT be dropped
-		{4, 3, true},
-		{6, 2, false},
-		{8, 0, true},
+		{4, 3, true, false},
+		{6, 2, false, false},
+		{8, 0, true, false},
 	}}
 	if !slices.EqualFunc(glyph.contours, want, slices.Equal) {
 		t.Errorf("the contours are %v, want %v", glyph.contours, want)
@@ -258,7 +258,7 @@ func TestMidPoints(t *testing.T) {
 // the first point only, so the first flag no longer repeats.
 func TestSimpleGlyphOverlaps(t *testing.T) {
 	glyph := simpleGlyphGlyf{
-		contours: [][]curvePoint{{{0, 0, true}, {0, 0, true}, {0, 0, true}}},
+		contours: [][]curvePoint{{{0, 0, true, false}, {0, 0, true, false}, {0, 0, true, false}}},
 		overlaps: true,
 	}
 	data, ok := glyph.dump()
@@ -278,5 +278,35 @@ func TestSimpleGlyphOverlaps(t *testing.T) {
 	data, _ = glyph.dump()
 	if data[14]&flagOverlapSimple != 0 {
 		t.Errorf("the first flag is %#x, without overlaps", data[14])
+	}
+}
+
+// TestRoundtripCubicFlagsInExtendedSimpleGlyph is
+// roundtrip_cubic_flags_in_extended_simple_glyph. Upstream reads the glyph
+// of font_test_data::extended::simple_glyph with read-fonts first. The port
+// builds the same points, writes them, and reads the flags back with
+// typesetting.
+func TestRoundtripCubicFlagsInExtendedSimpleGlyph(t *testing.T) {
+	points := []curvePoint{{0, 0, true, true}, {20, 80, false, true}, {60, 80, false, true}, {80, 0, true, true}}
+	glyph := simpleGlyphGlyf{contours: [][]curvePoint{points}}
+	data, ok := glyph.dump()
+	if !ok {
+		t.Fatal("the glyph cannot be written")
+	}
+	g, _, err := tables.ParseGlyph(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sg, ok := g.Data.(tables.SimpleGlyph)
+	if !ok {
+		t.Fatalf("the glyph is %T", g.Data)
+	}
+	checkPoints(t, sg, []uint16{3}, points)
+	var flags []uint8
+	for _, p := range sg.Points {
+		flags = append(flags, p.Flag&(flagOnCurvePoint|flagCubic))
+	}
+	if want := []uint8{0x81, 0x80, 0x80, 0x81}; !slices.Equal(flags, want) {
+		t.Errorf("the flags are %#x, want %#x", flags, want)
 	}
 }
