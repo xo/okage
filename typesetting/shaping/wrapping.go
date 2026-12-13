@@ -719,6 +719,16 @@ func runsShareDirection(runs []Output, dir di.Direction) bool {
 	return true
 }
 
+// directionForRuns chooses the direction to use when evaluating the advance of a run during wrapping.
+// Usually we use the paragraph direction, but when all of the runs on the line flow the same direction, we should instead use their direction.
+// This properly ensures that trailing whitespace does not contribute to the width of such lines.
+func directionForRuns(runs []Output, candidateDir, paragraphDir di.Direction) di.Direction {
+	if runsShareDirection(runs, candidateDir) {
+		return candidateDir
+	}
+	return paragraphDir
+}
+
 // markCandidateBest marks that the current line wrapping candidate is the best
 // known line wrapping candidate with the given suffixes. Providing suffixes does
 // not modify the current candidate, but does ensure that the "best" candidate ends
@@ -996,14 +1006,7 @@ func (l *LineWrapper) postProcessLine(finalLine Line, done bool) (WrappedLine, b
 	if len(finalLine) > 0 {
 		computeBidiOrdering(finalLine)
 		if !l.config.DisableTrailingWhitespaceTrim {
-			// Normally the paragraph direction determines which end of the
-			// line is its visual end. If every run on the line shares a
-			// direction, though, that direction determines it instead (just
-			// as it does when measuring the line in processBreakOption).
-			endDir := l.config.Direction
-			if runsShareDirection(finalLine[1:], finalLine[0].Direction) {
-				endDir = finalLine[0].Direction
-			}
+			endDir := directionForRuns(finalLine, finalLine[0].Direction, l.config.Direction)
 			// Here we find the last visual run in the line.
 			goalIdx := len(finalLine) - 1
 			if endDir.Progression() == di.TowardTopLeft {
@@ -1295,16 +1298,9 @@ func (l *LineWrapper) processBreakOption(option breakOption, config lineConfig) 
 	}
 	isFirstInLine := l.scratch.candidateLen() == 0
 	candidateRun := cutRun(run, l.mapper.mapping, l.lineStartRune, option.breakAtRune, isFirstInLine)
-	// A run progressing opposite to the paragraph normally has its trailing
-	// whitespace in the middle of the line, so that space cannot be ignored.
-	// If every run on the candidate line shares a direction, though, that
-	// direction determines the visual end of the line and the space really is
-	// trailing. Mixed-direction lines keep the conservative paragraph-based
-	// behavior.
-	endDir := l.config.Direction
-	if runsShareDirection(l.scratch.alt, candidateRun.Direction) {
-		endDir = candidateRun.Direction
-	}
+
+	endDir := directionForRuns(l.scratch.alt, candidateRun.Direction, l.config.Direction)
+
 	candidateLineWidth := candidateRun.advanceSpaceAware(endDir) + l.scratch.candidateAdvance()
 	if candidateLineWidth > config.maxWidth {
 		// The run doesn't fit on the line.
