@@ -3,7 +3,7 @@
 // Use of this source code is governed by the MIT license that can be found in
 // the LICENSE file.
 
-// Package roxmltree is a port of the Rust crate roxmltree 0.21.1. It
+// Package roxmltree is a port of the Rust crate roxmltree 0.21.3. It
 // represents an XML document as a read-only tree.
 //
 // The root point of the package is Parse. The tree is a Document of nodes.

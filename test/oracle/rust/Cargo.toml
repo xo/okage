@@ -1,7 +1,7 @@
 # The Rust oracle of okage (D22). It links tiny-skia 0.12.0, the base version
 # of the port (D12), with its scalar code (D16), and it renders the scenes that
 # the Go tests of the test module write as JSON. It also links roxmltree
-# 0.21.1 and svgtypes 0.16.2, the versions that usvg uses, and usvg and resvg
+# 0.21.3 and svgtypes 0.16.2, the versions that usvg uses, and usvg and resvg
 # without their feature text, at the commit of resvg in the column matched of
 # docs/upstream/upstreams.tsv, and answers the questions of the parsers and of
 # the renderer. The rev of usvg and resvg moves with that column. resvg draws
@@ -17,10 +17,10 @@ publish = false
 
 [dependencies]
 tiny-skia = { version = "=0.12.0", default-features = false, features = ["std"] }
-roxmltree = "=0.21.1"
+roxmltree = "=0.21.3"
 svgtypes = "=0.16.2"
-usvg = { git = "https://github.com/linebender/resvg", rev = "e4496a4d4972ecd972b5cf2e126a5a9c59b56db7", default-features = false, features = ["svgz", "writer"] }
-resvg = { git = "https://github.com/linebender/resvg", rev = "e4496a4d4972ecd972b5cf2e126a5a9c59b56db7", default-features = false, features = ["raster-images"] }
+usvg = { git = "https://github.com/linebender/resvg", rev = "de68471f106dcd5a872f9b40a232ecdba30614ec", default-features = false, features = ["svgz", "writer"] }
+resvg = { git = "https://github.com/linebender/resvg", rev = "de68471f106dcd5a872f9b40a232ecdba30614ec", default-features = false, features = ["raster-images"] }
 # The feature force_support_fallback gives the level Fallback on x86 and
 # aarch64, for the copy of filtra_kernels that the Go test makes.
 fearless_simd = { version = "=1.2.0", default-features = false, features = ["std", "force_support_fallback"] }
