@@ -1133,9 +1133,11 @@ func resolveAttributes(namespaces shortRange, ctx *context) (shortRange, error) 
 			localName:    attr.local,
 		}
 
-		// Check for duplicated attributes.
+		// Check for duplicated attributes. Local names are compared first,
+		// so a long namespace URI isn't compared for every pair.
 		for j := startIdx; j < len(ctx.doc.attributes); j++ {
-			if ctx.doc.attributes[j].name.asExpandedName(&ctx.doc) == attrName.asExpandedName(&ctx.doc) {
+			if ctx.doc.attributes[j].name.localName == attrName.localName &&
+				ctx.doc.attributes[j].name.asExpandedName(&ctx.doc) == attrName.asExpandedName(&ctx.doc) {
 				pos := ctx.doc.TextPosAt(attr.rng.Start)
 				return shortRange{}, errDuplicatedAttribute(attr.local, pos)
 			}

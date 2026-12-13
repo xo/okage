@@ -648,3 +648,43 @@ func TestDeclaringOnlyTheXMLPrefixKeepsTheInheritedNamespaces(t *testing.T) {
 		t.Errorf("namespaces = %v, want %v", got, want)
 	}
 }
+
+// TestSameLocalNameUnderDifferentNamespacesIsNotDuplicated is the test
+// same_local_name_under_different_namespaces_is_not_duplicated in roxmltree
+// tests/api.rs.
+func TestSameLocalNameUnderDifferentNamespacesIsNotDuplicated(t *testing.T) {
+	data := "<e xmlns:a='A' xmlns:b='B' a:x='1' b:x='2' x='3'/>"
+	doc := mustParse(t, data)
+	var attrs []string
+	for a := range doc.RootElement().Attributes() {
+		ns, ok := a.Namespace()
+		if !ok {
+			ns = "-"
+		}
+		attrs = append(attrs, ns+":"+a.Name())
+	}
+	want := []string{"A:x", "B:x", "-:x"}
+	if !slices.Equal(attrs, want) {
+		t.Errorf("attributes = %v, want %v", attrs, want)
+	}
+}
+
+// TestDuplicatedAttributesWithEqualLocalNamesAreFound is the test
+// duplicated_attributes_with_equal_local_names_are_found in roxmltree
+// tests/api.rs.
+func TestDuplicatedAttributesWithEqualLocalNamesAreFound(t *testing.T) {
+	for _, tt := range []struct{ data, localName string }{
+		// The same prefix.
+		{"<e xmlns:p='u' p:x='1' p:x='2'/>", "x"},
+		// The xml prefix.
+		{"<e xml:lang='en' xml:lang='de'/>", "lang"},
+		// Two prefixes for one URI, equal only after a character reference.
+		{"<e xmlns:a='A' xmlns:b='&#65;' a:x='1' b:x='2'/>", "x"},
+	} {
+		_, err := Parse(tt.data)
+		var e *Error
+		if !errors.As(err, &e) || !errors.Is(err, okage.ErrXMLDuplicatedAttribute) || e.name != tt.localName {
+			t.Errorf("%s: %v", tt.data, err)
+		}
+	}
+}
