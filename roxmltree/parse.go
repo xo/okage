@@ -257,7 +257,7 @@ func errInvalidExternalID(pos TextPos) error {
 
 // errEntityResolver is Error::EntityResolver.
 //
-// The given entity resolved yielded an errror.
+// Resolving the given entity yielded an error.
 //
 // Port: upstream holds the message of the resolver as a String. Go keeps the
 // error of the resolver too, so that errors.Is and errors.As find it.
