@@ -25,12 +25,10 @@ func applyClip(
 	opt *options,
 ) {
 	clipPixmap := mustPixmap(newPixmap(pixmap.Width(), pixmap.Height(), opt))
-	clipPixmap.Fill(okage.ColorBlack)
 
 	m := clipPixmap.AsMut()
 	drawChildren(
 		clip.Root(),
-		okage.BlendModeClear,
 		transform.PreConcat(clip.Transform()),
 		&m,
 		opt,
@@ -41,14 +39,12 @@ func applyClip(
 	}
 
 	mask := okage.MaskFromPixmap(clipPixmap.AsRef(), okage.MaskTypeAlpha, okage.WithLogger(opt.logger))
-	mask.Invert()
 	pixmap.ApplyMask(mask)
 }
 
 // drawChildren is draw_children in resvg src/clip.rs.
 func drawChildren(
 	parent *Group,
-	mode okage.BlendMode,
 	transform Transform,
 	pixmap *okage.PixmapMut,
 	opt *options,
@@ -71,9 +67,15 @@ func drawChildren(
 				opt:        opt,
 			}
 
-			fillPath(c, mode, ctx, transform, pixmap)
+			fillPath(
+				c,
+				okage.BlendModeSourceOver,
+				ctx,
+				transform,
+				pixmap,
+			)
 		case *Text:
-			drawChildren(c.Flattened(), mode, transform, pixmap, opt)
+			drawChildren(c.Flattened(), transform, pixmap, opt)
 		case *Group:
 			transform := transform.PreConcat(c.Transform())
 
@@ -83,7 +85,7 @@ func drawChildren(
 				// clip it, and only then draw it to the `clipPath`.
 				clipGroup(c, clip, transform, pixmap, opt)
 			} else {
-				drawChildren(c, mode, transform, pixmap, opt)
+				drawChildren(c, transform, pixmap, opt)
 			}
 		}
 	}
@@ -100,17 +102,10 @@ func clipGroup(
 	clipPixmap := mustPixmap(newPixmap(pixmap.Width(), pixmap.Height(), opt))
 
 	m := clipPixmap.AsMut()
-	drawChildren(
-		children,
-		okage.BlendModeSourceOver,
-		transform,
-		&m,
-		opt,
-	)
+	drawChildren(children, transform, &m, opt)
 	applyClip(clip, transform, clipPixmap, opt)
 
 	paint := okage.DefaultPixmapPaint()
-	paint.BlendMode = okage.BlendModeXor
 	pixmap.DrawPixmap(
 		0,
 		0,

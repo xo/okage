@@ -478,7 +478,7 @@ pub fn answer_usvg(q: &UsvgQuestion) -> Option<Vec<u8>> {
         resources_dir: std::path::Path::new(&q.usvg).parent().map(|p| p.to_owned()),
         ..usvg::Options::default()
     };
-    let s = match usvg::Tree::from_data(&data, &opt) {
+    let s = match usvg::Tree::from_data(&data, &opt, &usvg::Resolvers::default()) {
         Ok(tree) => tree.to_string(&usvg::WriteOptions::default()),
         Err(e) => {
             let name = match e {
@@ -512,7 +512,7 @@ pub fn answer_render(q: &RenderQuestion) -> Option<Vec<u8>> {
         resources_dir: std::path::Path::new(&q.render).parent().map(|p| p.to_owned()),
         ..usvg::Options::default()
     };
-    let tree = usvg::Tree::from_data(&data, &opt).ok()?;
+    let tree = usvg::Tree::from_data(&data, &opt, &usvg::Resolvers::default()).ok()?;
     let size = tree.size().to_int_size().scale_to_width(300)?;
     let mut pixmap = tiny_skia::Pixmap::new(size.width(), size.height())?;
     let ts = tiny_skia::Transform::from_scale(
