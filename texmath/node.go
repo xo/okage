@@ -60,6 +60,13 @@ type Atom struct {
 	Body    Node
 	Large   bool   // an operator that grows in display style, such as \sum
 	Limits  Limits // where the scripts of an operator go
+
+	// bold is the bold form of a symbol of the table of symbols, which the
+	// parser sets in \boldsymbol, \mathbfit and their kin. The layout maps
+	// the character to its bold form when the face has a glyph for it, as
+	// symbolRuneFor says. The parser does not know the face, so this is
+	// not a field that a program sets.
+	bold boldKind
 }
 
 // Variant is a math alphabet: the block of Mathematical Alphanumeric Symbols

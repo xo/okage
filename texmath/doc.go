@@ -179,6 +179,12 @@
 //     \DeclareMathSizes of LaTeX gives them, such as 8 and 6 at 10.95pt.
 //     The size of Layout can already be a fraction, and the source now takes
 //     one too.
+//   - \boldsymbol and \bm switch the bold math version, as amsbsy.dtx and
+//     bm.dtx do. The lowercase Greek letters and \partial of the table of
+//     symbols are bold italic, the capitals and \nabla bold upright, and
+//     \mathrm is bold roman. \mathbfit and \mathbold make each of these
+//     symbols bold italic. A face without the bold glyph keeps the light
+//     one. \mathbf{\alpha} stays light, as in LaTeX.
 //
 // The commands that KaTeX parses and Parse does not are in
 // test/texmath/katex_parse.txt, with their reasons.

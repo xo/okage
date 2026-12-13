@@ -534,6 +534,15 @@ func (l *layout) atom(n Node, st Style) *box {
 	switch {
 	case a.Text != "":
 		r, size := utf8.DecodeRuneInString(a.Text)
+		if a.bold != boldNone && size == len(a.Text) {
+			// The layout half of the bold symbols of parseControl of the
+			// source: the face must have the glyph of the bold form.
+			r = symbolRuneFor(r, a.bold, func(r rune) bool {
+				_, ok := l.face.NominalGlyph(r)
+				return ok
+			})
+			a.Text = string(r)
+		}
 		switch {
 		case a.Large && size == len(a.Text):
 			// okage: a large operator is centered on the math axis, in each

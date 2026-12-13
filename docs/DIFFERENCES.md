@@ -193,8 +193,9 @@ okage differs from upstream only where a decision says so:
     height of a large operator in display style. Later commits of
     go-tex/math are ported too: the `\big` family takes a variant at 99% of
     its nominal size, `\\[length]` adds space below a row of an
-    environment, and `texmath.WithScriptSizes` gives the sizes of the
-    scripts, as `Sizes` of the source does.
+    environment, `texmath.WithScriptSizes` gives the sizes of the
+    scripts, as `Sizes` of the source does, and `\boldsymbol` sets the
+    Greek letters of the table of symbols in bold.
 25. A glyph of a TrueType CID font of `pdf` whose text differs from the
     text of its first use takes a second CID, with its own entry in the
     ToUnicode map, where krilla marks the use with ActualText. A

@@ -509,6 +509,13 @@ type alphabet struct {
 	// text.go set.
 	bold, italic bool
 	family       Family
+
+	// boldSym says how the Greek letters, \partial and \nabla of the table
+	// of symbols follow the alphabet: the bold math version of \boldsymbol
+	// and \bm (amsbsy.dtx, bm.dtx), or the bold italic alphabet of
+	// \mathbfit and \mathbold of isomath. It is bold of the style of the
+	// source.
+	boldSym boldKind
 }
 
 // variantOf returns the variant of a letter in the alphabet a.
@@ -757,7 +764,9 @@ func (b *listBuilder) next() int {
 				// A font switch changes the alphabet for the rest of the group.
 				// \sl has no math alphabet, so it is italic.
 				b.flush()
-				b.st = fontSwitch[toks[0].text]
+				sw := fontSwitch[toks[0].text]
+				sw.boldSym = b.st.boldSym
+				b.st = sw
 				b.toks = toks[1:]
 				continue
 			case listTag:
@@ -1374,7 +1383,7 @@ func (p *parser) parseTableCommand(cmd *token, toks []token, st alphabet) (Node,
 	// The symbols. An operator symbol grows in display style. Layout half:
 	// e.mustGlyph and e.displayOperator.
 	if s, ok := symbols[name]; ok {
-		a := Atom{Class: s.cls, Text: string(s.r), Variant: Upright}
+		a := Atom{Class: s.cls, Text: string(s.r), Variant: Upright, bold: st.boldSym}
 		if s.cls == Op {
 			a.Large = true
 			a.Limits = LimitsSide
@@ -1616,9 +1625,27 @@ func (p *parser) parseOverArrow(cmd *token, toks []token, st alphabet) (Node, []
 
 // parseAlphabet parses \text and its kin, such as \mbox, and the math
 // alphabets, such as \mathbf and \mathbb.
-func (p *parser) parseAlphabet(cmd *token, toks []token, _ alphabet) (Node, []token, error) {
+func (p *parser) parseAlphabet(cmd *token, toks []token, st alphabet) (Node, []token, error) {
 	name := cmd.text
-	b, r, err := p.parseGroupArg(toks, alphabetFor(name))
+	a := alphabetFor(name)
+	a.boldSym = st.boldSym
+	switch name {
+	case "boldsymbol":
+		// Only \boldsymbol, and \bm, its macro, switch the bold math
+		// version (\mathversion{bold} of amsbsy.dtx, bm.dtx). \mathbfit
+		// and \mathbold are alphabets of isomath.
+		a.boldSym = boldVersion
+	case "mathbfit", "mathbold":
+		a.boldSym = boldItalicAlphabet
+	case "mathrm":
+		// In the bold math version, \mathrm is bold roman (bm.dtx:
+		// \bm{\mathrm{g}}).
+		if st.boldSym == boldVersion {
+			a = alphabetFor("mathbf")
+			a.boldSym = boldVersion
+		}
+	}
+	b, r, err := p.parseGroupArg(toks, a)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -2859,6 +2886,72 @@ func alphabetFor(name string) alphabet {
 	default:
 		return alphabet{}
 	}
+}
+
+// boldKind says how the bold form in force reaches the table of symbols.
+type boldKind uint8
+
+// The bold forms of the table of symbols.
+const (
+	boldNone           boldKind = iota
+	boldVersion                 // \boldsymbol, \bm: the bold math version
+	boldItalicAlphabet          // \mathbfit, \mathbold: the bold italic alphabet of isomath
+)
+
+// symbolRuneFor returns the character that draws the symbol r of the table
+// of symbols under the bold kind k. A face without the glyph of the bold
+// form (has reports false) keeps the light character, so the symbol is not
+// lost.
+func symbolRuneFor(r rune, k boldKind, has func(rune) bool) rune {
+	if k == boldNone {
+		return r
+	}
+	if br := boldSymbolRune(r, k == boldItalicAlphabet); has(br) {
+		return br
+	}
+	return r
+}
+
+// boldSymbolRune returns the bold form of a character of the table of
+// symbols. In the bold math version, bm.dtx makes a \mathchar symbol take the
+// slot of the bold family. So the lowercase Greek letters and \partial
+// become bold italic (U+1D736 to U+1D755), and the capitals and \nabla bold
+// upright (U+1D6A8 on, U+1D6C1). With italic, for the alphabet \mathbfit,
+// the capitals and \nabla are bold italic too (U+1D71C on, U+1D735). Any
+// other character, such as an operator or a relation, has no bold form and
+// does not change.
+func boldSymbolRune(r rune, italic bool) rune {
+	switch {
+	case r >= 0x3B1 && r <= 0x3C9: // alpha to omega, with the final sigma
+		return 0x1D736 + (r - 0x3B1)
+	case r >= 0x391 && r <= 0x3A9: // Alpha to Omega
+		if italic {
+			return 0x1D71C + (r - 0x391)
+		}
+		return 0x1D6A8 + (r - 0x391)
+	}
+	switch r {
+	case '∂':
+		return 0x1D74F
+	case '∇':
+		if italic {
+			return 0x1D735
+		}
+		return 0x1D6C1
+	case 'ϵ': // \epsilon, the lunate form
+		return 0x1D750
+	case 'ϑ':
+		return 0x1D751
+	case 'ϰ':
+		return 0x1D752
+	case 'ϕ':
+		return 0x1D753
+	case 'ϱ':
+		return 0x1D754
+	case 'ϖ':
+		return 0x1D755
+	}
+	return r
 }
 
 // mapVariant maps a character to its code point in the variant v. Only the
