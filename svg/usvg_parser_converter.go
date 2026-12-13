@@ -1064,6 +1064,7 @@ func convertPath(
 	var marker *Group
 	if isValid(node) && vis == visibilityVisible {
 		markerGroup := emptyGroup()
+		markerGroup.isMarkerGroup = true
 		markerGroup.absTransform = parent.absTransform
 
 		markerState := state.clone()

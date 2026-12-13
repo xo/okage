@@ -1341,6 +1341,7 @@ type Group struct {
 	clipPath     *ClipPath
 	// Whether the group is a context element (i.e. a use node)
 	isContextElement bool
+	isMarkerGroup    bool
 	mask             *Mask
 	filters          []*Filter
 	// Calculated from `children` on first access and cached, so they must
@@ -1439,6 +1440,7 @@ func (g *Group) moveInto(c *Group) {
 	c.isolate = g.isolate
 	c.clipPath = g.clipPath
 	c.isContextElement = g.isContextElement
+	c.isMarkerGroup = g.isMarkerGroup
 	c.mask = g.mask
 	c.filters = g.filters
 	c.children = g.children
@@ -1470,6 +1472,7 @@ func emptyGroupValue() Group {
 		mask:             nil,
 		filters:          nil,
 		isContextElement: false,
+		isMarkerGroup:    false,
 		children:         nil,
 	}
 }
@@ -1553,7 +1556,7 @@ func (g *Group) Filters() []*Filter {
 // Can be set to `None` in case of an empty group.
 func (g *Group) BoundingBox() (Rect, bool) {
 	return g.groupBoundingBoxes().boundingBox.getOrInit(func() optional[Rect] {
-		return optionalOf(g.unionOfChildren(func(child Node) (Rect, bool) {
+		return optionalOf(g.unionOfChildrenWithoutMarkers(func(child Node) (Rect, bool) {
 			r, ok := NodeBoundingBox(child)
 			if !ok {
 				return Rect{}, false
@@ -1569,7 +1572,7 @@ func (g *Group) BoundingBox() (Rect, bool) {
 // `userSpaceOnUse` in SVG terms.
 func (g *Group) AbsBoundingBox() (Rect, bool) {
 	return g.groupBoundingBoxes().absBoundingBox.getOrInit(func() optional[Rect] {
-		return optionalOf(g.unionOfChildren(NodeAbsBoundingBox))
+		return optionalOf(g.unionOfChildrenWithoutMarkers(NodeAbsBoundingBox))
 	}).get()
 }
 
@@ -1579,7 +1582,7 @@ func (g *Group) AbsBoundingBox() (Rect, bool) {
 // Similar to `bounding_box`, but includes stroke.
 func (g *Group) StrokeBoundingBox() (Rect, bool) {
 	return g.groupBoundingBoxes().strokeBoundingBox.getOrInit(func() optional[Rect] {
-		return optionalOf(g.unionOfChildren(func(child Node) (Rect, bool) {
+		return optionalOf(g.unionOfChildrenWithoutMarkers(func(child Node) (Rect, bool) {
 			r, ok := NodeStrokeBoundingBox(child)
 			if !ok {
 				return Rect{}, false
@@ -1596,7 +1599,7 @@ func (g *Group) StrokeBoundingBox() (Rect, bool) {
 // Similar to `abs_bounding_box`, but includes stroke.
 func (g *Group) AbsStrokeBoundingBox() (Rect, bool) {
 	return g.groupBoundingBoxes().absStrokeBoundingBox.getOrInit(func() optional[Rect] {
-		return optionalOf(g.unionOfChildren(NodeAbsStrokeBoundingBox))
+		return optionalOf(g.unionOfChildrenWithoutMarkers(NodeAbsStrokeBoundingBox))
 	}).get()
 }
 
@@ -2482,6 +2485,17 @@ func (g *Group) unionOfChildren(f func(Node) (Rect, bool)) (Rect, bool) {
 		}
 	}
 	return bbox.toRect()
+}
+
+// unionOfChildrenWithoutMarkers is Group::union_of_children_without_markers
+// in usvg src/tree/mod.rs.
+func (g *Group) unionOfChildrenWithoutMarkers(f func(Node) (Rect, bool)) (Rect, bool) {
+	return g.unionOfChildren(func(child Node) (Rect, bool) {
+		if group, ok := child.(*Group); ok && group.isMarkerGroup {
+			return Rect{}, false
+		}
+		return f(child)
+	})
 }
 
 // calculateLayerBoundingBox is Group::calculate_layer_bounding_box in usvg

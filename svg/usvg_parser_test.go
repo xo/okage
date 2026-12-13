@@ -839,3 +839,41 @@ func TestDefaultSizeForRootWithRelativeWidth(t *testing.T) {
 		t.Errorf("size = (%v, %v), want (100, 80)", w, h)
 	}
 }
+
+// TestMarkersDoNotExtendBoundingBoxes is the test
+// markers_do_not_extend_bounding_boxes in usvg tests/parser.rs.
+func TestMarkersDoNotExtendBoundingBoxes(t *testing.T) {
+	const svg = `
+        <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>
+            <marker id='marker1' markerUnits='userSpaceOnUse' markerWidth='40' markerHeight='10'>
+                <rect width='40' height='10'/>
+            </marker>
+            <g id='g1' transform='translate(3 5)'>
+                <path id='path1' d='M 10 10 L 20 20 L 30 10' stroke='black' marker-end='url(#marker1)'/>
+            </g>
+        </svg>`
+	tree, err := FromStr(svg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	node, _ := tree.NodeByID("g1")
+	group, ok := node.(*Group)
+	if !ok {
+		t.Fatal("g1 is not a group")
+	}
+	p, _ := tree.NodeByID("path1")
+	for _, c := range []struct {
+		name      string
+		got, want func() (Rect, bool)
+	}{
+		{"abs_bounding_box", group.AbsBoundingBox, func() (Rect, bool) { return NodeAbsBoundingBox(p) }},
+		{"stroke_bounding_box", group.StrokeBoundingBox, func() (Rect, bool) { return NodeStrokeBoundingBox(p) }},
+		{"abs_stroke_bounding_box", group.AbsStrokeBoundingBox, func() (Rect, bool) { return NodeAbsStrokeBoundingBox(p) }},
+	} {
+		got, gotOK := c.got()
+		want, wantOK := c.want()
+		if got != want || gotOK != wantOK {
+			t.Errorf("%s = %v, %v, want %v, %v", c.name, got, gotOK, want, wantOK)
+		}
+	}
+}
