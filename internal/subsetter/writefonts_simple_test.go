@@ -252,3 +252,31 @@ func TestMidPoints(t *testing.T) {
 		}
 	}
 }
+
+// TestSimpleGlyphOverlaps covers the field overlaps of SimpleGlyph, which
+// write-fonts fc82097b adds without a test. The flag OVERLAP_SIMPLE goes on
+// the first point only, so the first flag no longer repeats.
+func TestSimpleGlyphOverlaps(t *testing.T) {
+	glyph := simpleGlyphGlyf{
+		contours: [][]curvePoint{{{0, 0, true}, {0, 0, true}, {0, 0, true}}},
+		overlaps: true,
+	}
+	data, ok := glyph.dump()
+	if !ok {
+		t.Fatal("the glyph cannot be written")
+	}
+	// 10 bytes of header, one end point and the length of the
+	// instructions come before the flags.
+	got := data[14:17]
+	want := []byte{flagOnCurvePoint | flagXIsSameOrPositiveXShortVector | flagYIsSameOrPositiveYShortVector | flagOverlapSimple,
+		flagOnCurvePoint | flagXIsSameOrPositiveXShortVector | flagYIsSameOrPositiveYShortVector,
+		flagOnCurvePoint | flagXIsSameOrPositiveXShortVector | flagYIsSameOrPositiveYShortVector}
+	if !slices.Equal(got, want) {
+		t.Errorf("the flags are %#x, want %#x", got, want)
+	}
+	glyph.overlaps = false
+	data, _ = glyph.dump()
+	if data[14]&flagOverlapSimple != 0 {
+		t.Errorf("the first flag is %#x, without overlaps", data[14])
+	}
+}

@@ -161,6 +161,10 @@ type simpleGlyphGlyf struct {
 	bbox         bboxGlyf
 	contours     [][]curvePoint
 	instructions []byte
+	// overlaps tells that the contours of the glyph overlap. When it is
+	// true, the flag OVERLAP_SIMPLE is set on the first point of the first
+	// contour.
+	overlaps bool
 }
 
 // malformedPath is MalformedPath in write-fonts src/tables/glyf/simple.rs:
@@ -187,6 +191,7 @@ const (
 	flagRepeatFlag                    uint8 = 0x08
 	flagXIsSameOrPositiveXShortVector uint8 = 0x10
 	flagYIsSameOrPositiveYShortVector uint8 = 0x20
+	flagOverlapSimple                 uint8 = 0x40
 )
 
 // coordDeltaShortMax is SHORT_MAX of compute_point_deltas in write-fonts
@@ -255,6 +260,7 @@ func simpleGlyphFromBezPath(path bezPath) (simpleGlyphGlyf, malformedPath) {
 		// box, so the box is not the bounding box of the path.
 		bbox:     bboxFromRect(path.controlBox()),
 		contours: make([][]curvePoint, 0, len(contours)),
+		overlaps: false,
 	}
 	for _, c := range contours {
 		glyph.contours = append(glyph.contours, buildContour(c))
@@ -460,6 +466,9 @@ func (g simpleGlyphGlyf) dump() ([]byte, bool) {
 	w.extend(g.instructions)
 
 	deltas := g.computePointDeltas()
+	if g.overlaps && len(deltas) > 0 {
+		deltas[0].flag |= flagOverlapSimple
+	}
 	flags := make([]uint8, len(deltas))
 	for i, d := range deltas {
 		flags[i] = d.flag
