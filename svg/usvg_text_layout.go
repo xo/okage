@@ -1824,18 +1824,18 @@ func resolveFont(id FontID, variations []FontVariation, fonts *fontCache) (*reso
 		underlineThickness = unitsPerEm / 12
 	}
 
-	// 0.2 and 0.4 are generic offsets used by some applications (Inkscape/librsvg).
+	// The defaults from CSS Inline 3: one fifth of the font size for `sub`, one third for `super`.
 	var subscriptOffset int16
 	if style.subscriptYOffset != nil {
 		subscriptOffset = asI16(round32(style.subscriptYOffset.toF32()))
 	} else {
-		subscriptOffset = asI16(round32(float32(unitsPerEm) / 0.2))
+		subscriptOffset = asI16(round32(float32(unitsPerEm) / 5.0))
 	}
 	var superscriptOffset int16
 	if style.superscriptYOffset != nil {
 		superscriptOffset = asI16(round32(style.superscriptYOffset.toF32()))
 	} else {
-		superscriptOffset = asI16(round32(float32(unitsPerEm) / 0.4))
+		superscriptOffset = asI16(round32(float32(unitsPerEm) / 3.0))
 	}
 
 	return &resolvedFont{
