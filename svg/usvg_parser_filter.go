@@ -48,7 +48,7 @@ func convertFilter(
 		return nil, true
 	}
 
-	hasInvalidUrls := false
+	hasInvalidFilters := false
 	var filters []*Filter
 
 	for fn, err := range svgtypes.NewFilterValueListParser(value).All() {
@@ -94,16 +94,14 @@ func convertFilter(
 		case svgtypes.FilterValueSaturate:
 			function = filter.SaturateFunction(float32(fn.Number))
 		case svgtypes.FilterValueURL:
-			if link, ok := node.document().elementByID(fn.URL); ok {
-				if f, ok := convertURL(link, state, objectBBox, cache); ok {
-					if f != nil {
-						filters = append(filters, f)
-					}
-				} else {
-					hasInvalidUrls = true
-				}
+			link, ok := node.document().elementByID(fn.URL)
+			if !ok || !link.hasTagName(EIdFilter) {
+				return nil, true
+			}
+			if f, ok := convertURL(link, state, objectBBox, cache); ok {
+				filters = append(filters, f)
 			} else {
-				hasInvalidUrls = true
+				hasInvalidFilters = true
 			}
 
 			continue
@@ -139,11 +137,7 @@ func convertFilter(
 		})
 	}
 
-	// If a `filter` attribute had urls pointing to a missing elements
-	// and there are no valid filters at all - this is an error.
-	//
-	// Note that an invalid url is not an error in general.
-	if len(filters) == 0 && hasInvalidUrls {
+	if len(filters) == 0 && hasInvalidFilters {
 		return nil, false
 	}
 
@@ -152,8 +146,8 @@ func convertFilter(
 
 // convertURL is convert_url in usvg src/parser/filter.rs.
 //
-// Port: upstream returns Result<Option<Arc<Filter>>, ()>. Go returns false
-// for the error, and a nil filter for None.
+// Port: upstream returns Result<Arc<Filter>, ()>. Go returns false for the
+// error.
 func convertURL(
 	node svgNode,
 	state *converterState,
