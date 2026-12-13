@@ -877,3 +877,41 @@ func TestMarkersDoNotExtendBoundingBoxes(t *testing.T) {
 		}
 	}
 }
+
+// gzipData is the function gzip of the tests in usvg src/parser/mod.rs.
+func gzipData(t *testing.T, data []byte) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	encoder, err := gzip.NewWriterLevel(&b, gzip.BestSpeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := encoder.Write(data); err != nil {
+		t.Fatal(err)
+	}
+	if err := encoder.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+// TestAcceptsDataAtTheLimit is the test accepts_data_at_the_limit in usvg
+// src/parser/mod.rs.
+func TestAcceptsDataAtTheLimit(t *testing.T) {
+	decoded, err := decompressSvgzWithLimit(gzipData(t, make([]byte, 1024)), 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(decoded) != 1024 {
+		t.Errorf("len(decoded) = %d, want 1024", len(decoded))
+	}
+}
+
+// TestRejectsDataOverTheLimit is the test rejects_data_over_the_limit in
+// usvg src/parser/mod.rs.
+func TestRejectsDataOverTheLimit(t *testing.T) {
+	_, err := decompressSvgzWithLimit(gzipData(t, make([]byte, 1025)), 1024)
+	if !errors.Is(err, okage.ErrSVGSvgzDecompressionLimitReached) {
+		t.Errorf("err = %v, want %v", err, okage.ErrSVGSvgzDecompressionLimitReached)
+	}
+}

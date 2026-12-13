@@ -356,6 +356,12 @@ const (
 	// src/parser/mod.rs. Compressed SVG must use the GZip algorithm.
 	ErrSVGMalformedGZip Error = "parsing svg: provided data has a malformed GZip content"
 
+	// ErrSVGSvgzDecompressionLimitReached is
+	// Error::SvgzDecompressionLimitReached in usvg src/parser/mod.rs. usvg
+	// does not allow SVGZ data that decompresses to more than 1 GiB for
+	// security reasons.
+	ErrSVGSvgzDecompressionLimitReached Error = "parsing svg: the maximum decompressed SVGZ size has been reached"
+
 	// ErrSVGElementsLimitReached is Error::ElementsLimitReached in usvg
 	// src/parser/mod.rs. usvg does not allow SVG with more than 1_000_000
 	// elements for security reasons.

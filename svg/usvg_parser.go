@@ -159,20 +159,39 @@ func fromXMLTree(doc *roxmltree.Document, opt *options) (*Tree, error) {
 	return convertDoc(svgDoc, opt)
 }
 
+// TODO: The limit applies to each decompression separately. A nested SVGZ image in a `data:` URL
+// gets its own limit while its parent's decompressed data is still alive, so the total can grow
+// with the nesting depth. A budget shared by the whole document would bound it.
+//
+// svgzDecompressionLimit is SVGZ_DECOMPRESSION_LIMIT in usvg
+// src/parser/mod.rs.
+const svgzDecompressionLimit uint64 = 1024 * 1024 * 1024
+
 // DecompressSVGZ is decompress_svgz in usvg src/parser/mod.rs. It
 // decompresses an SVGZ file.
 //
 // Port: compress/gzip takes the place of the crate flate2 (D7). Like the
 // GzDecoder of flate2, it reads only the first member of the gzip data.
 func DecompressSVGZ(data []byte) ([]byte, error) {
+	return decompressSvgzWithLimit(data, svgzDecompressionLimit)
+}
+
+// decompressSvgzWithLimit is decompress_svgz_with_limit in usvg
+// src/parser/mod.rs.
+func decompressSvgzWithLimit(data []byte, limit uint64) ([]byte, error) {
 	decoder, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
 		return nil, okage.ErrSVGMalformedGZip
 	}
 	decoder.Multistream(false)
 	decoded := bytes.NewBuffer(make([]byte, 0, len(data)*2))
-	if _, err := io.Copy(decoded, decoder); err != nil { //nolint:gosec // upstream reads the whole stream too
+	if _, err := io.Copy(decoded, io.LimitReader(decoder, int64(limit+1))); err != nil {
 		return nil, okage.ErrSVGMalformedGZip
 	}
+
+	if uint64(decoded.Len()) > limit {
+		return nil, okage.ErrSVGSvgzDecompressionLimitReached
+	}
+
 	return decoded.Bytes(), nil
 }

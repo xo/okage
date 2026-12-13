@@ -485,6 +485,7 @@ pub fn answer_usvg(q: &UsvgQuestion) -> Option<Vec<u8>> {
                 usvg::Error::NotAnUtf8Str => "NotAnUtf8Str",
                 usvg::Error::SvgzFeatureNotEnabled => "SvgzFeatureNotEnabled",
                 usvg::Error::MalformedGZip => "MalformedGZip",
+                usvg::Error::SvgzDecompressionLimitReached => "SvgzDecompressionLimitReached",
                 usvg::Error::ElementsLimitReached => "ElementsLimitReached",
                 usvg::Error::InvalidSize => "InvalidSize",
                 usvg::Error::ParsingFailed(_) => "ParsingFailed",

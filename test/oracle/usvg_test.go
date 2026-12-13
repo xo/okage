@@ -25,6 +25,7 @@ var usvgErrors = []struct {
 }{
 	{okage.ErrSVGNotAnUTF8Str, "NotAnUtf8Str"},
 	{okage.ErrSVGMalformedGZip, "MalformedGZip"},
+	{okage.ErrSVGSvgzDecompressionLimitReached, "SvgzDecompressionLimitReached"},
 	{okage.ErrSVGElementsLimitReached, "ElementsLimitReached"},
 	{okage.ErrSVGInvalidSize, "InvalidSize"},
 	{okage.ErrSVGParsingFailed, "ParsingFailed"},
