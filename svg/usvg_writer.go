@@ -1609,8 +1609,22 @@ func writeSpan(
 
 	writeTextPaintOrder(span.paintOrder, inheritedPaintOrder, xml)
 
+	var style []string
 	if !span.applyKerning {
-		xml.WriteAttribute("style", "font-kerning:none")
+		style = append(style, "font-kerning:none")
+	}
+	if len(span.fontFeatures) != 0 {
+		// Port: String::from_utf8_lossy becomes strings.ToValidUTF8. The
+		// parser gives only tags of printable ASCII, which both keep.
+		settings := make([]string, 0, len(span.fontFeatures))
+		for _, f := range span.fontFeatures {
+			tag := strings.ToValidUTF8(string(f.Tag[:]), "�")
+			settings = append(settings, "'"+tag+"' "+strconv.FormatUint(uint64(f.Value), 10))
+		}
+		style = append(style, "font-feature-settings:"+strings.Join(settings, ", "))
+	}
+	if len(style) != 0 {
+		xml.WriteAttribute("style", strings.Join(style, ";"))
 	}
 
 	if span.dominantBaseline != DominantBaselineAuto {

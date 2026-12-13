@@ -68,21 +68,6 @@ type TextStyle struct {
 	WordSpacing float32
 }
 
-// FontFeature is an OpenType feature of a run of text and its value, such as
-// the feature liga with the value 0, which turns the ligatures off.
-//
-// Port: usvg has no such type. ShapeText gives the features to the shaper
-// (D57).
-type FontFeature struct {
-	// Tag is the tag of the feature, such as liga.
-	Tag [4]byte
-
-	// Value is the value of the feature. 0 turns the feature off, and 1
-	// turns it on. A feature with alternates, such as salt, takes the number
-	// of an alternate.
-	Value uint32
-}
-
 // TextCluster is a cluster of a TextRun: the characters that the shaper draws
 // together, with their glyphs. y grows down, as in SVG.
 //
@@ -204,7 +189,7 @@ func shapeTextRun(text string, style TextStyle, opt *options) (*TextRun, error) 
 				lengthAdjust:      LengthAdjustSpacing,
 				letterSpacing:     style.LetterSpacing,
 				wordSpacing:       style.WordSpacing,
-				features:          slices.Clone(style.Features),
+				fontFeatures:      slices.Clone(style.Features),
 				language:          style.Language,
 			}},
 			textFlow: TextFlow{Kind: TextFlowLinear},

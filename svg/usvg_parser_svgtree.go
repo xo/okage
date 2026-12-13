@@ -931,6 +931,8 @@ func (id AId) isPresentation() bool {
 		AIdFontVariant,
 		AIdFontWeight,
 		AIdFontVariationSettings,
+		AIdFontFeatureSettings, // technically not presentation
+		AIdFontVariantNumeric,  // technically not presentation
 		AIdGlyphOrientationHorizontal,
 		AIdGlyphOrientationVertical,
 		AIdImageRendering,
@@ -1011,6 +1013,8 @@ func (id AId) allowsInheritValue() bool {
 		AIdFontStretch,
 		AIdFontStyle,
 		AIdFontVariant,
+		AIdFontVariantNumeric,
+		AIdFontFeatureSettings,
 		AIdFontWeight,
 		AIdImageRendering,
 		AIdKerning,

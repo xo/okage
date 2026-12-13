@@ -6,7 +6,9 @@
 package svg
 
 import (
+	"bytes"
 	"errors"
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -353,6 +355,7 @@ func collectTextChunksImpl(
 			fontSize:          fontSize,
 			smallCaps:         smallCaps == "small-caps",
 			applyKerning:      applyKerning,
+			fontFeatures:      resolveFontFeatures(parent),
 			fontOpticalSizing: fontOpticalSizing,
 			decoration:        resolveDecoration(parent, state, cache),
 			visible:           vis == visibilityVisible,
@@ -450,6 +453,7 @@ func (s *TextSpan) clone() TextSpan {
 	c.decoration.underline = cloneDecorationStyle(s.decoration.underline)
 	c.decoration.overline = cloneDecorationStyle(s.decoration.overline)
 	c.decoration.lineThrough = cloneDecorationStyle(s.decoration.lineThrough)
+	c.fontFeatures = slices.Clone(s.fontFeatures)
 	c.baselineShift = slices.Clone(s.baselineShift)
 	return c
 }
@@ -651,6 +655,38 @@ func autoFontVariations(variations []FontVariation, weight float32, stretch Font
 	}
 
 	return variations
+}
+
+// resolveFontFeatures is resolve_font_features in usvg src/parser/text.rs.
+//
+// Port: upstream collects the features in a BTreeMap, which keeps one value
+// for each tag, the last one, in the order of the tags. Go sorts the tags
+// with the same result.
+func resolveFontFeatures(node svgNode) []FontFeature {
+	var all []FontFeature
+	if v, ok := nodeFindAttribute(node, AIdFontVariantNumeric, fromValueStr); ok {
+		if numeric, err := svgtypes.ParseFontVariantNumeric(v); err == nil {
+			all = append(all, numeric...)
+		}
+	}
+	if v, ok := nodeFindAttribute(node, AIdFontFeatureSettings, fromValueStr); ok {
+		if settings, err := svgtypes.ParseFontFeatureSettings(v); err == nil {
+			all = append(all, settings...)
+		}
+	}
+
+	features := map[[4]byte]uint32{}
+	for _, f := range all {
+		features[f.Tag] = f.Value
+	}
+	tags := slices.SortedFunc(maps.Keys(features), func(a, b [4]byte) int {
+		return bytes.Compare(a[:], b[:])
+	})
+	out := make([]FontFeature, 0, len(tags))
+	for _, tag := range tags {
+		out = append(out, FontFeature{Tag: tag, Value: features[tag]})
+	}
+	return out
 }
 
 // parseFontVariationSettings is parse_font_variation_settings in usvg

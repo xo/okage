@@ -95,6 +95,7 @@ func TestWrite(t *testing.T) {
 		{test: "preserve_text_in_clip_path", file: "preserve-text-in-clip-path", preserveText: true},
 		{test: "preserve_text_in_mask", file: "preserve-text-in-mask", preserveText: true},
 		{test: "preserve_text_in_pattern", file: "preserve-text-in-pattern", preserveText: true},
+		{test: "preserve_text_with_font_features", file: "preserve-text-with-font-features", preserveText: true},
 		{test: "preserve_text_simple_case", file: "preserve-text-simple-case"},
 		{test: "preserve_text_with_dx_and_dy", file: "preserve-text-with-dx-and-dy", preserveText: true},
 		{test: "preserve_text_with_rotate", file: "preserve-text-with-rotate", preserveText: true},

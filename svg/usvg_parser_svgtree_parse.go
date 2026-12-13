@@ -271,7 +271,12 @@ func parseSvgElement(
 		}
 
 		// For some reason those properties are allowed only inside a `style` attribute and CSS.
-		if aid == AIdMixBlendMode || aid == AIdIsolation || aid == AIdFontKerning || aid == AIdMaskMode {
+		if aid == AIdMixBlendMode ||
+			aid == AIdIsolation ||
+			aid == AIdFontKerning ||
+			aid == AIdFontFeatureSettings ||
+			aid == AIdFontVariantNumeric ||
+			aid == AIdMaskMode {
 			continue
 		} else if aid == AIdImageRendering {
 			switch attr.Value() {
@@ -431,6 +436,7 @@ func writeDeclaration(declaration simplecss.Declaration, insert func(AId, string
 			insert(AIdLineHeight, "normal", imp)
 			insert(AIdFontSizeAdjust, "none", imp)
 			insert(AIdFontKerning, "auto", imp)
+			insert(AIdFontFeatureSettings, "normal", imp)
 			insert(AIdFontVariantCaps, "normal", imp)
 			insert(AIdFontVariantLigatures, "normal", imp)
 			insert(AIdFontVariantNumeric, "normal", imp)

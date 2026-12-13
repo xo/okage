@@ -1122,7 +1122,7 @@ func processChunk(
 			font,
 			span.smallCaps,
 			span.applyKerning,
-			span.features,
+			span.fontFeatures,
 			span.language,
 			span.font.variations,
 			span.fontSize.Get(),
@@ -1871,9 +1871,10 @@ func asI16(x float32) int16 {
 //
 // Port: opt holds the logger (D20). The fallback differs from upstream (D39,
 // D40). When upstream changes its fallback, remove the code of D39 and D40
-// and port the change, as "When upstream changes" in D40 says. features and
-// lang are the features and the language of ShapeText, which upstream does
-// not have (D57). The parser gives none.
+// and port the change, as "When upstream changes" in D40 says. lang is the
+// language of ShapeText, which upstream does not have (D57). The parser
+// gives none. features are font_features of upstream, and ShapeText can set
+// them too.
 func shapeText(
 	text string,
 	font *resolvedFont,
@@ -2250,14 +2251,14 @@ func guessScript(runes []rune) language.Script {
 // harfrust::shape fails, which each caller takes as no glyphs, so Go returns
 // nil. harfrust becomes the package harfbuzz of go-text, with the face of
 // the font instance, whose coordinates are the variations, and unicode-bidi
-// becomes visualRuns. The shaping of go-text does not fail. runFeatures and
-// lang come from ShapeText, and upstream does not have them (D57).
+// becomes visualRuns. The shaping of go-text does not fail. lang comes from
+// ShapeText, and upstream does not have it (D57).
 func shapeTextWithFont(
 	text string,
 	font *resolvedFont,
 	smallCaps bool,
 	applyKerning bool,
-	runFeatures []FontFeature,
+	fontFeatures []FontFeature,
 	lang string,
 	variations []FontVariation,
 	fonts *fontCache,
@@ -2283,9 +2284,7 @@ func shapeTextWithFont(
 			Start: harfbuzz.FeatureGlobalStart, End: harfbuzz.FeatureGlobalEnd,
 		})
 	}
-	// Port: the features of ShapeText come after those of upstream, so that
-	// they can set smcp and kern too (D57).
-	for _, f := range runFeatures {
+	for _, f := range fontFeatures {
 		features = append(features, harfbuzz.Feature{
 			Tag: ot.NewTag(f.Tag[0], f.Tag[1], f.Tag[2], f.Tag[3]), Value: f.Value,
 			Start: harfbuzz.FeatureGlobalStart, End: harfbuzz.FeatureGlobalEnd,

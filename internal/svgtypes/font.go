@@ -8,6 +8,7 @@ package svgtypes
 // This file ports svgtypes src/font.rs.
 
 import (
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -284,4 +285,146 @@ loop:
 		FontSize:    fontSize,
 		FontFamily:  fontFamily,
 	}, nil
+}
+
+// normalKeyword is the keyword normal of font-feature-settings and
+// font-variant-numeric.
+const normalKeyword = "normal"
+
+// FontFeature is FontFeature in svgtypes src/font.rs.
+//
+// An OpenType feature setting.
+type FontFeature struct {
+	// Tag is the feature tag.
+	Tag [4]byte
+
+	// Value is the feature value: 0 disables the feature, 1 enables it,
+	// and larger values select an alternate.
+	Value uint32
+}
+
+// ParseFontFeatureSettings is parse_font_feature_settings in svgtypes
+// src/font.rs.
+//
+// Parses a [`font-feature-settings`] value.
+//
+// Port: Rust parses the value with u32::from_str, which takes one leading
+// `+`. strconv.ParseUint takes no sign, so Go drops that `+` first.
+//
+// [`font-feature-settings`]: https://www.w3.org/TR/css-fonts-4/#font-feature-settings-prop
+func ParseFontFeatureSettings(text string) ([]FontFeature, error) {
+	if strings.TrimSpace(text) == normalKeyword {
+		return []FontFeature{}, nil
+	}
+
+	s := NewStream(text)
+	var features []FontFeature
+	for {
+		s.SkipSpaces()
+		quoted, err := s.ParseQuotedString()
+		if err != nil {
+			return nil, err
+		}
+		if len(quoted) != 4 {
+			return nil, okage.ErrSVGTypesInvalidValue
+		}
+		var tag [4]byte
+		copy(tag[:], quoted)
+		for _, b := range tag {
+			if b < 0x20 || b > 0x7E {
+				return nil, okage.ErrSVGTypesInvalidValue
+			}
+		}
+
+		s.SkipSpaces()
+		var value uint32
+		c, err := s.CurrByte()
+		switch {
+		case err != nil || c == ',':
+			value = 1
+		case c == '+' || isDigit(c):
+			digits := s.ConsumeBytes(func(_ *Stream, c byte) bool { return c == '+' || isDigit(c) })
+			n, err := strconv.ParseUint(strings.TrimPrefix(digits, "+"), 10, 32)
+			if err != nil {
+				return nil, errInvalidNumber(s.CalcCharPos())
+			}
+			value = uint32(n)
+		default:
+			switch s.ConsumeASCIIIdent() {
+			case "on":
+				value = 1
+			case "off":
+				value = 0
+			default:
+				return nil, okage.ErrSVGTypesInvalidValue
+			}
+		}
+		features = append(features, FontFeature{Tag: tag, Value: value})
+
+		s.SkipSpaces()
+		if s.AtEnd() {
+			return features, nil
+		}
+		if err := s.ConsumeByte(','); err != nil {
+			return nil, err
+		}
+	}
+}
+
+// ParseFontVariantNumeric is parse_font_variant_numeric in svgtypes
+// src/font.rs.
+//
+// Parses a [`font-variant-numeric`] value into the OpenType features it enables.
+//
+// [`font-variant-numeric`]: https://www.w3.org/TR/css-fonts-4/#font-variant-numeric-prop
+func ParseFontVariantNumeric(text string) ([]FontFeature, error) {
+	if strings.TrimSpace(text) == normalKeyword {
+		return []FontFeature{}, nil
+	}
+
+	// Port: str::split_ascii_whitespace of Rust splits at the ASCII
+	// whitespace only, and strings.Fields splits at all Unicode whitespace.
+	asciiSpace := func(r rune) bool {
+		return r == ' ' || r == '\t' || r == '\n' || r == '\f' || r == '\r'
+	}
+	var groups [5]*[4]byte
+	for _, keyword := range strings.FieldsFunc(text, asciiSpace) {
+		var group int
+		var tag [4]byte
+		switch keyword {
+		case "lining-nums":
+			group, tag = 0, [4]byte{'l', 'n', 'u', 'm'}
+		case "oldstyle-nums":
+			group, tag = 0, [4]byte{'o', 'n', 'u', 'm'}
+		case "proportional-nums":
+			group, tag = 1, [4]byte{'p', 'n', 'u', 'm'}
+		case "tabular-nums":
+			group, tag = 1, [4]byte{'t', 'n', 'u', 'm'}
+		case "diagonal-fractions":
+			group, tag = 2, [4]byte{'f', 'r', 'a', 'c'}
+		case "stacked-fractions":
+			group, tag = 2, [4]byte{'a', 'f', 'r', 'c'}
+		case "ordinal":
+			group, tag = 3, [4]byte{'o', 'r', 'd', 'n'}
+		case "slashed-zero":
+			group, tag = 4, [4]byte{'z', 'e', 'r', 'o'}
+		default:
+			return nil, okage.ErrSVGTypesInvalidValue
+		}
+		if groups[group] != nil {
+			return nil, okage.ErrSVGTypesInvalidValue
+		}
+		groups[group] = &tag
+	}
+
+	var features []FontFeature
+	for _, tag := range groups {
+		if tag != nil {
+			features = append(features, FontFeature{Tag: *tag, Value: 1})
+		}
+	}
+	if len(features) == 0 {
+		return nil, okage.ErrSVGTypesInvalidValue
+	}
+	return features, nil
 }

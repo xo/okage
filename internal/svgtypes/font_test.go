@@ -6,6 +6,7 @@
 package svgtypes
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -134,5 +135,103 @@ func TestParseFontShorthandErr(t *testing.T) {
 				t.Errorf("ParseFontShorthand(%q) error %v, want %v", tt.text, err, tt.want)
 			}
 		})
+	}
+}
+
+// tagValue is a tag and a value for features.
+type tagValue struct {
+	tag   string
+	value uint32
+}
+
+// features is the function features of the tests in svgtypes src/font.rs.
+func features(list ...tagValue) []FontFeature {
+	out := make([]FontFeature, 0, len(list))
+	for _, f := range list {
+		var tag [4]byte
+		copy(tag[:], f.tag)
+		out = append(out, FontFeature{Tag: tag, Value: f.value})
+	}
+	return out
+}
+
+func TestParseFontFeatureSettings(t *testing.T) {
+	tests := []struct {
+		name string
+		text string
+		want []FontFeature
+	}{
+		{"font_feature_settings_normal", "normal", []FontFeature{}},
+		{"font_feature_settings_tag_only", "'tnum'", features(tagValue{"tnum", 1})},
+		{"font_feature_settings_list", "'zero' on, \"liga\" off, 'salt' 3,'ss01'+2",
+			features(tagValue{"zero", 1}, tagValue{"liga", 0}, tagValue{"salt", 3}, tagValue{"ss01", 2})},
+		{"font_feature_settings_no_space", "'tnum'1", features(tagValue{"tnum", 1})},
+		{"font_feature_settings_comma_in_tag", "',,,,'", features(tagValue{",,,,", 1})},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := ParseFontFeatureSettings(tt.text)
+			if err != nil || !slices.Equal(got, tt.want) || got == nil {
+				t.Errorf("ParseFontFeatureSettings(%q) = %v, %v, want %v", tt.text, got, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestParseFontFeatureSettingsErr(t *testing.T) {
+	tests := []struct {
+		name string
+		text string
+		want error
+	}{
+		{"font_feature_settings_err_empty", "", okage.ErrSVGTypesUnexpectedEndOfStream},
+		{"font_feature_settings_err_unquoted", "tnum", okage.ErrSVGTypesInvalidValue},
+		{"font_feature_settings_err_short_tag", "'tnu'", okage.ErrSVGTypesInvalidValue},
+		{"font_feature_settings_err_non_ascii_tag", "'tnü'", okage.ErrSVGTypesInvalidValue},
+		{"font_feature_settings_err_negative", "'tnum' -1", okage.ErrSVGTypesInvalidValue},
+		{"font_feature_settings_err_float", "'tnum' 1.5", errInvalidChar([]byte{'.', ','}, 9)},
+		{"font_feature_settings_err_trailing_comma", "'tnum',", okage.ErrSVGTypesUnexpectedEndOfStream},
+		{"font_feature_settings_err_missing_comma", "'tnum' 'zero'", okage.ErrSVGTypesInvalidValue},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := ParseFontFeatureSettings(tt.text)
+			if err == nil || err.Error() != tt.want.Error() {
+				t.Errorf("ParseFontFeatureSettings(%q) error %v, want %v", tt.text, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestParseFontVariantNumeric(t *testing.T) {
+	tests := []struct {
+		name string
+		text string
+		want []FontFeature
+	}{
+		{"font_variant_numeric_normal", "normal", []FontFeature{}},
+		{"font_variant_numeric_all_groups", "slashed-zero ordinal stacked-fractions tabular-nums lining-nums",
+			features(tagValue{"lnum", 1}, tagValue{"tnum", 1}, tagValue{"afrc", 1}, tagValue{"ordn", 1}, tagValue{"zero", 1})},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := ParseFontVariantNumeric(tt.text)
+			if err != nil || !slices.Equal(got, tt.want) || got == nil {
+				t.Errorf("ParseFontVariantNumeric(%q) = %v, %v, want %v", tt.text, got, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestParseFontVariantNumericErr(t *testing.T) {
+	for _, text := range []string{
+		"",                          // font_variant_numeric_err_empty
+		"lining-nums oldstyle-nums", // font_variant_numeric_err_same_group
+		"ordinal ordinal",           // font_variant_numeric_err_repeated
+		"normal ordinal",            // font_variant_numeric_err_with_normal
+	} {
+		if _, err := ParseFontVariantNumeric(text); !errors.Is(err, okage.ErrSVGTypesInvalidValue) {
+			t.Errorf("ParseFontVariantNumeric(%q) error %v, want %v", text, err, okage.ErrSVGTypesInvalidValue)
+		}
 	}
 }

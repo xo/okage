@@ -26,6 +26,12 @@ type FontFamily = svgtypes.FontFamily
 // FontFamilyKind is the case of a FontFamily. See svgtypes::FontFamily.
 type FontFamilyKind = svgtypes.FontFamilyKind
 
+// FontFeature is FontFeature in svgtypes src/font.rs, which usvg
+// src/tree/text.rs exports again. It is an OpenType feature setting, such as
+// the feature liga with the value 0, which turns the ligatures off. The
+// TextStyle of ShapeText also takes features (D57).
+type FontFeature = svgtypes.FontFeature
+
 // The cases of the enum svgtypes::FontFamily, which usvg src/tree/text.rs
 // exports again.
 const (
@@ -455,6 +461,7 @@ type TextSpan struct {
 	fontSize          NonZeroPositiveF32
 	smallCaps         bool
 	applyKerning      bool
+	fontFeatures      []FontFeature
 	fontOpticalSizing FontOpticalSizing
 	decoration        TextDecoration
 	dominantBaseline  DominantBaseline
@@ -466,12 +473,11 @@ type TextSpan struct {
 	textLength        *float32
 	lengthAdjust      LengthAdjust
 
-	// features and language are the OpenType features and the language
-	// that ShapeText gives the shaper. The parser leaves them empty.
+	// language is the language that ShapeText gives the shaper. The parser
+	// leaves it empty.
 	//
-	// Port: usvg has no such fields. The shaping of usvg sets only the
-	// features smcp and kern, and no language (D57).
-	features []FontFeature
+	// Port: usvg has no such field. The shaping of usvg sets no language
+	// (D57).
 	language string
 }
 
@@ -533,6 +539,12 @@ func (s *TextSpan) SmallCaps() bool {
 // Supports both `kerning` and `font-kerning` properties.
 func (s *TextSpan) ApplyKerning() bool {
 	return s.applyKerning
+}
+
+// FontFeatures is TextSpan::font_features in usvg src/tree/text.rs. It
+// returns the OpenType feature settings, one per tag.
+func (s *TextSpan) FontFeatures() []FontFeature {
+	return s.fontFeatures
 }
 
 // FontOpticalSizing is TextSpan::font_optical_sizing in usvg
