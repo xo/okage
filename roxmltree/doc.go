@@ -13,9 +13,10 @@
 //
 // The port keeps the limits of upstream: the depth of 10 entities and the
 // 255 references of one entity reference, the 2^16 unique namespaces, the
-// 2^32 attributes and the nodes limit of ParsingOptions. It keeps the feature
-// positions of upstream on, so that each node and each attribute holds its
-// range in the input text.
+// 2^16 attributes of one element, the 2^32 attributes of a document, the
+// depth of 2^32 elements and the nodes limit of ParsingOptions. It keeps
+// the feature positions of upstream on, so that each node and each attribute
+// holds its range in the input text.
 //
 // Each error is a *Error that wraps a sentinel error of the root package,
 // such as okage.ErrXMLUnknownToken (D21).

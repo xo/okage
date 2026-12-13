@@ -8,10 +8,14 @@ package roxmltree
 // This file ports roxmltree tests/api.rs.
 
 import (
+	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"unsafe"
+
+	"github.com/xo/okage"
 )
 
 // mustParse is Document::parse(data).unwrap().
@@ -497,5 +501,20 @@ func TestDeeplyNestedElements(t *testing.T) {
 	}
 	if count != depth {
 		t.Errorf("elements = %d, want %d", count, depth)
+	}
+}
+
+// TestTooManyAttributesOnOneElement is the test
+// too_many_attributes_on_one_element in roxmltree tests/api.rs.
+func TestTooManyAttributesOnOneElement(t *testing.T) {
+	var text strings.Builder
+	text.WriteString("<e")
+	for i := range uint32(0xFFFF) + 1 {
+		text.WriteString(" a" + strconv.FormatUint(uint64(i), 10) + "='1'")
+	}
+	text.WriteString("/>")
+	_, err := Parse(text.String())
+	if !errors.Is(err, okage.ErrXMLAttributesLimitReached) {
+		t.Errorf("Parse() error = %v, want %v", err, okage.ErrXMLAttributesLimitReached)
 	}
 }

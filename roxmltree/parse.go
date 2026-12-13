@@ -195,6 +195,9 @@ func errNodesLimitReached() error {
 // errAttributesLimitReached is Error::AttributesLimitReached.
 //
 // Indicates that too many attributes were parsed.
+//
+// Raised when one element has more than `u16::MAX` attributes, or when
+// the document-wide attribute count reaches `u32::MAX`.
 func errAttributesLimitReached() error {
 	return &Error{kind: okage.ErrXMLAttributesLimitReached, pos: NewTextPos(1, 1)}
 }
@@ -346,7 +349,7 @@ func (e *Error) Message() string {
 	case okage.ErrXMLNodesLimitReached:
 		return "nodes limit reached"
 	case okage.ErrXMLAttributesLimitReached:
-		return "more than 2^32 attributes were parsed"
+		return "too many attributes were parsed"
 	case okage.ErrXMLNamespacesLimitReached:
 		return "more than 2^16 unique namespaces were parsed"
 	case okage.ErrXMLInvalidName:
@@ -1076,7 +1079,11 @@ func resolveAttributes(namespaces shortRange, ctx *context) (shortRange, error) 
 		return newShortRange(0, 0), nil
 	}
 
-	if uint64(len(ctx.doc.attributes))+uint64(len(ctx.currentAttributes)) >= 0xFFFF_FFFF {
+	// Duplicate-attribute checks are O(n²) in the current element's
+	// attributes. Cap one element at u16::MAX so a huge attribute list
+	// cannot turn into a parse DoS. The document-wide list still uses u32.
+	if len(ctx.currentAttributes) > 0xFFFF ||
+		uint64(len(ctx.doc.attributes))+uint64(len(ctx.currentAttributes)) >= 0xFFFF_FFFF {
 		return shortRange{}, errAttributesLimitReached()
 	}
 

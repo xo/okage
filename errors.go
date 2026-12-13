@@ -134,8 +134,9 @@ const (
 	ErrXMLNodesLimitReached Error = "parsing xml: nodes limit reached"
 
 	// ErrXMLAttributesLimitReached is Error::AttributesLimitReached of
-	// roxmltree. The document has too many attributes.
-	ErrXMLAttributesLimitReached Error = "parsing xml: more than 2^32 attributes were parsed"
+	// roxmltree. One element has more than math.MaxUint16 attributes, or the
+	// document has math.MaxUint32 attributes.
+	ErrXMLAttributesLimitReached Error = "parsing xml: too many attributes were parsed"
 
 	// ErrXMLNamespacesLimitReached is Error::NamespacesLimitReached of
 	// roxmltree. The document has too many namespaces.
