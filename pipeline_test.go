@@ -119,3 +119,66 @@ func TestBlend(t *testing.T) {
 		})
 	}
 }
+
+// TestOverlayAndHardLightLowpNoDebugOverflow is the test
+// overlay_and_hard_light_lowp_no_debug_overflow in tiny-skia
+// src/pipeline/mod.rs. Overlay and HardLight of the low precision pipeline
+// compute both branches and keep one, and the other one overflows or
+// underflows a u16 lane for these colors. The lanes wrap, as the SIMD
+// instructions do.
+//
+// Port: the arithmetic of uint16 in Go always wraps, so only the test is
+// ported.
+func TestOverlayAndHardLightLowpNoDebugOverflow(t *testing.T) {
+	cases := []struct {
+		src, dst   Color
+		r, g, b, a uint8
+	}{
+		// 2 * s * d overflows u16 in the discarded branch.
+		{ColorFromRGBA8(255, 255, 255, 255), ColorFromRGBA8(255, 255, 255, 255), 255, 255, 255, 255},
+		// 2 * (sa - s) * (da - d) overflows u16 in the discarded branch.
+		{ColorFromRGBA8(0, 0, 0, 255), ColorFromRGBA8(0, 0, 0, 255), 0, 0, 0, 255},
+		// sa * da - 2 * (sa - s) * (da - d) underflows u16 in the discarded
+		// branch.
+		{ColorFromRGBA8(0, 0, 0, 180), ColorFromRGBA8(0, 0, 0, 180), 0, 0, 0, 233},
+	}
+	for _, mode := range []BlendMode{BlendModeOverlay, BlendModeHardLight} {
+		for _, c := range cases {
+			pixmap, ok := NewPixmap(1, 1)
+			if !ok {
+				t.Fatal("NewPixmap failed")
+			}
+			pixmap.Fill(c.dst)
+			pixmapSrc, ok := PixmapRefFromBytes([]byte{0, 0, 0, 0}, 1, 1)
+			if !ok {
+				t.Fatal("PixmapRefFromBytes failed")
+			}
+			p := newRasterPipelineBuilder()
+			p.setForceHqPipeline(false)
+			p.pushUniformColor(c.src.Premultiply())
+			p.push(stageLoadDestination)
+			s, ok := mode.toStage()
+			if !ok {
+				t.Fatal("toStage failed")
+			}
+			p.push(s)
+			p.push(stageStore)
+			rp := p.compile()
+			rect := intSizeToScreenIntRect(pixmap.Size(), 0, 0)
+			m := pixmap.AsMut()
+			sub := m.asSubpixmap()
+			rp.run(&rect, aaMaskCtx{}, maskCtx{}, pixmapSrc, &sub)
+			got, ok := pixmap.AsRef().Pixel(0, 0)
+			if !ok {
+				t.Fatal("Pixel failed")
+			}
+			want, ok := PremultipliedColorU8FromRGBA(c.r, c.g, c.b, c.a)
+			if !ok {
+				t.Fatal("PremultipliedColorU8FromRGBA failed")
+			}
+			if got != want {
+				t.Errorf("%v %v over %v: got %v, want %v", mode, c.src, c.dst, got, want)
+			}
+		}
+	}
+}
