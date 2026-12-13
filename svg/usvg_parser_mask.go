@@ -6,6 +6,8 @@
 package svg
 
 import (
+	"strings"
+
 	"github.com/xo/okage/internal/svgtypes"
 	"github.com/xo/okage/path"
 )
@@ -14,11 +16,12 @@ import (
 
 // convertMask is convert in usvg src/parser/mask.rs.
 //
-// Port: objectBBox returns false for None.
+// Port: objectBBox returns false for None, and a nil mode is None.
 func convertMask(
 	node svgNode,
 	state *converterState,
 	objectBBox func() (NonZeroRect, bool),
+	mode *MaskType,
 	cache *converterCache,
 ) (*Mask, bool) {
 	// A `mask` attribute must reference a `mask` element.
@@ -36,12 +39,23 @@ func convertMask(
 		contentUnits = unitsUserSpaceOnUse
 	}
 
+	maskType := MaskTypeLuminance
+	if v, ok := node.attributeStr(AIdMaskType); ok && v == "alpha" {
+		maskType = MaskTypeAlpha
+	}
+	kind := maskType
+	if mode != nil {
+		kind = *mode
+	}
+
 	// Check if this element was already converted.
 	//
 	// Only `userSpaceOnUse` masks can be shared,
 	// because `objectBoundingBox` one will be converted into user one
 	// and will become node-specific.
-	cacheable := units == unitsUserSpaceOnUse && contentUnits == unitsUserSpaceOnUse
+	cacheable := kind == maskType &&
+		units == unitsUserSpaceOnUse &&
+		contentUnits == unitsUserSpaceOnUse
 	if cacheable {
 		if mask, ok := cache.masks[node.elementID()]; ok {
 			return mask, true
@@ -77,8 +91,9 @@ func convertMask(
 	if !ok {
 		return nil, false
 	}
-	// Generate ID only when we're parsing `objectBoundingBox` mask for the second time.
-	if _, ok := cache.masks[id.get()]; !cacheable && ok {
+	// Generate ID only when we're parsing `objectBoundingBox` mask for the second time,
+	// or when `mask-mode` changes the type, so the variant isn't cached as the mask itself.
+	if _, ok := cache.masks[id.get()]; kind != maskType || (!cacheable && ok) {
 		id = cache.genMaskID()
 	}
 	idCopy := id.get()
@@ -99,17 +114,12 @@ func convertMask(
 	// Resolve linked mask.
 	var linked *Mask
 	if link, ok := node.attributeNode(AIdMask); ok {
-		linked, ok = convertMask(link, state, objectBBox, cache)
+		linked, ok = convertMask(link, state, objectBBox, maskMode(node), cache)
 
 		// Linked `mask` must be valid.
 		if !ok {
 			return nil, false
 		}
-	}
-
-	kind := MaskTypeLuminance
-	if v, ok := node.attributeStr(AIdMaskType); ok && v == "alpha" {
-		kind = MaskTypeAlpha
 	}
 
 	mask := &Mask{
@@ -168,4 +178,29 @@ func convertMask(
 
 	cache.masks[idCopy] = mask
 	return mask, true
+}
+
+// maskMode is mask_mode in usvg src/parser/mask.rs. It returns nil for
+// None, and for the mode match-source.
+func maskMode(node svgNode) *MaskType {
+	value, ok := node.attributeStr(AIdMaskMode)
+	if !ok {
+		return nil
+	}
+	var modes []*MaskType
+	for mode := range strings.SplitSeq(value, ",") {
+		switch strings.TrimSpace(mode) {
+		case "alpha":
+			kind := MaskTypeAlpha
+			modes = append(modes, &kind)
+		case "luminance":
+			kind := MaskTypeLuminance
+			modes = append(modes, &kind)
+		case "match-source":
+			modes = append(modes, nil)
+		default:
+			return nil
+		}
+	}
+	return modes[0]
 }

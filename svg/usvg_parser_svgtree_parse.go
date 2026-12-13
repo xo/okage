@@ -271,7 +271,7 @@ func parseSvgElement(
 		}
 
 		// For some reason those properties are allowed only inside a `style` attribute and CSS.
-		if aid == AIdMixBlendMode || aid == AIdIsolation || aid == AIdFontKerning {
+		if aid == AIdMixBlendMode || aid == AIdIsolation || aid == AIdFontKerning || aid == AIdMaskMode {
 			continue
 		} else if aid == AIdImageRendering {
 			switch attr.Value() {

@@ -942,6 +942,7 @@ func (id AId) isPresentation() bool {
 		AIdMarkerStart,
 		AIdMask,
 		AIdMaskType,
+		AIdMaskMode,     // technically not presentation
 		AIdMixBlendMode, // technically not presentation
 		AIdOpacity,
 		AIdOverflow,

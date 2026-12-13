@@ -932,7 +932,8 @@ func convertGroup(
 	var mask *Mask
 	if state.parentClipPath == nil {
 		if link, ok := node.attributeNode(AIdMask); ok {
-			mask, ok = convertMask(link, state, objectBBox, cache)
+			mode := maskMode(node)
+			mask, ok = convertMask(link, state, objectBBox, mode, cache)
 			if !ok {
 				return nil, false
 			}
