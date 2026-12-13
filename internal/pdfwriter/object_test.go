@@ -119,6 +119,16 @@ func TestStreams(t *testing.T) {
 	)
 }
 
+// TestStreamCapacity is test_stream_capacity in pdf-writer src/object.rs.
+func TestStreamCapacity(t *testing.T) {
+	data := make([]byte, 1024*1024)
+	chunk := NewChunk()
+	chunk.Stream(NewRef(1), data).Filter(FilterFlateDecode)
+	if c := cap(chunk.buf.inner); c >= chunk.Len()+256 {
+		t.Errorf("the capacity of the buffer is %d, for %d bytes", c, chunk.Len())
+	}
+}
+
 // TestArraysNoPretty is test_arrays_no_pretty in pdf-writer src/object.rs.
 func TestArraysNoPretty(t *testing.T) {
 	testObjNoPretty(t, func(obj Obj) { obj.Array() }, "[]")

@@ -1337,6 +1337,9 @@ func (d *Dict) closeStream() {
 	dictLen := int(d.len)
 	d.buf.limits.registerDictEntries(dictLen)
 
+	const tailLen = len("\n>>\nstream\n\nendstream\nendobj\n\n")
+	d.buf.reserve(len(d.data) + tailLen)
+
 	if d.settings.Pretty {
 		d.buf.extendString("\n")
 	}
