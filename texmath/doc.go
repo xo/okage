@@ -43,10 +43,10 @@
 //   - The macros of \def expand at most 100,000 times, the budget of the
 //     source (WithMaxExpansions). The source and its expansion have at most
 //     1,048,576 tokens.
-//   - A length of \rule, \raisebox, \mkern, \mskip or \genfrac is at most
-//     16,384 pt, em or ex, or 16,384 em in mu. A factor of \scalebox is a
-//     finite number of at most 100. The size of Layout is a positive finite
-//     number.
+//   - A length of \rule, \raisebox, \mkern, \mskip, \genfrac or \\[length]
+//     is at most 16,384 pt, em or ex, or 16,384 em in mu. A factor of
+//     \scalebox is a finite number of at most 100. The size of Layout is a
+//     positive finite number.
 //
 // # Text, colors and the KaTeX commands
 //
@@ -169,6 +169,12 @@
 //   - The \big family takes the first variant that reaches 99% of its
 //     nominal size, so a variant a little under 1.2, 1.8, 2.4 or 3.0 em is
 //     not skipped for the next one.
+//   - \\[length] in an environment adds space below its row. In array, cases
+//     and the matrices, the depth of the row is the larger of the depth of
+//     its cells and the depth of its strut plus the length, as array.sty
+//     sets it. In aligned, gathered and
+//     smallmatrix, the length adds to the space between the rows, as
+//     amsmath sets it. The length was set as text before.
 //
 // The commands that KaTeX parses and Parse does not are in
 // test/texmath/katex_parse.txt, with their reasons.

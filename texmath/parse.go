@@ -2209,8 +2209,9 @@ type envBuilder struct {
 	dashed []bool
 	rows   [][]Node
 	row    []Node
-	toks   []token // the tokens still to read
-	node   Node    // the Array, when the environment is done
+	skips  []Length // the \\[length] after each row
+	toks   []token  // the tokens still to read
+	node   Node     // the Array, when the environment is done
 }
 
 // beginEnv reads the name of the environment after \begin, and the column
@@ -2278,6 +2279,20 @@ func (e *envBuilder) cell(cell List, rest []token) (bool, error) {
 		e.rows = append(e.rows, e.row)
 		e.row = nil
 		e.toks = rest[1:]
+		// \\[length] (\@xargcr of amsmath.sty, \@argdef of latex.ltx) adds
+		// space below the row. Left in the tokens, it was set as the text
+		// "[5pt]" at the start of the next row.
+		var skip Length
+		if len(e.toks) > 0 && e.toks[0].kind == tChar && e.toks[0].r == '[' {
+			if s, r, ok := readToBracket(e.toks[1:]); ok {
+				skip, e.toks = readDimen(s), r
+				// okage: a length past the limit of a length is an error.
+				if err := p.checkLength(rest, `\\`, skip); err != nil {
+					return false, err
+				}
+			}
+		}
+		e.skips = append(e.skips, skip)
 		e.hlines()
 	case rest[0].kind == tCtrl && rest[0].text == "end":
 		// okage: a \\ before \end starts no row, as in LaTeX and KaTeX. The
@@ -2291,19 +2306,29 @@ func (e *envBuilder) cell(cell List, rest []token) (bool, error) {
 		}
 		e.toks = r
 		e.node = p.add(Array{
-			Kind:    e.info.kind,
-			Rows:    e.rows,
-			Align:   e.aligns,
-			VRules:  e.vrules,
-			HRules:  e.hrules,
-			HDashed: dashedRules(e.dashed),
-			Open:    e.info.open,
-			Close:   e.info.close,
-			Stretch: e.info.stretch,
+			Kind:     e.info.kind,
+			Rows:     e.rows,
+			Align:    e.aligns,
+			VRules:   e.vrules,
+			HRules:   e.hrules,
+			HDashed:  dashedRules(e.dashed),
+			Open:     e.info.open,
+			Close:    e.info.close,
+			Stretch:  e.info.stretch,
+			RowSkips: rowSkips(e.skips),
 		})
 		return true, nil
 	}
 	return false, nil
+}
+
+// rowSkips returns skips, or nil when no skip has a length, so that an Array
+// without \\[length] has no RowSkips.
+func rowSkips(skips []Length) []Length {
+	if slices.ContainsFunc(skips, func(l Length) bool { return l.Value != 0 }) {
+		return skips
+	}
+	return nil
 }
 
 // dashedRules returns dashed, or nil when no rule is dashed, so that an

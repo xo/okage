@@ -188,12 +188,13 @@ const (
 type Array struct {
 	Kind        ArrayKind
 	Rows        [][]Node
-	Align       []Align // per column, centered when short
-	VRules      []int   // the column gaps, 0 to the column count, with a vertical rule
-	HRules      []int   // the row gaps, 0 to the row count, with a horizontal rule, as \hline
-	HDashed     []bool  // for each rule of HRules, whether it is dashed, as \hdashline
-	Open, Close rune    // the delimiters of pmatrix and its kin, 0 for none
-	Stretch     float64 // \arraystretch, 0 for 1
+	Align       []Align  // per column, centered when short
+	VRules      []int    // the column gaps, 0 to the column count, with a vertical rule
+	HRules      []int    // the row gaps, 0 to the row count, with a horizontal rule, as \hline
+	HDashed     []bool   // for each rule of HRules, whether it is dashed, as \hdashline
+	Open, Close rune     // the delimiters of pmatrix and its kin, 0 for none
+	Stretch     float64  // \arraystretch, 0 for 1
+	RowSkips    []Length // for each row, the space of \\[length] below it, nil for none
 }
 
 // HDotsFor is \hdotsfor[Spacing]{Columns} of amsmath: a cell of an Array

@@ -1540,6 +1540,10 @@ type gridOpts struct {
 	hdash  []bool    // for each rule of hrules, whether it is dashed
 	lead   leading   // the model of the space between the rows, see leading.go
 	axisPx float64   // the size of the axis and of the vertical rules
+	skips  []float64 // the space below each row, from \\[length]
+	// skipInDepth takes the model of array for \\[length] (see gridLayout),
+	// and not the model that adds the length.
+	skipInDepth bool
 }
 
 // gridLayout sets rows and columns on a grid centered on the math axis, with
@@ -1587,15 +1591,34 @@ func (l *layout) gridLayout(rows [][]*box, o gridOpts) *box {
 		}
 	}
 	sh, sd := o.lead.strut()
+	contentD := slices.Clone(rowD) // before the struts raise them
 	for i := range rows {
 		rowH[i] = max(rowH[i], sh)
 		rowD[i] = max(rowD[i], sd)
+	}
+	// \\[length] in an \array (\@argarraycr and \@xargarraycr of array.sty)
+	// puts a \vrule of the depth \dp\@arstrutbox + length into the row. So
+	// the depth of the row is the larger of its own and that, and not its own
+	// plus the length. The depth of the strut does not count with it:
+	// tectonic gives a row 3pt shorter for \\[-3pt]. aligned and gathered of
+	// amsmath (\math@cr, a \vadjust) add the length to the pitch instead,
+	// with skipInDepth false.
+	if o.skipInDepth {
+		for i, s := range o.skips {
+			if i < len(rows) && s != 0 {
+				rowD[i] = max(contentD[i], sd+s)
+			}
+		}
 	}
 	// rowSep[i] separates the row i from the row i+1. The struts come first,
 	// because the glue of tex.web §679 reads the extents.
 	rowSep := make([]float64, 0, len(rows))
 	for i := 0; i+1 < len(rows); i++ {
-		rowSep = append(rowSep, o.lead.gap(rowD[i], rowH[i+1]))
+		g := o.lead.gap(rowD[i], rowH[i+1])
+		if i < len(o.skips) && !o.skipInDepth {
+			g += o.skips[i]
+		}
+		rowSep = append(rowSep, g)
 	}
 	totalH := 0.0
 	for i := range rows {
@@ -1784,20 +1807,26 @@ func (l *layout) finishEnv(n *Array, rows [][]*box, cst, st Style) *box {
 		ncol = max(ncol, len(r))
 	}
 	p := l.px(cst)
+	// skips[i] is the \\[length] after the row i, in the size of the cells.
+	var skips []float64
+	for _, s := range n.RowSkips {
+		skips = append(skips, l.length(s, cst))
+	}
 	outer := l.px(st)
 	switch n.Kind {
 	case ArrayArray:
 		return l.gridLayout(rows, gridOpts{aligns: n.Align, colGap: float64(p * 0.5),
-			lead: strutLeading{baselineskip: bl(p)}, vrules: n.VRules, hrules: n.HRules, hdash: n.HDashed, axisPx: outer})
+			lead: strutLeading{baselineskip: bl(p)}, vrules: n.VRules, hrules: n.HRules, hdash: n.HDashed, axisPx: outer,
+			skips: skips, skipInDepth: true})
 	// aligned and gathered take the same grid and \jot: \openup\jot of
 	// amsmath opens each row of a display by \jot. Measured with tectonic,
 	// both have one row of 12pt, the plain strut, and a pitch of 15pt.
 	case ArrayAligned:
 		return l.gridLayout(rows, gridOpts{aligns: alignedAligns(ncol), gaps: alignedGaps(ncol, p),
-			colGap: float64(p * 0.5), lead: strutLeading{baselineskip: bl(p), jot: jot(p)}, axisPx: outer})
+			colGap: float64(p * 0.5), lead: strutLeading{baselineskip: bl(p), jot: jot(p)}, axisPx: outer, skips: skips})
 	case ArrayGathered:
 		return l.gridLayout(rows, gridOpts{colGap: float64(p * 0.6),
-			lead: strutLeading{baselineskip: bl(p), jot: jot(p)}, axisPx: outer})
+			lead: strutLeading{baselineskip: bl(p), jot: jot(p)}, axisPx: outer, skips: skips})
 	// smallmatrix has no strut: it sets its own leading in \ex@ and takes the
 	// glue of §679 (amsmath.sty:1045-1047, \baselineskip6\ex@
 	// \lineskip1.5\ex@ \lineskiplimit\lineskip). \ex@ is computed at the size
@@ -1808,7 +1837,7 @@ func (l *layout) finishEnv(n *Array, rows [][]*box, cst, st Style) *box {
 		// of the template are outside the $\m@th\scriptstyle##$ of each cell.
 		mu := outer / 18
 		grid := l.gridLayout(rows, gridOpts{colGap: float64(5 * mu),
-			lead: glueLeading{baselineskip: float64(6 * ex), lineskip: float64(1.5 * ex), lineskiplimit: float64(1.5 * ex)}, axisPx: outer})
+			lead: glueLeading{baselineskip: float64(6 * ex), lineskip: float64(1.5 * ex), lineskiplimit: float64(1.5 * ex)}, axisPx: outer, skips: skips})
 		// The environment is an Ord atom on both sides: \vcenter is an Ord.
 		grid.cls = Ord
 		// \null\, before and \, after (amsmath.sty:1045 and :1052).
@@ -1818,12 +1847,13 @@ func (l *layout) finishEnv(n *Array, rows [][]*box, cst, st Style) *box {
 			{b: l.kern(float64(3 * mu)), st: st},
 		})
 	case ArraySubstack:
-		grid := l.gridLayout(rows, gridOpts{lead: flatLeading{rowGap: float64(p * 0.18)}, axisPx: outer})
+		grid := l.gridLayout(rows, gridOpts{lead: flatLeading{rowGap: float64(p * 0.18)}, axisPx: outer, skips: skips})
 		grid.cls = Ord
 		return grid
 	default: // the matrix family
 		grid := l.gridLayout(rows, gridOpts{colGap: float64(p * 0.6),
-			lead: strutLeading{baselineskip: bl(p), stretch: n.Stretch}, hrules: n.HRules, hdash: n.HDashed, axisPx: outer})
+			lead: strutLeading{baselineskip: bl(p), stretch: n.Stretch}, hrules: n.HRules, hdash: n.HDashed, axisPx: outer,
+			skips: skips, skipInDepth: true})
 		if n.Open == 0 && n.Close == 0 {
 			return grid
 		}
