@@ -650,8 +650,8 @@ func resolveSvgSize(svg svgNode, opt *options) (Size, error, bool) { //nolint:re
 			width32, height32 = w, h
 		}
 	} else {
-		width32 = svg.convertUserLength(AIdWidth, state, def)
-		height32 = svg.convertUserLength(AIdHeight, state, def)
+		width32 = convertUserLength(width, svg, AIdWidth, state)
+		height32 = convertUserLength(height, svg, AIdHeight, state)
 	}
 	size, ok = path.SizeFromWH(width32, height32)
 

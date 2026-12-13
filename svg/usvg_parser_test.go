@@ -802,3 +802,40 @@ func TestHiddenShapesDoNotExtendClipPathBounds(t *testing.T) {
 		t.Errorf("bounds = %v, want %v", bounds, want)
 	}
 }
+
+// relativeRootRectSize is the function relative_root_rect_size in usvg
+// tests/parser.rs.
+func relativeRootRectSize(t *testing.T, svg string) (float32, float32) {
+	t.Helper()
+	tree, err := FromStr(svg, WithDefaultSize(mustSizeWH(200.0, 80.0)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, ok := tree.Root().Children()[0].(*Path)
+	if !ok {
+		t.Fatal("the first child is not a path")
+	}
+	return p.Data().Bounds().Width(), p.Data().Bounds().Height()
+}
+
+// TestDefaultSizeForRootWithoutSize is the test
+// default_size_for_root_without_size in usvg tests/parser.rs.
+func TestDefaultSizeForRootWithoutSize(t *testing.T) {
+	const svg = `<svg xmlns='http://www.w3.org/2000/svg'>
+        <rect width='100%' height='50%'/>
+    </svg>`
+	if w, h := relativeRootRectSize(t, svg); w != 200.0 || h != 40.0 {
+		t.Errorf("size = (%v, %v), want (200, 40)", w, h)
+	}
+}
+
+// TestDefaultSizeForRootWithRelativeWidth is the test
+// default_size_for_root_with_relative_width in usvg tests/parser.rs.
+func TestDefaultSizeForRootWithRelativeWidth(t *testing.T) {
+	const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='50%'>
+        <rect width='100%' height='100%'/>
+    </svg>`
+	if w, h := relativeRootRectSize(t, svg); w != 100.0 || h != 80.0 {
+		t.Errorf("size = (%v, %v), want (100, 80)", w, h)
+	}
+}
