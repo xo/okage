@@ -176,15 +176,3 @@ func DecompressSVGZ(data []byte) ([]byte, error) {
 	}
 	return decoded.Bytes(), nil
 }
-
-// f32Bound is f32_bound in usvg src/parser/mod.rs.
-func f32Bound(minimum, val, maximum float32) float32 {
-	switch {
-	case val > maximum:
-		return maximum
-	case val >= minimum:
-		return val
-	}
-	// Catches `val < min` as well as a NaN `val`.
-	return minimum
-}

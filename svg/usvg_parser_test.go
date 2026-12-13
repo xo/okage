@@ -125,16 +125,6 @@ func TestFromDataErrors(t *testing.T) {
 	}
 }
 
-func TestF32Bound(t *testing.T) {
-	for _, c := range []struct{ v, want float32 }{
-		{-1, 0}, {0.5, 0.5}, {2, 1}, {nan32(), 0},
-	} {
-		if got := f32Bound(0, c.v, 1); got != c.want {
-			t.Errorf("f32Bound(0, %v, 1) = %v, want %v", c.v, got, c.want)
-		}
-	}
-}
-
 func TestLogNone(t *testing.T) {
 	called := false
 	if v, ok := logNone(3, true, func() { called = true }); v != 3 || !ok || called {

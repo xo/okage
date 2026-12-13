@@ -385,7 +385,8 @@ func convertStops(grad svgNode, state *converterState) []Stop {
 				offsetNumber = prevOffset.Number
 			}
 			prevOffset = svgtypes.NewLengthNumber(offsetNumber)
-			offset32 := f32Bound(0.0, float32(offsetNumber), 1.0)
+			// Port: f32::clamp keeps a NaN, as the builtins min and max of Go do.
+			offset32 := min(max(float32(offsetNumber), 0.0), 1.0)
 
 			svgColor, ok := nodeAttribute(stop, AIdStopColor, fromValueColor)
 			if !ok {
