@@ -518,3 +518,13 @@ func TestTooManyAttributesOnOneElement(t *testing.T) {
 		t.Errorf("Parse() error = %v, want %v", err, okage.ErrXMLAttributesLimitReached)
 	}
 }
+
+// TestEmptyDtdIsRejectedByDefault is the test
+// empty_dtd_is_rejected_by_default in roxmltree tests/api.rs.
+func TestEmptyDtdIsRejectedByDefault(t *testing.T) {
+	for _, text := range []string{"<!DOCTYPE p><p/>", "<!DOCTYPE p []><p/>"} {
+		if _, err := Parse(text); !errors.Is(err, okage.ErrXMLDTDDetected) {
+			t.Errorf("Parse(%q) error = %v, want %v", text, err, okage.ErrXMLDTDDetected)
+		}
+	}
+}
