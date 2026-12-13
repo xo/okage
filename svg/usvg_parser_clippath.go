@@ -21,11 +21,6 @@ func convertClipPath(
 	objectBBox func() (NonZeroRect, bool),
 	cache *converterCache,
 ) (*ClipPath, bool) {
-	// A `clip-path` attribute must reference a `clipPath` element.
-	if !node.hasTagName(EIdClipPath) {
-		return nil, false
-	}
-
 	// The whole clip path should be ignored when a transform is invalid.
 	transform, ok := resolveClipPathTransform(node, state)
 	if !ok {
@@ -62,7 +57,7 @@ func convertClipPath(
 
 	// Resolve linked clip path.
 	var clipPath *ClipPath
-	if link, ok := node.attributeNode(AIdClipPath); ok {
+	if link, ok := node.attributeNode(AIdClipPath); ok && link.hasTagName(EIdClipPath) {
 		clipPath, ok = convertClipPath(link, state, objectBBox, cache)
 
 		// Linked `clipPath` must be valid.

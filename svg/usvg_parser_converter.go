@@ -922,7 +922,7 @@ func convertGroup(
 	// But `clip-path` can.
 
 	var clipPath *ClipPath
-	if link, ok := node.attributeNode(AIdClipPath); ok {
+	if link, ok := node.attributeNode(AIdClipPath); ok && link.hasTagName(EIdClipPath) {
 		clipPath, ok = convertClipPath(link, state, objectBBox, cache)
 		if !ok {
 			return nil, false
