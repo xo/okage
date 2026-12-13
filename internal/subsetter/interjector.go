@@ -143,6 +143,9 @@ type fontRef struct {
 //   - The file has fewer than 12 bytes.
 //   - The file is a collection, and the index is not less than the number
 //     of fonts, or the array of the offsets of the fonts is out of the file.
+//     A collection of version 1.1 or later, or 2.1 or later, takes the
+//     extended array of the offsets of ISO/IEC 14496-22:2026, as read-fonts
+//     0.47 does.
 //   - The file is one font, and the index is not 0.
 //   - The table directory of the font has fewer than 12 bytes, or its
 //     version is not 0x00010000, "OTTO" or "true".
@@ -155,11 +158,29 @@ func fontRefFromIndex(data []byte, index uint32) (fontRef, bool) {
 	}
 	dir := data
 	if string(data[:4]) == "ttcf" {
-		numFonts := uint64(binary.BigEndian.Uint32(data[8:]))
-		if uint64(index) >= numFonts || 12+4*numFonts > uint64(len(data)) {
+		// CollectionRef::new and CollectionRef::get.
+		legacyEnd := 12 + 4*uint64(binary.BigEndian.Uint32(data[8:]))
+		major := binary.BigEndian.Uint16(data[4:])
+		minor := binary.BigEndian.Uint16(data[6:])
+		start, end := uint64(12), legacyEnd
+		if (major == 1 || major == 2) && minor >= 1 {
+			// ISO/IEC 14496-22:2026 places the extended directory list
+			// after the original list and, for version 2.1, the three DSIG
+			// fields.
+			countPos := legacyEnd
+			if major == 2 {
+				countPos += 12
+			}
+			if countPos+4 > uint64(len(data)) {
+				return fontRef{}, false
+			}
+			start = countPos + 4
+			end = start + 4*uint64(binary.BigEndian.Uint32(data[countPos:]))
+		}
+		if end > uint64(len(data)) || uint64(index) >= (end-start)/4 {
 			return fontRef{}, false
 		}
-		offset := binary.BigEndian.Uint32(data[12+4*int(index):])
+		offset := binary.BigEndian.Uint32(data[start+4*uint64(index):])
 		if uint64(offset) > uint64(len(data)) {
 			return fontRef{}, false
 		}

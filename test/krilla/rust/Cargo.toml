@@ -25,4 +25,4 @@ serde_json = "1"
 debug = false
 
 [patch.crates-io]
-subsetter = { git = "https://github.com/typst/subsetter", rev = "8221117c99ef413f327a0834aa70779c48d4cb1a" }
+subsetter = { git = "https://github.com/typst/subsetter", rev = "e7db1a2de20f2b43213593be800bba39841c6002" }
