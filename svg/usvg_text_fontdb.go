@@ -131,15 +131,18 @@ type fontSource struct {
 	faces []*parsedFace
 
 	// cmaps holds the character map of each face, which cmapOnce reads on
-	// first use from the tables cmap and OS/2 alone.
-	cmapOnce sync.Once
-	cmaps    []font.Cmap
+	// first use from the tables cmap and OS/2 alone. lastResort holds, for
+	// each face, whether the flags of its table head mark a last-resort
+	// font, which cmapOnce reads at the same time.
+	cmapOnce   sync.Once
+	cmaps      []font.Cmap
+	lastResort []bool
 }
 
 // charmap returns the character map of the face of index i, as go-text
 // builds it from the tables cmap and OS/2, or false when the face has none.
-// It reads only those tables, so that a search for a fallback font does not
-// read and parse each font of a system whole.
+// It reads only those tables and the table head, so that a search for a
+// fallback font does not read and parse each font of a system whole.
 func (s *fontSource) charmap(i uint32) (font.Cmap, bool) {
 	s.cmapOnce.Do(func() {
 		var res opentype.Resource = bytes.NewReader(s.data)
@@ -160,8 +163,15 @@ func (s *fontSource) charmap(i uint32) (font.Cmap, bool) {
 			return
 		}
 		s.cmaps = make([]font.Cmap, len(lds))
+		s.lastResort = make([]bool, len(lds))
 		for j, ld := range lds {
-			raw, _ := ld.RawTable(opentype.MustNewTag("OS/2"))
+			raw, _ := ld.RawTable(opentype.MustNewTag("head"))
+			if _, _, err := tables.ParseHead(raw); err == nil {
+				// The flags are the uint16 at offset 16, which go-text
+				// keeps private.
+				s.lastResort[j] = binary.BigEndian.Uint16(raw[16:])&headFlagLastResortFont != 0
+			}
+			raw, _ = ld.RawTable(opentype.MustNewTag("OS/2"))
 			os2, _, _ := tables.ParseOs2(raw)
 			raw, err := ld.RawTable(opentype.MustNewTag("cmap"))
 			if err != nil {
@@ -180,6 +190,17 @@ func (s *fontSource) charmap(i uint32) (font.Cmap, bool) {
 		return nil, false
 	}
 	return s.cmaps[i], true
+}
+
+// headFlagLastResortFont is Flags::LAST_RESORT_FONT of the table head in
+// read-fonts, bit 14 of the flags.
+const headFlagLastResortFont = 1 << 14
+
+// isLastResort reports whether the flags of the table head of the face of
+// index i mark a last-resort font. It reads the tables with charmap.
+func (s *fontSource) isLastResort(i uint32) bool {
+	s.charmap(i)
+	return int(i) < len(s.lastResort) && s.lastResort[i]
 }
 
 // bytes returns the bytes of the font, read from its file on first use. It
@@ -668,6 +689,16 @@ func (db *FontDatabase) faceCharmap(id FontID) (font.Cmap, bool) {
 		return nil, false
 	}
 	return face.source.charmap(face.Index)
+}
+
+// faceIsLastResort reports whether the face id is a last-resort font (see
+// fontSource.isLastResort).
+func (db *FontDatabase) faceIsLastResort(id FontID) bool {
+	face, ok := db.Face(id)
+	if !ok {
+		return false
+	}
+	return face.source.isLastResort(face.Index)
 }
 
 // withFaceData is Database::with_face_data in fontdb 0.24 src/lib.rs, with

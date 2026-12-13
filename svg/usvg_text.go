@@ -244,11 +244,24 @@ func convertText(text *Text, resolver *FontResolver, cache *converterCache) bool
 // asks, and it reads only the tables cmap and OS/2 of the face, as skrifa
 // does. The result is the same as a new charmap for each lookup. The lookup
 // is FontDatabase.NominalGlyph, which a program can call too (D57).
+// Upstream moves has_char to src/text/fontdb.rs in f0a35db1, which okage
+// has not ported, and 1d40edd3 makes it reject a last-resort font.
 func hasChar(fontdb *FontDatabase, id FontID, c rune) bool {
 	// Unlike for the main fonts where we use skrifa's owned font abstraction,
 	// here we just call `with_face_data` repeatedly so we don't need to call `to_vec`
 	// for all fallback fonts.
 	// TODO: Cache the charmaps of fallback candidates, building one for every lookup is expensive.
-	_, ok := fontdb.NominalGlyph(id, c)
-	return ok
+	if _, ok := fontdb.NominalGlyph(id, c); !ok {
+		return false
+	}
+	return !isLastResort(fontdb, id)
+}
+
+// isLastResort is is_last_resort in usvg src/text/fontdb.rs. It reports
+// whether the flags of the table head of the face mark a last-resort font.
+//
+// Port: upstream reads the table head with read-fonts. The database reads
+// the flags with the character map of the face (see fontSource.isLastResort).
+func isLastResort(fontdb *FontDatabase, id FontID) bool {
+	return fontdb.faceIsLastResort(id)
 }
