@@ -1013,7 +1013,7 @@ func collectNormals(
 
 		var arclenAccuracy float32
 		{
-			baseArclenAccuracy := float32(0.5)
+			baseArclenAccuracy := float32(0.05)
 			// Accuracy depends on a current scale.
 			// When we have a tiny path scaled by a large value,
 			// we have to increase out accuracy accordingly.
