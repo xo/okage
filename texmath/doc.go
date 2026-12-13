@@ -175,6 +175,10 @@
 //     sets it. In aligned, gathered and
 //     smallmatrix, the length adds to the space between the rows, as
 //     amsmath sets it. The length was set as text before.
+//   - WithScriptSizes gives the sizes of script and scriptscript style, as
+//     \DeclareMathSizes of LaTeX gives them, such as 8 and 6 at 10.95pt.
+//     The size of Layout can already be a fraction, and the source now takes
+//     one too.
 //
 // The commands that KaTeX parses and Parse does not are in
 // test/texmath/katex_parse.txt, with their reasons.

@@ -73,15 +73,22 @@ func cellStyle(s Style) Style {
 // text style, and that size scaled by ScriptPercentScaleDown or
 // ScriptScriptPercentScaleDown for the scripts. It is e.scriptSize and
 // e.scriptScriptSize of the source, with the size of the layout as their
-// argument.
+// argument. At the size of Layout, the sizes of WithScriptSizes come first,
+// as the sizes of Sizes of the source.
 //
 // okage: the source truncates the size of a script to a whole pixel, and
 // uses the size in force, not the text size (math.go:277 and math.go:290).
 func (l *layout) px(s Style) float64 {
 	switch s {
 	case Script:
+		if l.cfg.scriptSize > 0 && l.size == l.base {
+			return l.cfg.scriptSize
+		}
 		return float64(l.size*float64(l.constant(font.ScriptPercentScaleDown))) / 100
 	case ScriptScript:
+		if l.cfg.scriptScriptSize > 0 && l.size == l.base {
+			return l.cfg.scriptScriptSize
+		}
 		return float64(l.size*float64(l.constant(font.ScriptScriptPercentScaleDown))) / 100
 	}
 	return l.size

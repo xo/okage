@@ -118,6 +118,32 @@ func WithDisplayOperatorHeight(v float32) Option {
 	}
 }
 
+// WithScriptSizes sets the sizes of script style and of scriptscript style,
+// in the unit of the size of Layout. TeX sets a formula in three fonts,
+// \textfont, \scriptfont and \scriptscriptfont (tex.web §699-§703), and
+// LaTeX gives their sizes for each size of a class with \DeclareMathSizes
+// (fontmath.ltx): 10, 7 and 5 at 10pt, 10.95, 8 and 6 at 11pt, and 12, 8
+// and 6 at 12pt. A size that is not a positive finite number takes the size
+// of the MATH table: the size of Layout scaled by ScriptPercentScaleDown or
+// ScriptScriptPercentScaleDown. The sizes apply at the size of Layout, and
+// not in the group of a size command such as \large.
+//
+// It is Sizes of the source.
+func WithScriptSizes(script, scriptScript float64) Option {
+	return func(cfg *config) {
+		cfg.scriptSize, cfg.scriptScriptSize = positiveSize(script), positiveSize(scriptScript)
+	}
+}
+
+// positiveSize returns v when it is a positive finite number, and 0
+// otherwise.
+func positiveSize(v float64) float64 {
+	if !(v > 0) || math.IsInf(v, 1) {
+		return 0
+	}
+	return v
+}
+
 // WithLogger sets the logger of the layout. It logs, once for each layout, a
 // character that has no glyph in the face, at the level Warn (D20). The
 // source has no logger, and sets such a character as an empty box.

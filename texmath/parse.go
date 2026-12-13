@@ -87,6 +87,10 @@ type config struct {
 	// okage: the least height of a display operator of
 	// WithDisplayOperatorHeight (D116).
 	opHeight float32
+
+	// The sizes of script and scriptscript style of WithScriptSizes, or 0
+	// for the sizes of the MATH table.
+	scriptSize, scriptScriptSize float64
 }
 
 // newConfig returns the defaults, changed by opts.
