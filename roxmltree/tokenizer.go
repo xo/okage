@@ -442,9 +442,16 @@ func parsePI(s *stream, events xmlEvents) error {
 
 	start := s.Pos()
 	s.Advance(2)
+	targetStart := s.Pos()
 	target, err := s.consumeName()
 	if err != nil {
 		return err
+	}
+	// `PITarget ::= Name - (('X' | 'x') ('M' | 'm') ('L' | 'l'))`:
+	// a target equal to `xml` (case-insensitively) is reserved and not a
+	// valid processing instruction target.
+	if strings.EqualFold(target, "xml") {
+		return errInvalidName(s.GenTextPosFrom(targetStart))
 	}
 	s.skipSpaces()
 	// Port: an empty content is None, as upstream gives.

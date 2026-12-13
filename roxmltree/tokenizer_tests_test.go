@@ -979,6 +979,28 @@ var tokenizerTests = []struct {
 			tError("invalid name token at 1:3"),
 		},
 	},
+	// `xml` in any case is a reserved PITarget and must be rejected.
+	{
+		name: "pi_err_02",
+		text: "<?xml?>",
+		tokens: []testToken{
+			tError("invalid name token at 1:3"),
+		},
+	},
+	{
+		name: "pi_err_03",
+		text: "<?XML?>",
+		tokens: []testToken{
+			tError("invalid name token at 1:3"),
+		},
+	},
+	{
+		name: "pi_err_04",
+		text: "<?XmL data?>",
+		tokens: []testToken{
+			tError("invalid name token at 1:3"),
+		},
+	},
 	{name: "declaration_01", text: "<?xml version=\"1.0\"?>"},
 	{name: "declaration_02", text: "<?xml version='1.0'?>"},
 	{name: "declaration_03", text: "<?xml version='1.0' encoding=\"UTF-8\"?>"},
@@ -1014,7 +1036,7 @@ var tokenizerTests = []struct {
 		name: "declaration_err_07",
 		text: "\n<?xml\n&jg'];",
 		tokens: []testToken{
-			tError("expected '?>' at 3:7"),
+			tError("invalid name token at 2:3"),
 		},
 	},
 	{
