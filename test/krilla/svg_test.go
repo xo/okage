@@ -156,7 +156,6 @@ var svgDifferences = map[string]string{
 	"text/font-variant-numeric/proportional-nums":                  "resvg 8dd99d3b (#1277): Support `font-feature-settings` and `font-variant-numeric`",
 	"text/lengthAdjust/text-on-path":                               "resvg e4496a4d (#1166): Improve text-path positioning accuracy",
 	"text/text/glyph-splitting":                                    "resvg 1d40edd3 (#1290): Skip last-resort fonts in font fallback. usvg 0.51 falls back to the font LastResortTest",
-	"text/text/rotate-on-Arabic":                                   "resvg 1d40edd3 (#1290): Skip last-resort fonts in font fallback. usvg 0.51 falls back to the font LastResortTest",
 	"text/text/xml-lang=ja":                                        "resvg 1d40edd3 (#1290): Skip last-resort fonts in font fallback. usvg 0.51 falls back to the font LastResortTest",
 	"text/textPath/closed-path":                                    "resvg e4496a4d (#1166): Improve text-path positioning accuracy",
 	"text/textPath/complex":                                        "resvg e4496a4d (#1166): Improve text-path positioning accuracy",
@@ -194,9 +193,7 @@ var svgDifferences = map[string]string{
 	"text/textPath/with-transform-outside-a-referenced-path":       "resvg e4496a4d (#1166): Improve text-path positioning accuracy",
 	"text/textPath/with-underline":                                 "resvg e4496a4d (#1166): Improve text-path positioning accuracy",
 	"text/textPath/writing-mode=tb":                                "resvg e4496a4d (#1166): Improve text-path positioning accuracy",
-	"text/writing-mode/mixed-languages-with-tb":                    "resvg 1d40edd3 (#1290): Skip last-resort fonts in font fallback. usvg 0.51 falls back to the font LastResortTest",
 	"text/writing-mode/mixed-languages-with-tb-and-underline":      "resvg 1d40edd3 (#1290): Skip last-resort fonts in font fallback. usvg 0.51 falls back to the font LastResortTest",
-	"text/writing-mode/tb-with-rotate":                             "resvg 1d40edd3 (#1290): Skip last-resort fonts in font fallback. usvg 0.51 falls back to the font LastResortTest",
 	"text/writing-mode/tb-with-rotate-and-underline":               "resvg 1d40edd3 (#1290): Skip last-resort fonts in font fallback. usvg 0.51 falls back to the font LastResortTest",
 }
 

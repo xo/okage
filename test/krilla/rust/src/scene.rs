@@ -156,8 +156,27 @@ pub fn answer_svg(q: &SvgQuestion) -> Result<Vec<u8>, String> {
 fn load_svg(s: &SvgSpec) -> Result<usvg::Tree, String> {
     let data = std::fs::read(&s.file).map_err(|e| format!("reading {}: {e}", s.file))?;
     let mut db = fontdb::Database::new();
+    // fontdb::Database::load_fonts_dir takes the order of read_dir, which
+    // differs from one file system to another. goFontDB loads the fonts of a
+    // folder in the order of their names, so the oracle does the same.
     for d in &s.fonts.dirs {
-        db.load_fonts_dir(d);
+        let entries = std::fs::read_dir(d).map_err(|e| format!("reading {d}: {e}"))?;
+        let mut names = Vec::new();
+        for e in entries {
+            let path = e.map_err(|e| format!("reading {d}: {e}"))?.path();
+            let ext = path
+                .extension()
+                .and_then(|x| x.to_str())
+                .map(|x| x.to_ascii_lowercase());
+            if matches!(ext.as_deref(), Some("ttf" | "ttc" | "otf" | "otc")) {
+                names.push(path);
+            }
+        }
+        names.sort();
+        for p in &names {
+            db.load_font_file(p)
+                .map_err(|e| format!("loading {}: {e}", p.display()))?;
+        }
     }
     for f in &s.fonts.files {
         db.load_font_file(f).map_err(|e| format!("loading {f}: {e}"))?;
