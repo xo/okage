@@ -45,7 +45,7 @@ type ColorGlyphStyle struct {
 //
 // Each call parses the glyph again and returns a new tree, which the caller
 // can keep.
-func (db *FontDatabase) ColorGlyph(id FontID, glyph GlyphID, style ColorGlyphStyle) (*Tree, bool) {
+func (db *FontDatabase) ColorGlyph(id FontKey, glyph GlyphID, style ColorGlyphStyle) (*Tree, bool) {
 	pf, ok := db.withFaceData(id)
 	if !ok {
 		return nil, false

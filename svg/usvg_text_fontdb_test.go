@@ -29,7 +29,7 @@ func queryPostScriptName(t *testing.T, db *FontDatabase, query FontQuery) string
 // TestFontDatabaseQuery checks the faces and the CSS matching of the font
 // database.
 func TestFontDatabaseQuery(t *testing.T) {
-	db := writeFontDB()
+	db := writeFonts()
 	if db.Len() < 20 {
 		t.Fatalf("Len() = %d, want the faces of testdata/fonts", db.Len())
 	}
@@ -139,9 +139,9 @@ func TestFontDatabaseLoadUserFonts(t *testing.T) {
 	if db.Len() != 4 {
 		t.Fatalf("Len() = %d, want 4", db.Len())
 	}
-	got, index, ok := db.FaceData(0)
-	if !ok || index != 0 || !bytes.Equal(got, data) {
-		t.Errorf("FaceData(0) = %d bytes, %d, %t, want the %d bytes of the file", len(got), index, ok, len(data))
+	got, ok := db.Load(0)
+	if !ok || got.Index != 0 || !bytes.Equal(got.Data, data) {
+		t.Errorf("Load(0) = %d bytes, %d, %t, want the %d bytes of the file", len(got.Data), got.Index, ok, len(data))
 	}
 	if _, ok := db.withFaceData(0); !ok {
 		t.Error("withFaceData(0) = false, want true")

@@ -16,7 +16,9 @@ to a program.
 
 1. `FontDatabase.FaceFont(id)` returns the `*font.Font` of `typesetting` that
    the database parses once for each font file and keeps. The layout of text
-   of `svg` reads the same font. A `*font.Font` is safe for concurrent use.
+   of `svg` reads the same font when the database is its font resolver
+   (D118). A `*font.Font` is safe for concurrent use. Since D118, `id` is a
+   `FontKey`, the key of the face in the database.
 2. `FontDatabase.NewFace(id, variations)` returns a new `*font.Face` of that
    font. It keeps only the axes that the font has, and it limits each value
    to the range of its axis, as the font instance of the layout does. A
@@ -24,9 +26,9 @@ to a program.
    face, and the caller keeps it.
 3. `FontDatabase.NominalGlyph(id, c)` looks up a character in the cmap that
    the database reads once for each font file, from the tables cmap and OS/2
-   only. It does not parse the whole face. `DefaultFallbackSelector` looks up
-   each character with it. The selector read the same cmap before, through a
-   private method, so its result does not change.
+   only. It does not parse the whole face. `FontDatabase.SelectFallback`
+   looks up each character with it. The selector read the same cmap before,
+   through a private method, so its result does not change.
 4. `FontDatabase.FaceMetrics(id, variations)` returns a `FontMetrics` in font
    units: the units per em, the ascent, the descent, the x-height, the
    position and the thickness of the underline, the position of the line

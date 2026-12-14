@@ -206,7 +206,7 @@ func convertTextNode(
 		layouted:             nil,
 	}
 
-	if !convertText(text, &state.opt.fontResolver, cache) {
+	if !convertText(text, state.opt.fontResolver, cache) {
 		return
 	}
 

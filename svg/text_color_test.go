@@ -13,15 +13,15 @@ import (
 // color font file, with Noto Sans as the default family.
 func colorFontOptions(t *testing.T, file string) []Option {
 	t.Helper()
-	opts := []Option{WithFontFamily("Noto Sans")}
+	db := NewFontDatabase()
 	for _, name := range []string{"NotoSans-Regular.ttf", file} {
 		data, err := os.ReadFile("testdata/fonts/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		opts = append(opts, WithFontFile(data))
+		db.LoadFontData(data)
 	}
-	return opts
+	return []Option{WithFontFamily("Noto Sans"), WithFontResolver(db)}
 }
 
 // glyphIDs returns the text and the glyph ID of each glyph of run.
@@ -38,7 +38,7 @@ func glyphIDs(run *TextRun) map[string]GlyphID {
 // TestShapeTextAppendPathKeepsRun checks that AppendPath does not move the
 // outlines of the run, so that a second call gives the same path.
 func TestShapeTextAppendPathKeepsRun(t *testing.T) {
-	run, err := ShapeText("Wx", TextStyle{Family: "Noto Sans", Size: 20}, WithFontDatabase(writeFontDB()))
+	run, err := ShapeText("Wx", TextStyle{Family: "Noto Sans", Size: 20}, WithFontResolver(writeFonts()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestShapeTextColorGlyphs(t *testing.T) {
 
 // TestShapeTextColorGlyphsNone checks a run without color glyphs.
 func TestShapeTextColorGlyphsNone(t *testing.T) {
-	run, err := ShapeText("Wx", TextStyle{Family: "Noto Sans", Size: 20}, WithFontDatabase(writeFontDB()))
+	run, err := ShapeText("Wx", TextStyle{Family: "Noto Sans", Size: 20}, WithFontResolver(writeFonts()))
 	if err != nil {
 		t.Fatal(err)
 	}

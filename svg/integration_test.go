@@ -59,9 +59,9 @@ import (
 // diffsDir is the folder of the flag -svg.diffs.
 var diffsDir = flag.String("svg.diffs", "", "write the diff image of each test that differs to this folder")
 
-// globalFontDB is GLOBAL_FONTDB in resvg tests/integration/main.rs. It loads
+// globalFonts is GLOBAL_FONTS in resvg tests/integration/main.rs. It loads
 // the fonts of testdata/fonts in a deterministic order.
-var globalFontDB = sync.OnceValue(func() *svg.FontDatabase {
+var globalFonts = sync.OnceValue(func() *svg.FontDatabase {
 	fontdb := svg.NewFontDatabase()
 	// Load fonts in a deterministic order.
 	entries, err := os.ReadDir(filepath.Join(testdataDir, "fonts"))
@@ -401,7 +401,7 @@ func renderInner(t *testing.T, tt renderTest, svgData []byte) (int, int, *svg.Tr
 	logger := slog.New(slog.NewTextHandler(testLogWriter{t}, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	tree, err := svg.FromData(svgData,
 		svg.WithResourcesDir(filepath.Dir(svgPath)),
-		svg.WithFontDatabase(globalFontDB()),
+		svg.WithFontResolver(globalFonts()),
 		svg.WithLogger(logger))
 	if err != nil {
 		t.Fatal(err)

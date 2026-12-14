@@ -47,7 +47,7 @@ var fontDB = sync.OnceValue(func() *svg.FontDatabase {
 // objects.
 func drawFile(tb testing.TB, data []byte, dir string, opts ...Option) ([]byte, error) {
 	tb.Helper()
-	tree, err := svg.FromData(data, svg.WithResourcesDir(dir), svg.WithFontDatabase(fontDB()))
+	tree, err := svg.FromData(data, svg.WithResourcesDir(dir), svg.WithFontResolver(fontDB()))
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +240,7 @@ func FuzzDraw(f *testing.F) {
 		f.Fatal(err)
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
-		tree, err := svg.FromData(data, svg.WithFontDatabase(fontDB()))
+		tree, err := svg.FromData(data, svg.WithFontResolver(fontDB()))
 		if err != nil {
 			return
 		}

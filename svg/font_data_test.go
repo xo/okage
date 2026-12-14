@@ -41,11 +41,11 @@ func shapeTestFont(t *testing.T, name string) string {
 		t.Fatalf("expected 1 face, got %d", len(ids))
 	}
 	face, _ := db.Face(ids[0])
-	sfnt, _, ok := db.FaceData(ids[0])
-	if !ok || !bytes.HasPrefix(sfnt, []byte{0, 1, 0, 0}) {
-		t.Errorf("FaceData does not give TrueType data")
+	sfnt, ok := db.Load(ids[0])
+	if !ok || !bytes.HasPrefix(sfnt.Data, []byte{0, 1, 0, 0}) {
+		t.Errorf("Load does not give TrueType data")
 	}
-	run, err := ShapeText("Hamburgefonstiv", TextStyle{Family: `"` + face.Families[0].Name + `"`, Size: 48}, WithFontDatabase(db))
+	run, err := ShapeText("Hamburgefonstiv", TextStyle{Family: `"` + face.Families[0].Name + `"`, Size: 48}, WithFontResolver(db))
 	if err != nil {
 		t.Fatal(err)
 	}

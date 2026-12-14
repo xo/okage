@@ -540,7 +540,9 @@ func TestFlattenedTextShouldInheritAbsoluteTransform(t *testing.T) {
     </svg>
     `
 
-	tree, err := FromStr(svg, WithFontFS(os.DirFS("testdata/fonts")), WithFontFamily("Noto Sans"))
+	fontdb := NewFontDatabase()
+	fontdb.LoadFontsFS(os.DirFS("testdata/fonts"), ".")
+	tree, err := FromStr(svg, WithFontFamily("Noto Sans"), WithFontResolver(fontdb))
 	if err != nil {
 		t.Fatal(err)
 	}

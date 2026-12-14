@@ -29,8 +29,8 @@ import (
 
 // This file ports usvg src/text/layout.rs.
 //
-// Port: go-text takes the place of the crates of text (D9). The font database
-// of usvg_text_fontdb.go is fontdb, the package harfbuzz of go-text is
+// Port: go-text takes the place of the crates of text (D9). The package
+// harfbuzz of go-text is
 // harfrust, the package bidi of go-text is unicode-bidi, the package language
 // of go-text is unicode-script, and the table of usvg_text_orientation.go is
 // unicode-vo. The metrics of skrifa are read from the tables of the font,
@@ -59,10 +59,9 @@ type PositionedGlyph struct {
 	// Text is the text from the original string that corresponds to that
 	// glyph.
 	Text string
-	// Font is the ID of the font the glyph should be taken from. Can be used
-	// with the [font database of the tree](crate::Tree::fontdb) this glyph
-	// is part of.
-	Font FontID
+	// Font is the font the glyph should be taken from. Its data is
+	// available via [Tree.Font].
+	Font FontKey
 }
 
 // FontSize is PositionedGlyph::font_size in usvg src/text/layout.rs. It
@@ -259,7 +258,7 @@ func (c *glyphCluster) clone() glyphCluster {
 // Port: opt holds the logger (D20).
 func layoutText(
 	textNode *Text,
-	resolver *FontResolver,
+	resolver FontResolver,
 	fonts *fontCache,
 	opt *options,
 ) ([]Span, NonZeroRect, bool) {
@@ -267,12 +266,20 @@ func layoutText(
 		chunk := &textNode.chunks[i]
 		for j := range chunk.spans {
 			span := &chunk.spans[j]
-			key := span.font.key()
-			if _, ok := fonts.resolved[key]; !ok {
-				if id, ok := resolver.selectFont(&span.font, fonts.fontdb, opt); ok {
-					if font, ok := resolveFont(id, span.font.variations, fonts); ok {
-						fonts.resolved[key] = font
+			fontKey := span.font.key()
+			if _, ok := fonts.resolved[fontKey]; !ok {
+				key, ok := resolver.SelectFont(&span.font)
+				if !ok {
+					names := make([]string, len(span.font.families))
+					for k, f := range span.font.families {
+						names[k] = f.String()
 					}
+					opt.warnf("No match for '%s' font-family.", strings.Join(names, ", "))
+					continue
+				}
+
+				if font, ok := resolveFont(key, span.font.variations, resolver, fonts); ok {
+					fonts.resolved[fontKey] = font
 				}
 			}
 		}
@@ -1067,7 +1074,7 @@ func collectNormals(
 //nolint:dupword // the comments of upstream
 func processChunk(
 	chunk *TextChunk,
-	resolver *FontResolver,
+	resolver FontResolver,
 	fonts *fontCache,
 	opt *options,
 ) []glyphCluster {
@@ -1122,7 +1129,7 @@ func processChunk(
 			span.applyKerning,
 			span.fontFeatures,
 			span.language,
-			span.font.variations,
+			&span.font,
 			span.fontSize.Get(),
 			span.fontOpticalSizing,
 			resolver,
@@ -1391,7 +1398,7 @@ func formGlyphClusters(glyphs []glyph, text string, fontSize float32) glyphClust
 			spanTs:     path.DefaultTransform(),
 			unitsPerEm: glyph.font.unitsPerEm,
 			fontSize:   fontSize,
-			Font:       glyph.font.id,
+			Font:       glyph.font.key,
 			Text:       glyph.text,
 			ID:         glyph.id,
 		})
@@ -1759,8 +1766,8 @@ func toGoTextVariations(variations []FontVariation) []font.Variation {
 //
 // Port: font.metrics() becomes newFontMetrics, and font.style_metrics()
 // becomes newStyleMetrics, at the coordinates of the face of the instance.
-func resolveFont(id FontID, variations []FontVariation, fonts *fontCache) (*resolvedFont, bool) {
-	l, ok := fonts.load(id)
+func resolveFont(key FontKey, variations []FontVariation, resolver FontResolver, fonts *fontCache) (*resolvedFont, bool) {
+	l, ok := fonts.load(key, resolver)
 	if !ok {
 		return nil, false
 	}
@@ -1837,7 +1844,7 @@ func resolveFont(id FontID, variations []FontVariation, fonts *fontCache) (*reso
 	}
 
 	return &resolvedFont{
-		id:                  id,
+		key:                 key,
 		unitsPerEm:          unitsPerEm,
 		ascent:              asI16(round32(ascent)),
 		descent:             asI16(round32(descent)),
@@ -1880,13 +1887,14 @@ func shapeText(
 	applyKerning bool,
 	features []FontFeature,
 	lang string,
-	variations []FontVariation,
+	spanFont *Font,
 	fontSize float32,
 	fontOpticalSizing FontOpticalSizing,
-	resolver *FontResolver,
+	resolver FontResolver,
 	fonts *fontCache,
 	opt *options,
 ) []glyph {
+	variations := spanFont.variations
 	shapingVariations := withOpticalSizing(variations, fontOpticalSizing, fontSize)
 
 	glyphs := shapeTextWithFont(
@@ -1901,7 +1909,7 @@ func shapeText(
 	)
 
 	// Remember all fonts used for shaping.
-	usedFonts := []FontID{font.id}
+	usedFonts := []FontKey{font.key}
 
 	// Port: upstream stops at the first missing character that no fallback
 	// font draws, so the characters after it get no fallback. okage skips such
@@ -1936,12 +1944,12 @@ outer:
 			break outer
 		}
 
-		id, ok := resolver.selectFallback(missing, usedFonts, fonts.fontdb, opt)
-		if !ok || slices.Contains(usedFonts, id) {
+		key, ok := resolver.SelectFallback(missing, spanFont, usedFonts)
+		if !ok || slices.Contains(usedFonts, key) {
 			unresolved = append(unresolved, missing)
 			continue
 		}
-		fallbackFont, ok := resolveFont(id, variations, fonts)
+		fallbackFont, ok := resolveFont(key, variations, resolver, fonts)
 		if !ok {
 			unresolved = append(unresolved, missing)
 			continue
@@ -1981,7 +1989,7 @@ outer:
 		glyphs, ranks = replaceMissingClusters(glyphs, ranks, fallbackGlyphs, newRanks)
 
 		// Remember this font.
-		usedFonts = append(usedFonts, fallbackFont.id)
+		usedFonts = append(usedFonts, fallbackFont.key)
 	}
 
 	// Warn about missing glyphs.
@@ -2101,7 +2109,7 @@ func fallbackRanks(text string, glyphs []glyph, fonts *fontCache) []fallbackRank
 		case slices.ContainsFunc(cluster, func(g glyph) bool { return g.isMissing() }):
 			rank = rankMissing
 		case strings.ContainsRune(clusterText, 0xFE0F) &&
-			!slices.ContainsFunc(cluster, func(g glyph) bool { return fonts.hasColorGlyph(g.font.id, g.id) }):
+			!slices.ContainsFunc(cluster, func(g glyph) bool { return fonts.hasColorGlyph(g.font.key, g.id) }):
 			rank = rankNotEmoji
 		case isEmojiSequence(clusterText) && advancingGlyphs(cluster) > 1:
 			rank = rankNotEmoji
@@ -2261,7 +2269,7 @@ func shapeTextWithFont(
 	variations []FontVariation,
 	fonts *fontCache,
 ) []glyph {
-	l, ok := fonts.load(font.id)
+	l, ok := fonts.get(font.key)
 	if !ok {
 		return nil
 	}
@@ -2470,7 +2478,7 @@ func (g *glyph) isMissing() bool {
 //
 //nolint:dupword // the comments of upstream
 type resolvedFont struct {
-	id FontID
+	key FontKey
 
 	unitsPerEm uint16
 

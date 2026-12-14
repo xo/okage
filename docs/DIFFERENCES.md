@@ -213,6 +213,15 @@ okage differs from upstream only where a decision says so:
     and its fill panics. A hairline without anti-aliasing skips a pixel past
     the right side on the last row of the pixmap, where tiny-skia panics.
     Each image that tiny-skia draws keeps its bytes (D107).
+27. The font API of `svg` follows the `FontResolver` of usvg. The
+    `Resolvers` of usvg are the options `WithImageHrefResolver` and
+    `WithFontResolver` of the parser. `FontDatabase`, the port of fontdb, is
+    the `FontdbResolver` of usvg itself, with no separate type. Its faces
+    have the keys of `FontdbResolver`, and `FontKey` takes the place of the
+    ID of fontdb. The data of a face of a `FontDatabase` shares the font
+    that the database parsed once, so the layout of text does not parse it
+    again. The fallback of the database logs its warning to the logger of
+    `WithFontDatabaseLogger` (D118).
 
 When upstream changes the code of a difference, okage removes its own code
 and ports the change of upstream. D40 gives the steps for items 7 and 8, and
@@ -230,7 +239,10 @@ okage also adds APIs that upstream does not have:
    list of common fonts that is installed. The package registers the format
    `svg` with `image.RegisterFormat`, so `image.Decode` reads SVG data (D36).
    `FontDatabase.LoadOSFonts` loads the same fonts into a database of the
-   program (D46).
+   program (D46). The options `WithFontFile`, `WithFontFS` and the options of
+   the generic families add fonts to the database of the renderer and set
+   its families. The parser ignores them, and takes its fonts from
+   `WithFontResolver` (D118).
 3. `svg.ShapeText` lays out a run of text with the fonts, the fallback and
    the shaping of `svg`, and gives its advance width and the outlines of its
    glyphs as a path, so that a program can draw text without SVG data (D37).

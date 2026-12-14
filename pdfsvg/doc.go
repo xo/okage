@@ -39,9 +39,8 @@
 // # The differences from krilla-svg
 //
 // krilla-svg requires usvg 0.51 since the commit eaf38bbe of krilla. The
-// tree of svg follows a later usvg (D62), without the font resolver of the
-// commit f0a35db1 of resvg. Each change that the tree of svg needs has a
-// comment that starts with "okage:":
+// tree of svg follows a later usvg (D62). Each change that the tree of svg
+// needs has a comment that starts with "okage:":
 //
 //  1. usvg has the blend mode PlusLighter, which PDF does not have.
 //     krilla-svg draws it as the blend mode Normal. A group blends with the
@@ -51,10 +50,6 @@
 //     the code of filter.go. The image holds the opacity, the clip path and
 //     the mask of the range. renderRoot draws a root, where upstream calls
 //     render of group.rs.
-//  2. svg has no font resolver. The font database of the tree is the
-//     FontDatabase of svg, where krilla-svg takes the fonts from the font
-//     resolver of the tree, and the tags of the axes of a variable font
-//     come from its table fvar, where upstream reads them with skrifa.
 //
 // The port also differs in these ways:
 //
@@ -74,4 +69,6 @@
 //  4. convertPaint takes the surface, and makes a StreamBuilder only for a
 //     pattern. Upstream makes one for each paint, and a StreamBuilder that
 //     is not finished writes nothing.
+//  5. The tags of the axes of a variable font come from its table fvar,
+//     where upstream reads them with skrifa.
 package pdfsvg

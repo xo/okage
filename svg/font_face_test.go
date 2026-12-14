@@ -15,10 +15,10 @@ import (
 
 // testFontDB returns a database of the files of testdata/fonts, with the ID
 // of the first face of each file.
-func testFontDB(t *testing.T, names ...string) (*FontDatabase, []FontID) {
+func testFontDB(t *testing.T, names ...string) (*FontDatabase, []FontKey) {
 	t.Helper()
 	db := NewFontDatabase()
-	ids := make([]FontID, 0, len(names))
+	ids := make([]FontKey, 0, len(names))
 	for _, name := range names {
 		data, err := os.ReadFile("testdata/fonts/" + name)
 		if err != nil {
@@ -74,8 +74,8 @@ func TestFaceFont(t *testing.T) {
 // instance of the layout: the axes of the font only, within their ranges.
 func TestNewFaceVariations(t *testing.T) {
 	db, ids := testFontDB(t, "RobotoFlex.subset.ttf")
-	cache := newFontCache(db, newOptions())
-	l, ok := cache.load(ids[0])
+	cache := newFontCache(newOptions())
+	l, ok := cache.load(ids[0], db)
 	if !ok {
 		t.Fatal("no font")
 	}
@@ -109,7 +109,7 @@ func TestNominalGlyph(t *testing.T) {
 	}
 	db := NewFontDatabase()
 	db.LoadFontsFS(fstest.MapFS{"NotoSans-Regular.ttf": {Data: data}}, ".")
-	id := FontID(0)
+	id := FontKey(0)
 	chars := []rune{'A', 'z', 'б', 0x1F600, 0x10FFFF}
 	type result struct {
 		g  GlyphID
@@ -138,14 +138,14 @@ func TestNominalGlyph(t *testing.T) {
 	}
 }
 
-// TestDefaultFallbackSelectorReadsCmap checks that the fallback selector
-// finds a face with the character map of the database, and does not parse
-// the faces that it looks at.
-func TestDefaultFallbackSelectorReadsCmap(t *testing.T) {
+// TestSelectFallbackReadsCmap checks that the fallback selector finds a
+// face with the character map of the database, and does not parse the faces
+// that it looks at.
+func TestSelectFallbackReadsCmap(t *testing.T) {
 	db, ids := testFontDB(t, "NotoSans-Regular.ttf", "MPLUS1p-Regular.ttf")
-	id, ok := DefaultFallbackSelector(nil)('あ', ids[:1], db)
+	id, ok := db.SelectFallback('あ', &Font{}, ids[:1])
 	if !ok || id != ids[1] {
-		t.Fatalf("DefaultFallbackSelector = %d, %v, want %d, true", id, ok, ids[1])
+		t.Fatalf("SelectFallback = %d, %v, want %d, true", id, ok, ids[1])
 	}
 	if face, _ := db.Face(ids[1]); face.source.faces != nil {
 		t.Error("the selector parsed the face of the fallback")
@@ -160,7 +160,7 @@ func TestFaceMetrics(t *testing.T) {
 	if !ok {
 		t.Fatal("FaceMetrics is false")
 	}
-	f, ok := resolveFont(ids[0], nil, newFontCache(db, newOptions()))
+	f, ok := resolveFont(ids[0], nil, db, newFontCache(newOptions()))
 	if !ok {
 		t.Fatal("no resolved font")
 	}
@@ -183,7 +183,7 @@ func TestFaceMetrics(t *testing.T) {
 		t.Errorf("FaceMetrics = %+v, want the metrics of Noto Sans", m)
 	}
 
-	run, err := ShapeText("x", TextStyle{Family: "Noto Sans", Size: 100}, WithFontDatabase(db))
+	run, err := ShapeText("x", TextStyle{Family: "Noto Sans", Size: 100}, WithFontResolver(db))
 	if err != nil {
 		t.Fatal(err)
 	}

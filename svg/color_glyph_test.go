@@ -73,7 +73,7 @@ func TestColorGlyph(t *testing.T) {
 
 			face, _ := db.Face(ids[0])
 			family := `"` + face.Families[0].Name + `"`
-			run, err := ShapeText(string(emoji), TextStyle{Family: family, Size: 20}, WithFontDatabase(db))
+			run, err := ShapeText(string(emoji), TextStyle{Family: family, Size: 20}, WithFontResolver(db))
 			if err != nil {
 				t.Fatal(err)
 			}

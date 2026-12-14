@@ -95,7 +95,7 @@ func textSVG(t *testing.T, name, text string) {
 	data := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" font-family="Noto Sans" font-size="20" text-anchor="middle">
             %s
         </svg>`, text)
-	tree, err := svg.FromStr(data, svg.WithFontDatabase(svgFonts()))
+	tree, err := svg.FromStr(data, svg.WithFontResolver(svgFonts()))
 	if err != nil {
 		t.Fatal(err)
 	}

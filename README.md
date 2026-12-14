@@ -154,6 +154,10 @@ if err != nil {
 
 <img src="docs/images/text.png" alt="Hello in English, Arabic and Japanese" width="480"/>
 
+The font options of the renderer do not apply to the functions of the
+parser, such as `svg.FromData`. These take their fonts from
+`svg.WithFontResolver`. A `svg.FontDatabase` is such a resolver.
+
 `svg.ShapeText` gives the glyphs and the outlines of a run of text without
 SVG data. The package `typesetting/shaping` gives the line breaks and the
 shaping of whole paragraphs.

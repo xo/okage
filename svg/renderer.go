@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"io"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -53,10 +54,13 @@ func DecodeConfig(r io.Reader) (image.Config, error) {
 // makes one. A Renderer is safe for concurrent use, and its calls share one
 // font database.
 //
-// Unless WithLoadSystemFonts(false) or WithFontDatabase is given, the first
-// call loads the fonts of the system and of the home directory, and sets each
-// generic family to the first of its candidates that the database holds. See
-// SerifCandidates and the other lists of candidates.
+// Unless WithFontResolver is given, the first call makes a FontDatabase. It
+// loads the fonts of WithFontFile and WithFontFS into it, and then the fonts
+// of the system and of the home directory, unless WithLoadSystemFonts(false)
+// is given. It then sets each generic family to the first of its candidates
+// that the database holds. See SerifCandidates and the other lists of
+// candidates. With WithFontResolver, the renderer takes its fonts from that
+// resolver, and the font options of the renderer do nothing (D118).
 type Renderer struct {
 	opts []Option
 	once sync.Once
@@ -79,12 +83,16 @@ func (r *Renderer) options() *options {
 // generic families.
 func (r *Renderer) init() {
 	o := newOptions(r.opts...)
-	if !o.render.customFontDB {
-		db := o.fontdbMut()
+	if !o.render.customFonts {
+		db := NewFontDatabase(WithFontDatabaseLogger(o.logger))
+		for _, load := range o.render.fontLoads {
+			load(db)
+		}
 		if !o.render.noSystemFonts {
 			db.LoadOSFonts()
 		}
 		resolveGenericFamilies(db, o)
+		o.fontResolver = db
 	}
 	r.opt = o
 }
@@ -93,10 +101,9 @@ func (r *Renderer) init() {
 // expensive part of a render. A program that needs the size of the image and
 // the image itself keeps the Document and does not parse data twice.
 func (r *Renderer) Parse(data []byte) (*Document, error) {
-	// A copy of the options that does not own the database, so that a parse
-	// that changes the database changes a copy of it.
+	// A copy of the options, so that a parse never changes the options of
+	// the renderer.
 	opt := *r.options()
-	opt.fontdbOwned = false
 	tree, err := fromData(data, &opt)
 	if err != nil {
 		return nil, err
@@ -225,9 +232,14 @@ type renderOptions struct {
 	// noSystemFonts is true after WithLoadSystemFonts(false).
 	noSystemFonts bool
 
-	// customFontDB is true after WithFontDatabase. The renderer then loads
+	// customFonts is true after WithFontResolver. The renderer then loads
 	// no font and sets no family.
-	customFontDB bool
+	customFonts bool
+
+	// fontLoads holds, in the order of the options, the changes of
+	// WithFontFile, WithFontFS and the options of the generic families to
+	// the font database that the renderer makes.
+	fontLoads []func(*FontDatabase)
 
 	// fontFamilySet is true after WithFontFamily, and families holds a bit
 	// for each generic family that an option set.
@@ -293,6 +305,90 @@ func WithTransform(transform Transform) Option {
 func WithLoadSystemFonts(load bool) Option {
 	return func(o *options) {
 		o.render.noSystemFonts = !load
+	}
+}
+
+// WithFontFile loads a font file, given as its bytes, into the font database
+// that the renderer makes, as FontDatabase.LoadFontData does. A collection
+// loads each of its faces. The database keeps data, so the caller must not
+// change it afterwards. The renderer loads these fonts before the fonts of
+// the system. The parser ignores this option. Give the parser a FontDatabase
+// with WithFontResolver instead (D118).
+func WithFontFile(data []byte) Option {
+	return func(o *options) {
+		o.render.fontLoads = append(o.render.fontLoads, func(db *FontDatabase) {
+			db.LoadFontData(data)
+		})
+	}
+}
+
+// WithFontFS loads each font file of fsys, in its folders too, into the font
+// database that the renderer makes, as FontDatabase.LoadFontsFS does. It
+// reads the files whose names end in .ttf, .ttc, .otf or .otc. Use
+// os.DirFS for a folder of the operating system. The parser ignores this
+// option (D118).
+func WithFontFS(fsys fs.FS) Option {
+	return func(o *options) {
+		o.render.fontLoads = append(o.render.fontLoads, func(db *FontDatabase) {
+			db.LoadFontsFS(fsys, ".")
+		})
+	}
+}
+
+// WithSerifFamily sets the family of the generic family serif in the font
+// database that the renderer makes, as FontDatabase.SetSerifFamily does.
+// The renderer then does not choose a candidate for it. The parser ignores
+// this option (D118).
+//
+// Default: the first of SerifCandidates that the database holds.
+func WithSerifFamily(family string) Option {
+	return withGenericFamily(familySerifSet, func(db *FontDatabase) { db.SetSerifFamily(family) })
+}
+
+// WithSansSerifFamily sets the family of the generic family sans-serif in
+// the font database that the renderer makes, as
+// FontDatabase.SetSansSerifFamily does. The parser ignores this option
+// (D118).
+//
+// Default: the first of SansSerifCandidates that the database holds.
+func WithSansSerifFamily(family string) Option {
+	return withGenericFamily(familySansSerifSet, func(db *FontDatabase) { db.SetSansSerifFamily(family) })
+}
+
+// WithCursiveFamily sets the family of the generic family cursive in the
+// font database that the renderer makes, as FontDatabase.SetCursiveFamily
+// does. The parser ignores this option (D118).
+//
+// Default: the first of CursiveCandidates that the database holds.
+func WithCursiveFamily(family string) Option {
+	return withGenericFamily(familyCursiveSet, func(db *FontDatabase) { db.SetCursiveFamily(family) })
+}
+
+// WithFantasyFamily sets the family of the generic family fantasy in the
+// font database that the renderer makes, as FontDatabase.SetFantasyFamily
+// does. The parser ignores this option (D118).
+//
+// Default: the first of FantasyCandidates that the database holds.
+func WithFantasyFamily(family string) Option {
+	return withGenericFamily(familyFantasySet, func(db *FontDatabase) { db.SetFantasyFamily(family) })
+}
+
+// WithMonospaceFamily sets the family of the generic family monospace in the
+// font database that the renderer makes, as
+// FontDatabase.SetMonospaceFamily does. The parser ignores this option
+// (D118).
+//
+// Default: the first of MonospaceCandidates that the database holds.
+func WithMonospaceFamily(family string) Option {
+	return withGenericFamily(familyMonospaceSet, func(db *FontDatabase) { db.SetMonospaceFamily(family) })
+}
+
+// withGenericFamily returns the option that records the bit of a generic
+// family and the change set to the font database of the renderer.
+func withGenericFamily(bit uint8, set func(*FontDatabase)) Option {
+	return func(o *options) {
+		o.render.fontLoads = append(o.render.fontLoads, set)
+		o.render.families |= bit
 	}
 }
 

@@ -16,7 +16,7 @@ import (
 
 func TestGenID(t *testing.T) {
 	doc := mustParseTree(t, `<svg xmlns="http://www.w3.org/2000/svg"><g id="linearGradient1"/><g id="mask2"/></svg>`)
-	c := newConverterCache(doc, NewFontDatabase())
+	c := newConverterCache(doc)
 	for _, tc := range []struct {
 		gen  func() nonEmptyString
 		want string

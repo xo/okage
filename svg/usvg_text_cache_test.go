@@ -50,7 +50,8 @@ func TestBitmapStrikesEBDT(t *testing.T) {
 		}
 	}
 
-	fonts := newFontCache(db, newOptions())
+	fonts := newFontCache(newOptions())
+	fonts.load(id, db)
 	if img, ok := fonts.raster(id, 0); ok || img != nil {
 		t.Error("raster draws a mask of EBDT")
 	}

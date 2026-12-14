@@ -71,9 +71,7 @@ func renderText(text *svg.Text, surface *pdf.Surface, pc *processContext) {
 	drawRun(run, surface, pc)
 }
 
-// continuesRun is continues_run in krilla-svg src/text.rs. Upstream compares
-// the FontKey of usvg 0.51, and the port compares the FontID of svg, which
-// identifies a face in the same way.
+// continuesRun is continues_run in krilla-svg src/text.rs.
 func continuesRun(prevSpan *svg.Span, prev *svg.PositionedGlyph, span *svg.Span, glyph *svg.PositionedGlyph) bool {
 	a, b := prev.Transform(), glyph.Transform()
 
@@ -210,33 +208,31 @@ func drawGlyphs(run []runGlyph, surface *pdf.Surface, pc *processContext) {
 	surface.Pop()
 }
 
-// fonts is Fonts in krilla-svg src/text.rs. Upstream holds a mutable
-// borrow of the font database, because fontdb shares the data of a face
-// through it. The database of svg does not need it.
+// fonts is Fonts in krilla-svg src/text.rs.
 //
 // Manages the krilla fonts used by an SVG.
 type fonts struct {
-	db            *svg.FontDatabase
+	tree          *svg.Tree
 	fonts         map[string]*pdf.Font
-	supportedAxes map[svg.FontID][][4]byte
+	supportedAxes map[svg.FontKey][][4]byte
 }
 
 // newFonts is Fonts::new in krilla-svg src/text.rs.
-func newFonts(db *svg.FontDatabase) *fonts {
+func newFonts(tree *svg.Tree) *fonts {
 	return &fonts{
-		db:            db,
+		tree:          tree,
 		fonts:         map[string]*pdf.Font{},
-		supportedAxes: map[svg.FontID][][4]byte{},
+		supportedAxes: map[svg.FontKey][][4]byte{},
 	}
 }
 
 // fontInstanceKey is the key of the type FontInstance of upstream in the
-// map of the fonts: the ID of a face and its variations. It writes the bits
+// map of the fonts: the key of a face and its variations. It writes the bits
 // of each value, as the derived Hash of FontVariation does.
 //
 // Identifies a font at specific variation coordinates.
-func fontInstanceKey(id svg.FontID, variations []svg.FontVariation) string {
-	b := binary.LittleEndian.AppendUint32(nil, uint32(id))
+func fontInstanceKey(key svg.FontKey, variations []svg.FontVariation) string {
+	b := binary.LittleEndian.AppendUint64(nil, uint64(key))
 	for _, v := range variations {
 		b = append(b, v.Tag[:]...)
 		b = binary.LittleEndian.AppendUint32(b, math.Float32bits(v.Value))
@@ -247,25 +243,25 @@ func fontInstanceKey(id svg.FontID, variations []svg.FontVariation) string {
 // retrieve is Fonts::retrieve in krilla-svg src/text.rs. It returns nil
 // where upstream returns None.
 //
-// Retrieves the font identified by `id` from the cache or loads it.
-func (f *fonts) retrieve(span *svg.Span, id svg.FontID) *pdf.Font {
-	variations := f.resolveVariations(span, id)
-	key := fontInstanceKey(id, variations)
-	if font, ok := f.fonts[key]; ok {
+// Retrieves the font identified by `key` from the cache or loads it.
+func (f *fonts) retrieve(span *svg.Span, key svg.FontKey) *pdf.Font {
+	variations := f.resolveVariations(span, key)
+	instance := fontInstanceKey(key, variations)
+	if font, ok := f.fonts[instance]; ok {
 		return font
 	}
 	var font *pdf.Font
-	if fontData, index, ok := f.db.FaceData(id); ok {
+	if data, ok := f.tree.Font(key); ok {
 		coords := make([]pdf.VariationCoord, len(variations))
 		for i, v := range variations {
 			coords[i] = pdf.VariationCoord{Tag: pdf.Tag(v.Tag), Value: v.Value}
 		}
-		if ft, err := pdf.NewFont(fontData, int(index), pdf.WithVariations(coords...)); err == nil {
+		if ft, err := pdf.NewFont(data.Data, int(data.Index), pdf.WithVariations(coords...)); err == nil {
 			font = ft
 		}
 	}
 
-	f.fonts[key] = font
+	f.fonts[instance] = font
 	return font
 }
 
@@ -274,13 +270,13 @@ func (f *fonts) retrieve(span *svg.Span, id svg.FontID) *pdf.Font {
 //
 // Resolves which variations are applicable for the given font (filtering
 // out undefined axis values and taking into account optical sizing).
-func (f *fonts) resolveVariations(span *svg.Span, id svg.FontID) []svg.FontVariation {
-	supportedAxes, ok := f.supportedAxes[id]
+func (f *fonts) resolveVariations(span *svg.Span, key svg.FontKey) []svg.FontVariation {
+	supportedAxes, ok := f.supportedAxes[key]
 	if !ok {
-		if data, index, ok := f.db.FaceData(id); ok {
-			supportedAxes = fontAxisTags(data, index)
+		if data, ok := f.tree.Font(key); ok {
+			supportedAxes = fontAxisTags(data.Data, data.Index)
 		}
-		f.supportedAxes[id] = supportedAxes
+		f.supportedAxes[key] = supportedAxes
 	}
 	isSupported := func(tag [4]byte) bool {
 		return slices.Contains(supportedAxes, tag)

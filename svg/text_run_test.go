@@ -41,7 +41,7 @@ func textOutline(text *Text) *path.Path {
 // outlines of the <text> element with the same attributes, in the same
 // fonts, with fallback, kerning, weights and styles.
 func TestShapeTextMatchesParser(t *testing.T) {
-	db := writeFontDB()
+	db := writeFonts()
 	for _, c := range []struct {
 		text  string
 		style TextStyle
@@ -58,12 +58,12 @@ func TestShapeTextMatchesParser(t *testing.T) {
 		{"Thin", TextStyle{Family: "Noto Sans", Size: 30, Weight: 100}, `font-family="Noto Sans" font-size="30" font-weight="100"`},
 	} {
 		t.Run(c.text, func(t *testing.T) {
-			run, err := ShapeText(c.text, c.style, WithFontDatabase(db))
+			run, err := ShapeText(c.text, c.style, WithFontResolver(db))
 			if err != nil {
 				t.Fatal(err)
 			}
 			data := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100"><text x="0" y="0" %s>%s</text></svg>`, c.attrs, html.EscapeString(c.text))
-			tree, err := FromStr(data, WithFontDatabase(db))
+			tree, err := FromStr(data, WithFontResolver(db))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -91,7 +91,7 @@ func TestShapeTextMatchesParser(t *testing.T) {
 // TestShapeTextAppendPath checks that AppendPath moves the outline to the
 // origin that it is given.
 func TestShapeTextAppendPath(t *testing.T) {
-	run, err := ShapeText("Wx", TextStyle{Family: "Noto Sans", Size: 20}, WithFontDatabase(writeFontDB()))
+	run, err := ShapeText("Wx", TextStyle{Family: "Noto Sans", Size: 20}, WithFontResolver(writeFonts()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,14 +115,14 @@ func TestShapeTextAppendPath(t *testing.T) {
 
 // TestShapeTextErrors checks the errors of ShapeText and the empty run.
 func TestShapeTextErrors(t *testing.T) {
-	db := writeFontDB()
-	if _, err := ShapeText("x", TextStyle{Size: 0}, WithFontDatabase(db)); !errors.Is(err, okage.ErrSVGTextInvalidSize) {
+	db := writeFonts()
+	if _, err := ShapeText("x", TextStyle{Size: 0}, WithFontResolver(db)); !errors.Is(err, okage.ErrSVGTextInvalidSize) {
 		t.Errorf("a size of 0 gives %v, want ErrSVGTextInvalidSize", err)
 	}
 	if _, err := ShapeText("x", TextStyle{Size: 10}); !errors.Is(err, okage.ErrSVGTextNoFont) {
 		t.Errorf("an empty database gives %v, want ErrSVGTextNoFont", err)
 	}
-	run, err := ShapeText("", TextStyle{Size: 10}, WithFontDatabase(db))
+	run, err := ShapeText("", TextStyle{Size: 10}, WithFontResolver(db))
 	if err != nil || run.Width() != 0 || run.Text() != nil {
 		t.Errorf("an empty text gives %v, %v, want an empty run", run, err)
 	}
@@ -141,7 +141,7 @@ func TestRendererShapeText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := ShapeText("Label", TextStyle{Family: "Noto Serif", Size: 12}, WithFontDatabase(writeFontDB()))
+	want, err := ShapeText("Label", TextStyle{Family: "Noto Serif", Size: 12}, WithFontResolver(writeFonts()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestRendererShapeText(t *testing.T) {
 func TestShapeTextClusters(t *testing.T) {
 	db, ids := testFontDB(t, "RobotoFlex.subset.ttf")
 	// Roboto Flex draws "fi" as one ligature, so "fib" has two clusters.
-	run, err := ShapeText("fib", TextStyle{Family: "Roboto Flex", Size: 100}, WithFontDatabase(db))
+	run, err := ShapeText("fib", TextStyle{Family: "Roboto Flex", Size: 100}, WithFontResolver(db))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestShapeTextClusters(t *testing.T) {
 func TestShapeTextClustersRTL(t *testing.T) {
 	db, _ := testFontDB(t, "Amiri-Regular.ttf")
 	text := "אב" // Hebrew alef and bet, which Amiri draws.
-	run, err := ShapeText(text, TextStyle{Family: "Amiri", Size: 100}, WithFontDatabase(db))
+	run, err := ShapeText(text, TextStyle{Family: "Amiri", Size: 100}, WithFontResolver(db))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,7 @@ func TestShapeTextSpacing(t *testing.T) {
 	width := func(text string, style TextStyle) float32 {
 		t.Helper()
 		style.Family, style.Size = "Noto Sans", 100
-		run, err := ShapeText(text, style, WithFontDatabase(db))
+		run, err := ShapeText(text, style, WithFontResolver(db))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -242,7 +242,7 @@ func TestShapeTextFeaturesAndLanguage(t *testing.T) {
 	glyphs := func(text string, style TextStyle) []GlyphID {
 		t.Helper()
 		style.Size = 100
-		run, err := ShapeText(text, style, WithFontDatabase(db))
+		run, err := ShapeText(text, style, WithFontResolver(db))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -277,7 +277,7 @@ func TestShapeTextStretchAndVariations(t *testing.T) {
 	width := func(style TextStyle) float32 {
 		t.Helper()
 		style.Family, style.Size = "Roboto Flex", 100
-		run, err := ShapeText("ab", style, WithFontDatabase(db))
+		run, err := ShapeText("ab", style, WithFontResolver(db))
 		if err != nil {
 			t.Fatal(err)
 		}

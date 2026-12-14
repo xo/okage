@@ -14,11 +14,11 @@ import (
 // This file ports usvg tests/write.rs. The files are in testdata/usvg, a
 // copy of usvg tests/files.
 
-// writeFontDB is GLOBAL_FONTDB in usvg tests/write.rs.
+// writeFonts is GLOBAL_FONTS in usvg tests/write.rs.
 //
 // Port: upstream loads the fonts of resvg with load_fonts_dir, in the order
 // of the folder. LoadFontsFS loads them sorted by name.
-var writeFontDB = sync.OnceValue(func() *FontDatabase {
+var writeFonts = sync.OnceValue(func() *FontDatabase {
 	fontdb := NewFontDatabase()
 	fontdb.LoadFontsFS(os.DirFS("testdata/fonts"), ".")
 	fontdb.SetSerifFamily("Noto Serif")
@@ -38,7 +38,7 @@ func resave(t *testing.T, name, idPrefix string, preserveText bool) {
 		t.Fatal(err)
 	}
 
-	tree, err := FromStr(string(inputSvg), WithFontDatabase(writeFontDB()))
+	tree, err := FromStr(string(inputSvg), WithFontResolver(writeFonts()))
 	if err != nil {
 		t.Fatal(err)
 	}

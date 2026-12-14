@@ -156,10 +156,11 @@ func fontFaceCSS() template.CSS {
 	var b strings.Builder
 	seen := map[string]bool{}
 	for face := range db.Faces() {
-		data, index, ok := db.FaceData(face.ID)
-		if !ok || index != 0 || len(face.Families) == 0 {
+		fd, ok := db.Load(face.ID)
+		if !ok || fd.Index != 0 || len(face.Families) == 0 {
 			continue
 		}
+		data := fd.Data
 		weight := strconv.FormatUint(uint64(face.Weight), 10)
 		if hasTable(data, "fvar") {
 			weight = "1 1000"

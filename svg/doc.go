@@ -33,19 +33,25 @@
 // fallback and shaping as a <text> element (D37).
 //
 // The functions of the parser, such as FromData, read no font of the system.
-// They lay out text with the fonts of a FontDatabase, which the caller gives
-// with WithFontDatabase (D9). To use the fonts of a system with them, load the
-// fonts into the database with LoadOSFonts, which loads the same fonts as the
-// Renderer, and set the generic families:
+// They lay out text with the fonts of a FontResolver, which the caller gives
+// with WithFontResolver, as the Resolvers of usvg give it (D9, D118). A
+// resolver selects a face for a font and for the fallback of a character,
+// and loads the data of a face. A FontDatabase is a resolver. To use the
+// fonts of a system with the parser, load the fonts into the database with
+// LoadOSFonts, which loads the same fonts as the Renderer, and set the
+// generic families:
 //
 //	db := svg.NewFontDatabase()
 //	db.LoadOSFonts()
 //	db.SetSansSerifFamily("Noto Sans")
-//	tree, err := svg.FromData(data, svg.WithFontDatabase(db))
+//	tree, err := svg.FromData(data, svg.WithFontResolver(db))
 //
-// A text whose families match no font of the database is not drawn, as in
-// resvg. The database reads only the names and the styles of each font file
-// when it loads it, and reads the rest of a file when a face of it is used.
+// Without WithFontResolver, the parser has no fonts. A text whose families
+// match no font of the resolver is not drawn, as in resvg. The database
+// reads only the names and the styles of each font file when it loads it,
+// and reads the rest of a file when a face of it is used. A glyph of the
+// tree names its face with a FontKey, and Tree.Font gives the data of each
+// face that a glyph of the tree uses.
 //
 // A layout of documents, such as the layout of ivy, reads the size of an
 // image with ReadDimensions before it parses the whole image. It parses an

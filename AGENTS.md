@@ -26,8 +26,7 @@ integration tests of upstream pass, and the Rust oracle gives the same bytes
 on each random scene with no cubic curve. okage has no speed target, and work
 that makes it faster is always welcome (D35, D96). `svg` holds the port of
 usvg and resvg, with the layout of text on go-text (D9), up to the commit
-`d08bae06` of resvg of 2026-12-13, except the font API of `f0a35db1` and
-`65db651c`. The maintainers accepted the decisions D1
+`d08bae06` of resvg of 2026-12-13. The maintainers accepted the decisions D1
 to D117. The package `html` parses
 and lays out the HTML-like labels of Graphviz, with `dot` as its oracle
 (D38). It also parses HTML documents, as

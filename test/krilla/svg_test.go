@@ -39,7 +39,7 @@ import (
 var svgFontsDir = filepath.Join(root, "svg", "testdata", "fonts")
 
 // svgFonts gives the fonts of the tests of resvg, with the generic families
-// of globalFontDB of the tests of svg.
+// of globalFonts of the tests of svg.
 func svgFonts() *fontsSpec {
 	dir, err := filepath.Abs(svgFontsDir)
 	if err != nil {
@@ -99,7 +99,7 @@ func goSVG(file string) ([]byte, error) {
 	}
 	tree, err := svg.FromData(data,
 		svg.WithResourcesDir(filepath.Dir(file)),
-		svg.WithFontDatabase(svgFontDB()))
+		svg.WithFontResolver(svgFontDB()))
 	if err != nil {
 		return nil, fmt.Errorf("parsing %s: %w", file, err)
 	}
@@ -442,7 +442,7 @@ func goDrawSVG(s *pdf.Surface, o opSpec) error {
 	if err != nil {
 		return err
 	}
-	tree, err := svg.FromData(data, svg.WithResourcesDir(filepath.Dir(o.File)), svg.WithFontDatabase(db))
+	tree, err := svg.FromData(data, svg.WithResourcesDir(filepath.Dir(o.File)), svg.WithFontResolver(db))
 	if err != nil {
 		return fmt.Errorf("parsing %s: %w", o.File, err)
 	}

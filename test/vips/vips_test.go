@@ -67,7 +67,7 @@ func renderOkage(file string) (int, int, []byte, bool) {
 	if err != nil {
 		return 0, 0, nil, false
 	}
-	tree, err := svg.FromData(data, svg.WithResourcesDir(filepath.Dir(file)), svg.WithFontDatabase(fontDB()))
+	tree, err := svg.FromData(data, svg.WithResourcesDir(filepath.Dir(file)), svg.WithFontResolver(fontDB()))
 	if err != nil {
 		return 0, 0, nil, false
 	}

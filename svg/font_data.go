@@ -25,7 +25,7 @@ func ConvertFontData(data []byte) ([]byte, error) {
 // sample text. It takes the record in English (United States) first, then
 // another Unicode record, then a Macintosh record in Roman. It returns false
 // when the face does not exist or has no such record.
-func (db *FontDatabase) FaceName(id FontID, nameID uint16) (string, bool) {
+func (db *FontDatabase) FaceName(id FontKey, nameID uint16) (string, bool) {
 	face, ok := db.withFaceData(id)
 	if !ok {
 		return "", false

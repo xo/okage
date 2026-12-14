@@ -14,10 +14,11 @@ import (
 
 // FaceFont returns the font of the face id, as go-text parses it. The
 // database parses each font file once, on first use, and keeps the result.
-// The layout of text of svg reads the same font. A *font.Font is safe for
+// The layout of text of svg reads the same font when the database is its
+// font resolver. A *font.Font is safe for
 // concurrent use. FaceFont returns false when the face does not exist or
 // go-text cannot parse it.
-func (db *FontDatabase) FaceFont(id FontID) (*font.Font, bool) {
+func (db *FontDatabase) FaceFont(id FontKey) (*font.Font, bool) {
 	pf, ok := db.withFaceData(id)
 	if !ok {
 		return nil, false
@@ -34,7 +35,7 @@ func (db *FontDatabase) FaceFont(id FontID) (*font.Font, bool) {
 // The face shares the font that FaceFont returns, so NewFace parses nothing.
 // A *font.Face is not safe for concurrent use, so each call returns a new
 // face, which the caller can keep. NewFace returns false as FaceFont does.
-func (db *FontDatabase) NewFace(id FontID, variations []FontVariation) (*font.Face, bool) {
+func (db *FontDatabase) NewFace(id FontKey, variations []FontVariation) (*font.Face, bool) {
 	pf, ok := db.withFaceData(id)
 	if !ok {
 		return nil, false
@@ -50,9 +51,9 @@ func (db *FontDatabase) NewFace(id FontID, variations []FontVariation) (*font.Fa
 // the character map that the database keeps for each font file. The database
 // reads that map once, from the tables cmap and OS/2 only, and it does not
 // parse the whole face. NominalGlyph returns false when the face does not
-// exist or has no glyph for c. DefaultFallbackSelector looks up each
-// character with it.
-func (db *FontDatabase) NominalGlyph(id FontID, c rune) (GlyphID, bool) {
+// exist or has no glyph for c. SelectFallback looks up each character with
+// it.
+func (db *FontDatabase) NominalGlyph(id FontKey, c rune) (GlyphID, bool) {
 	cmap, ok := db.faceCharmap(id)
 	if !ok {
 		return 0, false
@@ -103,9 +104,9 @@ type FontMetrics struct {
 // rules of the crate skrifa, which usvg uses. FaceMetrics returns false when
 // the face does not exist, cannot be parsed, or has a number of units per
 // em outside 16 to 16384.
-func (db *FontDatabase) FaceMetrics(id FontID, variations []FontVariation) (FontMetrics, bool) {
-	fonts := newFontCache(db, newOptions())
-	f, ok := resolveFont(id, variations, fonts)
+func (db *FontDatabase) FaceMetrics(id FontKey, variations []FontVariation) (FontMetrics, bool) {
+	fonts := newFontCache(newOptions())
+	f, ok := resolveFont(id, variations, db, fonts)
 	if !ok {
 		return FontMetrics{}, false
 	}
@@ -127,8 +128,8 @@ func (db *FontDatabase) FaceMetrics(id FontID, variations []FontVariation) (Font
 // the face id, from yStrikeoutSize of OS/2 and the delta "strs" of MVAR. It
 // rounds the value as resolveFont rounds the thickness of the underline. If
 // the font gives no positive thickness, it returns underline (D61).
-func lineThroughThickness(fonts *fontCache, id FontID, variations []FontVariation, underline uint16) uint16 {
-	l, ok := fonts.load(id)
+func lineThroughThickness(fonts *fontCache, id FontKey, variations []FontVariation, underline uint16) uint16 {
+	l, ok := fonts.get(id)
 	if !ok {
 		return underline
 	}

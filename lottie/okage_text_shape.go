@@ -74,7 +74,7 @@ func (s *PixmapSink) textFace(name, family, style string) (*textFace, bool) {
 
 // loadTextFace finds and loads the face of textFace, or returns nil.
 func (s *PixmapSink) loadTextFace(name, family, style string) *textFace {
-	id, found := svg.FontID(0), false
+	id, found := svg.FontKey(0), false
 	for face := range s.fonts.Faces() {
 		if name != "" && face.PostScriptName == name {
 			id, found = face.ID, true

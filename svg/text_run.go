@@ -86,10 +86,10 @@ type TextCluster struct {
 	// spacing and the word spacing.
 	Advance float32
 
-	// Font is the face of the glyphs of the cluster. A cluster can take a
-	// face of the fallback, and so the clusters of one run can have other
-	// faces.
-	Font FontID
+	// Font is the key of the face of the glyphs of the cluster, as the font
+	// resolver gives it. A cluster can take a face of the fallback, and so
+	// the clusters of one run can have other faces.
+	Font FontKey
 
 	// Glyphs are the glyphs of the cluster. The method Transform of each
 	// glyph places it in the run. Glyphs is empty when a negative letter
@@ -107,25 +107,24 @@ type TextRun struct {
 
 // ShapeText lays out text in one line, from an origin at (0, 0) on the
 // baseline, with the fonts, the fallback and the shaping of the parser and
-// the options opts. Use WithFontDatabase for the fonts, as for FromData.
+// the options opts. Use WithFontResolver for the fonts, as for FromData.
 //
 // The text is laid out as it is. A <text> element of SVG data collapses its
 // white space first, so pass text without leading, trailing or repeated
 // spaces to get the same result as the element.
 //
 // ShapeText returns okage.ErrSVGTextInvalidSize when style.Size is not larger
-// than 0, and okage.ErrSVGTextNoFont when no font of the database draws the
+// than 0, and okage.ErrSVGTextNoFont when no font of the resolver draws the
 // text. An empty text gives an empty run.
 func ShapeText(text string, style TextStyle, opts ...Option) (*TextRun, error) {
 	return shapeTextRun(text, style, newOptions(opts...))
 }
 
 // ShapeText lays out text as the package function ShapeText does, with the
-// options and the font database of the renderer. The first call of the
-// renderer loads the fonts of the system, as Render does.
+// options and the fonts of the renderer. The first call of the renderer
+// loads the fonts of the system, as Render does.
 func (r *Renderer) ShapeText(text string, style TextStyle) (*TextRun, error) {
 	opt := *r.options()
-	opt.fontdbOwned = false
 	return shapeTextRun(text, style, &opt)
 }
 
@@ -200,8 +199,8 @@ func shapeTextRun(text string, style TextStyle, opt *options) (*TextRun, error) 
 		keepClusters: true,
 	}
 
-	fonts := newFontCache(opt.fontdb, opt)
-	layouted, bbox, ok := layoutText(t, &opt.fontResolver, fonts, opt)
+	fonts := newFontCache(opt)
+	layouted, bbox, ok := layoutText(t, opt.fontResolver, fonts, opt)
 	if !ok {
 		return nil, okage.ErrSVGTextNoFont
 	}

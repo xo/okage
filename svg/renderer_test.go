@@ -62,7 +62,7 @@ func TestRendererMatchesFromData(t *testing.T) {
 	db.LoadFontsFS(os.DirFS("testdata/fonts"), ".")
 	db.SetSerifFamily("Noto Serif")
 	db.SetSansSerifFamily("Noto Sans")
-	want := renderByHand(t, data, bg, WithFontDatabase(db), WithFontFamily("Noto Serif"))
+	want := renderByHand(t, data, bg, WithFontResolver(db), WithFontFamily("Noto Serif"))
 	if !bytes.Equal(got.Pix, want.Pix) || got.Rect != want.Rect {
 		t.Error("Render differs from FromData and Render by hand")
 	}
@@ -71,10 +71,21 @@ func TestRendererMatchesFromData(t *testing.T) {
 	}
 }
 
+// rendererFonts returns the font database that the renderer of o made.
+func rendererFonts(t *testing.T, o *options) *FontDatabase {
+	t.Helper()
+	db, ok := o.fontResolver.(*FontDatabase)
+	if !ok {
+		t.Fatalf("the font resolver of the renderer is a %T, want a *FontDatabase", o.fontResolver)
+	}
+	return db
+}
+
 // TestRendererGenericFamilies checks the families that the renderer sets from
 // the candidates, and that an option wins.
 func TestRendererGenericFamilies(t *testing.T) {
 	o := New(testFonts()...).options()
+	db := rendererFonts(t, o)
 	for _, c := range []struct {
 		kind FontFamilyKind
 		want string
@@ -87,7 +98,7 @@ func TestRendererGenericFamilies(t *testing.T) {
 		{FontFamilyCursive, "Comic Sans MS"},
 		{FontFamilyFantasy, "Impact"},
 	} {
-		if got := o.fontdb.FamilyName(FontFamily{Kind: c.kind}); got != c.want {
+		if got := db.FamilyName(FontFamily{Kind: c.kind}); got != c.want {
 			t.Errorf("FamilyName(%v) = %q, want %q", c.kind, got, c.want)
 		}
 	}
@@ -96,19 +107,19 @@ func TestRendererGenericFamilies(t *testing.T) {
 	}
 
 	o = New(testFonts(WithSerifFamily("Noto Sans"), WithFontFamily("Noto Mono"))...).options()
-	if got := o.fontdb.FamilyName(FontFamily{Kind: FontFamilySerif}); got != "Noto Sans" {
+	if got := rendererFonts(t, o).FamilyName(FontFamily{Kind: FontFamilySerif}); got != "Noto Sans" {
 		t.Errorf("FamilyName(serif) = %q, want the family of WithSerifFamily", got)
 	}
 	if o.fontFamily != "Noto Mono" {
 		t.Errorf("fontFamily = %q, want the family of WithFontFamily", o.fontFamily)
 	}
 
-	// The renderer leaves a database of WithFontDatabase as it is.
-	db := NewFontDatabase()
+	// The renderer leaves a database of WithFontResolver as it is.
+	db = NewFontDatabase()
 	db.LoadFontsFS(os.DirFS("testdata/fonts"), ".")
-	o = New(WithFontDatabase(db)).options()
-	if o.fontdb != db || db.FamilyName(FontFamily{Kind: FontFamilySerif}) != "Times New Roman" || o.fontFamily != "Times New Roman" {
-		t.Error("the renderer changed the database of WithFontDatabase")
+	o = New(WithFontResolver(db)).options()
+	if o.fontResolver != db || db.FamilyName(FontFamily{Kind: FontFamilySerif}) != "Times New Roman" || o.fontFamily != "Times New Roman" {
+		t.Error("the renderer changed the database of WithFontResolver")
 	}
 }
 
@@ -316,7 +327,7 @@ func TestLoadOSFonts(t *testing.T) {
 	}
 	i := 0
 	for face := range db.Faces() {
-		e, _ := exp.Face(FontID(i))
+		e, _ := exp.Face(FontKey(i))
 		if face.PostScriptName != e.PostScriptName {
 			t.Errorf("face %d: expected %q, got %q", i, e.PostScriptName, face.PostScriptName)
 		}

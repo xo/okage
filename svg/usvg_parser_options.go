@@ -7,7 +7,6 @@ package svg
 
 import (
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"path/filepath"
 	"slices"
@@ -21,15 +20,14 @@ import (
 // exported functional option for each field that a user sets (D20). The
 // logger of WithLogger takes the place of the crate log.
 //
-// The field fontdb holds a FontDatabase of usvg_text_fontdb.go, which takes
-// the place of fontdb::Database (D9). The fonts come from the caller, with
-// WithFontDatabase, WithFontFile or WithFontFS. The method fontdb_mut is
-// fontdbMut, which the options that change the database call.
+// Port: the struct Resolvers of upstream has no port. Its fields are the
+// options WithImageHrefResolver and WithFontResolver, which hold their
+// values in the private options too, and the functions of the parser take
+// them with the other options (D20, D118).
 //
-// The options also hold the options of the Renderer of renderer.go (D36).
-// WithFontDatabase, WithFontFamily and the options of the generic families
-// record that they were given, so that the renderer does not change what
-// they set.
+// The options also hold the options of the Renderer of renderer.go (D36,
+// D118). WithFontResolver and WithFontFamily record that they were given,
+// so that the renderer does not change what they set.
 
 // ImageHrefDataResolverFn is ImageHrefDataResolverFn in usvg
 // src/parser/image.rs. It is a shorthand for [ImageHrefResolver]'s data
@@ -38,8 +36,8 @@ import (
 // The function is called with the mime type and the decoded base64 data. It
 // returns false where upstream returns None.
 //
-// Port: upstream also passes the parsing options. Go does not, because the
-// options are private (D20).
+// Port: upstream also passes the parsing options and the resolvers. Go does
+// not, because the options are private (D20).
 type ImageHrefDataResolverFn func(mime string, data []byte) (ImageKind, bool)
 
 // ImageHrefStringResolverFn is ImageHrefStringResolverFn in usvg
@@ -49,8 +47,8 @@ type ImageHrefDataResolverFn func(mime string, data []byte) (ImageKind, bool)
 // The function is called with the value of `xlink:href`. It returns false
 // where upstream returns None.
 //
-// Port: upstream also passes the parsing options. Go does not, because the
-// options are private (D20).
+// Port: upstream also passes the parsing options and the resolvers. Go does
+// not, because the options are private (D20).
 type ImageHrefStringResolverFn func(href string) (ImageKind, bool)
 
 // ImageHrefResolver is ImageHrefResolver in usvg src/parser/image.rs. It is
@@ -74,12 +72,34 @@ type ImageHrefResolver struct {
 	ResolveString ImageHrefStringResolverFn
 }
 
+// noFonts is NoFonts in usvg src/parser/options.rs. It is the resolver
+// without any fonts, which the options have by default.
+type noFonts struct{}
+
+// SelectFont is the impl FontResolver for NoFonts in usvg
+// src/parser/options.rs.
+func (noFonts) SelectFont(*Font) (FontKey, bool) {
+	return 0, false
+}
+
+// SelectFallback is the impl FontResolver for NoFonts in usvg
+// src/parser/options.rs.
+func (noFonts) SelectFallback(rune, *Font, []FontKey) (FontKey, bool) {
+	return 0, false
+}
+
+// Load is the impl FontResolver for NoFonts in usvg src/parser/options.rs.
+func (noFonts) Load(FontKey) (FontData, bool) {
+	return FontData{}, false
+}
+
 // DefaultMaxDepth is DEFAULT_MAX_DEPTH in usvg src/parser/options.rs. It
 // is the default nesting limit when parsing.
 const DefaultMaxDepth uint32 = 1024
 
 // Option is an option of the functions that parse an SVG file. It sets a
-// field of the struct Options in usvg src/parser/options.rs (D20).
+// field of the struct Options or of the struct Resolvers in usvg
+// src/parser/options.rs (D20, D118).
 type Option func(*options)
 
 // options is Options in usvg src/parser/options.rs. It holds the processing
@@ -153,25 +173,16 @@ type options struct {
 	// Specifies the way `xlink:href` in `<image>` elements should be handled.
 	//
 	// Default: see type's documentation for details
+	//
+	// Port: the field image_href of Resolvers in usvg src/parser/options.rs.
 	imageHrefResolver ImageHrefResolver
 
-	// Specifies how fonts should be resolved and loaded.
-	fontResolver FontResolver
-
-	// A database of fonts usable by text.
+	// Selects and loads the fonts used by text.
 	//
-	// This is a base database. If a custom `font_resolver` is specified,
-	// additional fonts can be loaded during parsing. Those will be added to a
-	// copy of this database. The full database containing all fonts referenced
-	// in a `Tree` becomes available as [`Tree::fontdb`](crate::Tree::fontdb)
-	// after parsing. If no fonts were loaded dynamically, that database will
-	// be the same as this one.
-	fontdb *FontDatabase
-
-	// fontdbOwned reports whether fontdb is a copy that these options own,
-	// which an option can change. It is the strong count of the Arc that
-	// Arc::make_mut reads in upstream.
-	fontdbOwned bool
+	// Default: a resolver without any fonts.
+	//
+	// Port: the field font of Resolvers in usvg src/parser/options.rs.
+	fontResolver FontResolver
 
 	// A CSS stylesheet that should be injected into the SVG. Can be used to overwrite
 	// certain attributes.
@@ -211,9 +222,7 @@ func defaultOptions() options {
 		imageRendering:    ImageRenderingOptimizeQuality,
 		defaultSize:       mustSize(path.SizeFromWH(100.0, 100.0)),
 		imageHrefResolver: ImageHrefResolver{},
-		fontResolver:      FontResolver{},
-		fontdb:            NewFontDatabase(),
-		fontdbOwned:       true,
+		fontResolver:      noFonts{},
 		styleSheet:        "",
 		maxDepth:          DefaultMaxDepth,
 		logger:            nil,
@@ -242,21 +251,6 @@ func (o *options) getAbsPath(relPath string) string {
 		return relPath
 	}
 	return filepath.Join(o.resourcesDir, relPath)
-}
-
-// fontdbMut is Options::fontdb_mut in usvg src/parser/options.rs. It
-// mutably acquires the database.
-//
-// This clones the database if it is currently shared.
-func (o *options) fontdbMut() *FontDatabase {
-	if !o.fontdbOwned {
-		o.fontdb = o.fontdb.Clone()
-		o.fontdbOwned = true
-	}
-	if o.fontdb.logger == nil {
-		o.fontdb.logger = o.logger
-	}
-	return o.fontdb
 }
 
 // warnf logs the text of a log::warn! of upstream, made with format and args
@@ -389,7 +383,7 @@ func WithDefaultSize(size Size) Option {
 	}
 }
 
-// WithImageHrefResolver sets Options::image_href_resolver in usvg
+// WithImageHrefResolver sets the field image_href of Resolvers in usvg
 // src/parser/options.rs: the way `xlink:href` in `<image>` elements should
 // be handled.
 //
@@ -400,116 +394,22 @@ func WithImageHrefResolver(resolver ImageHrefResolver) Option {
 	}
 }
 
-// WithFontResolver sets Options::font_resolver in usvg
-// src/parser/options.rs: how fonts should be resolved and loaded.
+// WithFontResolver sets the field font of Resolvers in usvg
+// src/parser/options.rs: the resolver that selects and loads the fonts used
+// by text. A *FontDatabase is a FontResolver, so a program that loads its
+// fonts into a database passes the database. The parse never changes the
+// resolver, so a program can load its fonts once and share them between
+// parses. A Renderer with this option loads no font and sets no generic
+// family (D36, D118).
 //
-// Default: the zero FontResolver, which selects fonts with
-// DefaultFontSelector and DefaultFallbackSelector.
+// Default: a resolver without any fonts. Text then draws nothing.
 func WithFontResolver(resolver FontResolver) Option {
 	return func(o *options) {
+		if resolver == nil {
+			resolver = noFonts{}
+		}
 		o.fontResolver = resolver
-	}
-}
-
-// WithFontDatabase sets Options::fontdb in usvg src/parser/options.rs: a
-// database of fonts usable by text.
-//
-// This is a base database. If a custom font resolver loads more fonts during
-// parsing, they go into a copy of this database, which Tree.FontDB returns.
-// The parse never changes db, so a program can load its fonts once and share
-// db between parses. The options WithFontFile, WithFontFS and the options of
-// the generic families change a copy of db. A Renderer with this option
-// loads no font and sets no generic family (D36).
-//
-// Default: an empty database (D9).
-func WithFontDatabase(db *FontDatabase) Option {
-	return func(o *options) {
-		o.fontdb = db
-		o.fontdbOwned = false
-		o.render.customFontDB = true
-	}
-}
-
-// WithFontFile loads a font file, given as its bytes, into the database of
-// Options::fontdb in usvg src/parser/options.rs, as
-// `opt.fontdb_mut().load_font_data(data)` does. A collection loads each of
-// its faces. The database keeps data, so the caller must not change it
-// afterwards.
-func WithFontFile(data []byte) Option {
-	return func(o *options) {
-		o.fontdbMut().LoadFontData(data)
-	}
-}
-
-// WithFontFS loads each font file of fsys, in its folders too, into the
-// database of Options::fontdb in usvg src/parser/options.rs, as
-// `opt.fontdb_mut().load_fonts_dir(dir)` does. It reads the files whose
-// names end in .ttf, .ttc, .otf or .otc. Use os.DirFS for a folder of the
-// operating system, and LoadSystemFonts of FontDatabase for the fonts of the
-// system (D9).
-func WithFontFS(fsys fs.FS) Option {
-	return func(o *options) {
-		o.fontdbMut().LoadFontsFS(fsys, ".")
-	}
-}
-
-// WithSerifFamily sets the family of the generic family serif in the
-// database of Options::fontdb in usvg src/parser/options.rs, as
-// `opt.fontdb_mut().set_serif_family(family)` does.
-//
-// Default: Times New Roman.
-func WithSerifFamily(family string) Option {
-	return func(o *options) {
-		o.fontdbMut().SetSerifFamily(family)
-		o.render.families |= familySerifSet
-	}
-}
-
-// WithSansSerifFamily sets the family of the generic family sans-serif in
-// the database of Options::fontdb in usvg src/parser/options.rs, as
-// `opt.fontdb_mut().set_sans_serif_family(family)` does.
-//
-// Default: Arial.
-func WithSansSerifFamily(family string) Option {
-	return func(o *options) {
-		o.fontdbMut().SetSansSerifFamily(family)
-		o.render.families |= familySansSerifSet
-	}
-}
-
-// WithCursiveFamily sets the family of the generic family cursive in the
-// database of Options::fontdb in usvg src/parser/options.rs, as
-// `opt.fontdb_mut().set_cursive_family(family)` does.
-//
-// Default: Comic Sans MS.
-func WithCursiveFamily(family string) Option {
-	return func(o *options) {
-		o.fontdbMut().SetCursiveFamily(family)
-		o.render.families |= familyCursiveSet
-	}
-}
-
-// WithFantasyFamily sets the family of the generic family fantasy in the
-// database of Options::fontdb in usvg src/parser/options.rs, as
-// `opt.fontdb_mut().set_fantasy_family(family)` does.
-//
-// Default: Impact.
-func WithFantasyFamily(family string) Option {
-	return func(o *options) {
-		o.fontdbMut().SetFantasyFamily(family)
-		o.render.families |= familyFantasySet
-	}
-}
-
-// WithMonospaceFamily sets the family of the generic family monospace in the
-// database of Options::fontdb in usvg src/parser/options.rs, as
-// `opt.fontdb_mut().set_monospace_family(family)` does.
-//
-// Default: Courier New.
-func WithMonospaceFamily(family string) Option {
-	return func(o *options) {
-		o.fontdbMut().SetMonospaceFamily(family)
-		o.render.families |= familyMonospaceSet
+		o.render.customFonts = true
 	}
 }
 

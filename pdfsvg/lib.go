@@ -122,26 +122,23 @@ type processContext struct {
 }
 
 // newProcessContext is ProcessContext::new in krilla-svg src/lib.rs.
-func newProcessContext(treeFontDB *svg.FontDatabase, settings svgSettings) *processContext {
+func newProcessContext(tree *svg.Tree, settings svgSettings) *processContext {
 	return &processContext{
-		fonts:       newFonts(treeFontDB),
+		fonts:       newFonts(tree),
 		svgSettings: settings,
 	}
 }
 
-// renderTree is render_tree in krilla-svg src/lib.rs. Upstream clones the
-// font database of the tree, because fontdb needs a mutable database to
-// share the data of a face. The database of svg does not, so the port
-// takes the database of the tree.
+// renderTree is render_tree in krilla-svg src/lib.rs.
 func renderTree(tree *svg.Tree, settings svgSettings, surface *pdf.Surface) {
-	fc := newProcessContext(tree.FontDB(), settings)
+	fc := newProcessContext(tree, settings)
 	renderRoot(tree.Root(), surface, fc)
 }
 
 // renderNodeLib is render_node in krilla-svg src/lib.rs. It takes the suffix
 // of its module, because group.rs has a function of the same name (D10).
-func renderNodeLib(node svg.Node, treeFontDB *svg.FontDatabase, settings svgSettings, surface *pdf.Surface) {
-	fc := newProcessContext(treeFontDB, settings)
+func renderNodeLib(node svg.Node, tree *svg.Tree, settings svgSettings, surface *pdf.Surface) {
+	fc := newProcessContext(tree, settings)
 	// okage: the node is drawn alone, so a group is the root of its own
 	// blending, as renderRoot says (D62).
 	if g, ok := node.(*svg.Group); ok {
@@ -221,7 +218,7 @@ func RenderGlyph(data []byte, contextColor pdf.ColorRGB, glyph pdf.GlyphID, widt
 	}
 
 	if node, ok := tree.NodeByID(fmt.Sprintf("glyph%d", uint32(glyph))); ok {
-		renderNodeLib(node, tree.FontDB(), settings, surface)
+		renderNodeLib(node, tree, settings, surface)
 	} else {
 		// Twitter Color Emoji SVGs contain the glyph ID on the root element,
 		// which isn't saved by usvg. So in this case, we simply draw the

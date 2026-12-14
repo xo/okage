@@ -137,3 +137,4 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D115 | [texmath adds \hdotsfor of amsmath](D115-texmath-adds-hdotsfor-of-amsmath.md) | Decided, amends D78 |
 | D116 | [texmath gives a display operator a least height](D116-texmath-gives-a-display-operator-a-least-height.md) | Decided, amends D114 |
 | D117 | [texmath has an option for the script metrics of TeX](D117-texmath-has-an-option-for-the-script-metrics-of-tex.md) | Decided, amends D78 and D103 |
+| D118 | [`svg` ports the font resolver of usvg with the font database as its resolver](D118-svg-ports-the-font-resolver-of-usvg-with-the-font-database-as-its-resolver.md) | Proposed, amends D36, D37 and D57 |

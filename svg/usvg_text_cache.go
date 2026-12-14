@@ -35,14 +35,12 @@ import (
 //
 // Port: opt holds the logger (D20).
 type fontCache struct {
-	// This fontdb is initialized from [`Options::fontdb`](crate::Options::fontdb) and then
-	// populated over the course of conversion.
-	fontdb   *FontDatabase
 	resolved fontsCache
-	// `None` marks faces that failed to load, so they are not read again.
+	// `None` marks faces that failed to load, so they are not requested again.
 	//
 	// Port: a nil value is None.
-	loaded map[FontID]*loadedFont
+	loaded map[FontKey]*loadedFont
+	used   map[FontKey]struct{}
 	opt    *options
 }
 
@@ -54,6 +52,7 @@ type fontCache struct {
 // instanceKey holds the text of the key that instance makes, not the
 // variations, since the text is the key of instances.
 type loadedFont struct {
+	data        FontData
 	pf          *parsedFace
 	instances   map[string]*fontInstance
 	instanceKey []byte
@@ -93,29 +92,54 @@ type bitmapImage struct {
 	isSbix      bool
 }
 
-// newFontCache is FontCache::new in usvg src/text/cache.rs.
-func newFontCache(fontdb *FontDatabase, opt *options) *fontCache {
+// newFontCache is the derived Default for FontCache in usvg
+// src/text/cache.rs.
+func newFontCache(opt *options) *fontCache {
 	return &fontCache{
-		fontdb:   fontdb,
 		resolved: fontsCache{},
-		loaded:   map[FontID]*loadedFont{},
+		loaded:   map[FontKey]*loadedFont{},
+		used:     map[FontKey]struct{}{},
 		opt:      opt,
 	}
 }
 
 // load is FontCache::load in usvg src/text/cache.rs.
-func (c *fontCache) load(id FontID) (*loadedFont, bool) {
-	l, ok := c.loaded[id]
+func (c *fontCache) load(key FontKey, resolver FontResolver) (*loadedFont, bool) {
+	l, ok := c.loaded[key]
 	if !ok {
-		l, _ = newLoadedFont(id, c.fontdb)
-		c.loaded[id] = l
+		if data, ok := resolver.Load(key); ok {
+			l, _ = newLoadedFont(data)
+		}
+		c.loaded[key] = l
 	}
 	return l, l != nil
 }
 
+// get is FontCache::get in usvg src/text/cache.rs.
+func (c *fontCache) get(key FontKey) (*loadedFont, bool) {
+	l := c.loaded[key]
+	return l, l != nil
+}
+
+// markUsed is FontCache::mark_used in usvg src/text/cache.rs.
+func (c *fontCache) markUsed(key FontKey) {
+	c.used[key] = struct{}{}
+}
+
+// intoUsedFonts is FontCache::into_used_fonts in usvg src/text/cache.rs.
+func (c *fontCache) intoUsedFonts() map[FontKey]FontData {
+	fonts := make(map[FontKey]FontData, len(c.used))
+	for key := range c.used {
+		if l := c.loaded[key]; l != nil {
+			fonts[key] = l.data
+		}
+	}
+	return fonts
+}
+
 // outline is FontCache::outline in usvg src/text/cache.rs.
-func (c *fontCache) outline(id FontID, glyph GlyphID, variations []FontVariation) (*path.Path, bool) {
-	l, ok := c.load(id)
+func (c *fontCache) outline(key FontKey, glyph GlyphID, variations []FontVariation) (*path.Path, bool) {
+	l, ok := c.get(key)
 	if !ok {
 		return nil, false
 	}
@@ -132,8 +156,8 @@ func (c *fontCache) outline(id FontID, glyph GlyphID, variations []FontVariation
 //
 // Port: font.color_glyphs().is_empty() of skrifa reports a font without a
 // COLR table, which go-text parses with the font.
-func (c *fontCache) colr(id FontID, glyph GlyphID, variations []FontVariation) (*Tree, bool) {
-	l, ok := c.load(id)
+func (c *fontCache) colr(key FontKey, glyph GlyphID, variations []FontVariation) (*Tree, bool) {
+	l, ok := c.get(key)
 	if !ok {
 		return nil, false
 	}
@@ -150,12 +174,12 @@ func (c *fontCache) colr(id FontID, glyph GlyphID, variations []FontVariation) (
 	return t, t != nil
 }
 
-// hasColorGlyph reports if glyph of the font id is a glyph of the tables
+// hasColorGlyph reports if glyph of the font key is a glyph of the tables
 // COLR, SVG, CBDT or sbix, which flatten draws with its own colors.
 //
 // Port: usvg has no such function. The fallback of D40 uses it.
-func (c *fontCache) hasColorGlyph(id FontID, glyph GlyphID) bool {
-	l, ok := c.load(id)
+func (c *fontCache) hasColorGlyph(key FontKey, glyph GlyphID) bool {
+	l, ok := c.get(key)
 	if !ok {
 		return false
 	}
@@ -164,16 +188,16 @@ func (c *fontCache) hasColorGlyph(id FontID, glyph GlyphID) bool {
 			return true
 		}
 	}
-	if _, ok := c.svg(id, glyph); ok {
+	if _, ok := c.svg(key, glyph); ok {
 		return true
 	}
-	_, ok = c.raster(id, glyph)
+	_, ok = c.raster(key, glyph)
 	return ok
 }
 
 // svg is FontCache::svg in usvg src/text/cache.rs.
-func (c *fontCache) svg(id FontID, glyph GlyphID) (Node, bool) {
-	l, ok := c.load(id)
+func (c *fontCache) svg(key FontKey, glyph GlyphID) (Node, bool) {
+	l, ok := c.get(key)
 	if !ok {
 		return nil, false
 	}
@@ -190,8 +214,8 @@ func (c *fontCache) svg(id FontID, glyph GlyphID) (Node, bool) {
 }
 
 // raster is FontCache::raster in usvg src/text/cache.rs.
-func (c *fontCache) raster(id FontID, glyph GlyphID) (*bitmapImage, bool) {
-	l, ok := c.load(id)
+func (c *fontCache) raster(key FontKey, glyph GlyphID) (*bitmapImage, bool) {
+	l, ok := c.get(key)
 	if !ok {
 		return nil, false
 	}
@@ -209,16 +233,18 @@ func (c *fontCache) raster(id FontID, glyph GlyphID) (*bitmapImage, bool) {
 
 // newLoadedFont is LoadedFont::new in usvg src/text/cache.rs.
 //
-// Port: go-text shares the font data of the parsed face, so Go copies
-// nothing for any source.
-func newLoadedFont(id FontID, fontdb *FontDatabase) (*loadedFont, bool) {
-	// Share the font data if it is already in memory, otherwise copy it.
-	pf, ok := fontdb.withFaceData(id)
+// Port: go-text parses the face in place of skrifa::Font::new. The data of
+// a FontDatabase holds the face that the database parsed once, and the
+// loaded font shares it (D57, D118). The data of another resolver is parsed
+// here, once for each tree, as upstream parses it.
+func newLoadedFont(data FontData) (*loadedFont, bool) {
+	pf, ok := data.parsed()
 	if !ok {
 		return nil, false
 	}
 
 	return &loadedFont{
+		data:        data,
 		pf:          pf,
 		instances:   map[string]*fontInstance{},
 		instanceKey: nil,

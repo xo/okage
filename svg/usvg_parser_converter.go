@@ -76,8 +76,6 @@ func (s *converterState) clone() *converterState {
 
 // converterCache is Cache in usvg src/parser/converter.rs.
 type converterCache struct {
-	// Port: the fontdb of fonts is a copy of the database of the options,
-	// which the conversion can change (see FontSelectionFn).
 	fonts *fontCache
 
 	clipPaths map[string]*ClipPath
@@ -109,9 +107,9 @@ type converterCache struct {
 }
 
 // newConverterCache is Cache::new in usvg src/parser/converter.rs.
-func newConverterCache(svgDoc *document, fontdb *FontDatabase) *converterCache {
+func newConverterCache(svgDoc *document) *converterCache {
 	return &converterCache{
-		fonts: newFontCache(fontdb, nil),
+		fonts: newFontCache(nil),
 
 		clipPaths: map[string]*ClipPath{},
 		masks:     map[string]*Mask{},
@@ -441,7 +439,7 @@ func convertDoc(svgDoc *document, opt *options) (*Tree, error) {
 	if size == (Size{}) {
 		// Port: an image of size zero with WithZeroSize gives an empty
 		// tree (D58).
-		return &Tree{root: emptyGroupValue(), fontdb: opt.fontdb}, nil
+		return &Tree{root: emptyGroupValue()}, nil
 	}
 	rect, ok := svg.parseViewbox()
 	if !ok {
@@ -473,7 +471,7 @@ func convertDoc(svgDoc *document, opt *options) (*Tree, error) {
 		clipPaths:       nil,
 		masks:           nil,
 		filters:         nil,
-		fontdb:          opt.fontdb,
+		fonts:           nil,
 	}
 
 	if !svg.isVisibleElement(opt) {
@@ -490,7 +488,7 @@ func convertDoc(svgDoc *document, opt *options) (*Tree, error) {
 		opt:            opt,
 	}
 
-	cache := newConverterCache(svgDoc, opt.fontdb.Clone())
+	cache := newConverterCache(svgDoc)
 	cache.opt = opt
 	cache.fonts.opt = opt
 
@@ -537,9 +535,7 @@ func convertDoc(svgDoc *document, opt *options) (*Tree, error) {
 	tree.root.collectMasks(&tree.masks)
 	tree.root.collectFilters(&tree.filters)
 
-	// The fontdb might have been mutated and we want to apply these changes to
-	// the tree's fontdb.
-	tree.fontdb = cache.fonts.fontdb
+	tree.fonts = cache.fonts.intoUsedFonts()
 
 	if restoreViewbox {
 		calculateSvgBBox(tree)

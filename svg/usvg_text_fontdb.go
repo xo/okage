@@ -27,25 +27,30 @@ import (
 	"github.com/xo/okage/webfont"
 )
 
-// This file ports no file of usvg. usvg finds its fonts with the crate fontdb
-// 0.24, which okage does not port (D9). The matching of fontdb decides which
-// font renders a text, so this file holds a small font database that does the
-// same work with the same rules as fontdb 0.24 src/lib.rs: the faces of each
-// font in the order of loading, the generic families, the CSS query and its
-// matching. The faces are parsed with go-text. Each item names the item of
-// fontdb that it replaces.
+// This file ports usvg src/text/fontdb.rs, the FontdbResolver that selects
+// fonts from a database of the crate fontdb 0.24. okage does not port fontdb
+// (D9). The matching of fontdb decides which font renders a text, so this
+// file also holds a small font database that does the same work with the
+// same rules as fontdb 0.24 src/lib.rs: the faces of each font in the order
+// of loading, the generic families, the CSS query and its matching. The
+// faces are parsed with go-text. Each item names the item of fontdb that it
+// replaces.
+//
+// Port: the FontDatabase is the FontdbResolver itself, and its methods
+// SelectFont, SelectFallback and Load are the impl FontResolver for
+// FontdbResolver (D118). FontdbResolver gives each face the key of its
+// index in the faces of the database. The database keeps its faces in a
+// slice and never removes one, so the index is the ID of the face, and
+// FontKey takes the place of the type ID of fontdb. FontdbResolver creates
+// its database on first use, with a LazyLock. The database has no such
+// step, because it reads the data of a font file only when a face of it is
+// used, and the Renderer loads the fonts of the system on its first call
+// (D36). FontdbResolver::system is LoadOSFonts of renderer.go (D46).
 //
 // Port: fontdb finds the fonts of a system in its folders and with
 // fontconfig. The database takes its fonts from the caller instead, as bytes
 // or as an fs.FS (D9). LoadSystemFonts reads the known font folders of each
 // system from an fs.FS, so no build tag selects a platform.
-
-// FontID is ID in fontdb 0.24 src/lib.rs. It is the unique identifier of a
-// face in a FontDatabase.
-//
-// Port: fontdb keeps its faces in a slot map. The database keeps them in a
-// slice and never removes one, so a FontID is the index of the face.
-type FontID uint32
 
 // FontLanguageEnglishUnitedStates is the language of a family name in English
 // (United States), the value of Language::English_UnitedStates in ttf-parser,
@@ -71,8 +76,9 @@ type FontFamilyName struct {
 //
 // A single item of the `Database`.
 type FaceInfo struct {
-	// ID is an unique ID.
-	ID FontID
+	// ID is an unique ID. It is the key of the face when the database is
+	// the font resolver.
+	ID FontKey
 
 	// Index is a face index in the source.
 	Index uint32
@@ -253,6 +259,25 @@ func (s *fontSource) parsed(i uint32) (*parsedFace, bool) {
 	return s.faces[i], true
 }
 
+// parsed returns the face of the data, parsed by go-text. The data of a
+// FontDatabase gives the face that its font file keeps, which the database
+// parses once. Other data is parsed on each call.
+func (d FontData) parsed() (*parsedFace, bool) {
+	if d.source != nil {
+		return d.source.parsed(d.Index)
+	}
+	lds, err := opentype.NewLoaders(bytes.NewReader(d.Data))
+	if err != nil || uint64(d.Index) >= uint64(len(lds)) {
+		return nil, false
+	}
+	ld := lds[d.Index]
+	ft, err := font.NewFont(ld)
+	if err != nil {
+		return nil, false
+	}
+	return &parsedFace{ld: ld, font: ft, outline: glyphoutline.New(ld)}, true
+}
+
 // rawTable returns the bytes of the table tag of the face, or nil when the
 // face has no such table.
 func (f *parsedFace) rawTable(tag string) []byte {
@@ -265,8 +290,10 @@ func (f *parsedFace) rawTable(tag string) []byte {
 
 // FontDatabase is Database in fontdb 0.24 src/lib.rs. It is a font database.
 //
-// Usvg reads its fonts from it, as `Options::fontdb` (D9). A FontDatabase is
-// safe for concurrent use once no font is loaded into it any more.
+// It is also FontdbResolver in usvg src/text/fontdb.rs: a [FontResolver]
+// that selects fonts from the database (D118). Give it to the parser with
+// WithFontResolver. A FontDatabase is safe for concurrent use once no font
+// is loaded into it any more.
 type FontDatabase struct {
 	faces           []*FaceInfo
 	familySerif     string
@@ -321,7 +348,8 @@ func NewFontDatabase(opts ...FontDatabaseOption) *FontDatabase {
 
 // Clone is the derived Clone for Database in fontdb 0.24 src/lib.rs. The
 // copy shares the faces, which never change, and a font that is loaded into
-// the copy does not go into db. usvg makes such a copy with Arc::make_mut.
+// the copy does not go into db. A face has the same key in db and in the
+// copy.
 func (db *FontDatabase) Clone() *FontDatabase {
 	c := *db
 	c.faces = slices.Clone(db.faces)
@@ -347,8 +375,8 @@ func (db *FontDatabase) warnf(format string, args ...any) {
 //
 // Port: fontdb loads TrueType and OpenType data. The database also loads a
 // font in WOFF, WOFF2 or EOT, which it converts to TrueType or OpenType data
-// first, as ConvertFontData does (D45). FaceData gives the converted data.
-func (db *FontDatabase) LoadFontData(data []byte) []FontID {
+// first, as ConvertFontData does (D45). Load gives the converted data.
+func (db *FontDatabase) LoadFontData(data []byte) []FontKey {
 	switch webfont.DetectFormat(data) {
 	case webfont.FormatWOFF, webfont.FormatWOFF2, webfont.FormatEOT:
 		sfnt, err := webfont.Convert(data)
@@ -364,7 +392,7 @@ func (db *FontDatabase) LoadFontData(data []byte) []FontID {
 // loadFontSource is Database::load_font_source and
 // Database::load_fonts_from_file in fontdb 0.24 src/lib.rs. name names the
 // source in a warning.
-func (db *FontDatabase) loadFontSource(data []byte, name string) []FontID {
+func (db *FontDatabase) loadFontSource(data []byte, name string) []FontKey {
 	source := &fontSource{data: data}
 	source.dataOnce.Do(func() {})
 	return db.loadFaces(source, bytes.NewReader(data), name)
@@ -398,7 +426,7 @@ func (db *FontDatabase) loadFontFile(fsys fs.FS, name string) {
 
 // loadFaces pushes a FaceInfo for each face of the font that res reads, as
 // Database::load_font_source in fontdb 0.24 src/lib.rs does.
-func (db *FontDatabase) loadFaces(source *fontSource, res opentype.Resource, name string) []FontID {
+func (db *FontDatabase) loadFaces(source *fontSource, res opentype.Resource, name string) []FontKey {
 	lds, err := opentype.NewLoaders(res)
 	if err != nil {
 		// Port: ttf_parser::fonts_in_collection gives 1 for data that is
@@ -406,7 +434,7 @@ func (db *FontDatabase) loadFaces(source *fontSource, res opentype.Resource, nam
 		db.warnf("Failed to load a font face %d from %s cause %s.", 0, name, "malformed font")
 		return nil
 	}
-	ids := make([]FontID, 0, len(lds))
+	ids := make([]FontKey, 0, len(lds))
 	for index, ld := range lds {
 		info, err := parseFaceInfo(source, ld, uint32(index))
 		if err != "" {
@@ -516,8 +544,8 @@ func (db *FontDatabase) LoadUserFonts(home fs.FS) {
 
 // PushFaceInfo is Database::push_face_info in fontdb 0.24 src/lib.rs. It
 // pushes a face info into the database and returns its ID.
-func (db *FontDatabase) PushFaceInfo(info FaceInfo) FontID {
-	id := FontID(len(db.faces))
+func (db *FontDatabase) PushFaceInfo(info FaceInfo) FontKey {
+	id := FontKey(len(db.faces))
 	info.ID = id
 	db.faces = append(db.faces, &info)
 	return id
@@ -623,7 +651,7 @@ type FontQuery struct {
 
 // Query is Database::query in fontdb 0.24 src/lib.rs. It performs a CSS-like
 // query and returns the best matched font face.
-func (db *FontDatabase) Query(query FontQuery) (FontID, bool) {
+func (db *FontDatabase) Query(query FontQuery) (FontKey, bool) {
 	for _, family := range query.Families {
 		name := db.FamilyName(family)
 		var candidates []*FaceInfo
@@ -662,28 +690,16 @@ func (db *FontDatabase) Faces() iter.Seq[*FaceInfo] {
 //
 // Returns `None` if a face with such ID was already removed,
 // or this ID belong to the other `Database`.
-func (db *FontDatabase) Face(id FontID) (*FaceInfo, bool) {
+func (db *FontDatabase) Face(id FontKey) (*FaceInfo, bool) {
 	if int(id) >= len(db.faces) {
 		return nil, false
 	}
 	return db.faces[id], true
 }
 
-// FaceData returns the bytes of the font of the face id and the index of the
-// face in it. It is Database::face_source in fontdb 0.24 src/lib.rs, for a
-// source of bytes. The caller must not change the bytes.
-func (db *FontDatabase) FaceData(id FontID) ([]byte, uint32, bool) {
-	face, ok := db.Face(id)
-	if !ok {
-		return nil, 0, false
-	}
-	data := face.source.bytes()
-	return data, face.Index, data != nil
-}
-
 // faceCharmap returns the character map of the face id, which the source of
 // the face reads once and keeps (see fontSource.charmap).
-func (db *FontDatabase) faceCharmap(id FontID) (font.Cmap, bool) {
+func (db *FontDatabase) faceCharmap(id FontKey) (font.Cmap, bool) {
 	face, ok := db.Face(id)
 	if !ok {
 		return nil, false
@@ -693,7 +709,7 @@ func (db *FontDatabase) faceCharmap(id FontID) (font.Cmap, bool) {
 
 // faceIsLastResort reports whether the face id is a last-resort font (see
 // fontSource.isLastResort).
-func (db *FontDatabase) faceIsLastResort(id FontID) bool {
+func (db *FontDatabase) faceIsLastResort(id FontKey) bool {
 	face, ok := db.Face(id)
 	if !ok {
 		return false
@@ -704,12 +720,132 @@ func (db *FontDatabase) faceIsLastResort(id FontID) bool {
 // withFaceData is Database::with_face_data in fontdb 0.24 src/lib.rs, with
 // the parse of the face by go-text that each caller of upstream does on the
 // data. It returns false when the face does not exist or does not parse.
-func (db *FontDatabase) withFaceData(id FontID) (*parsedFace, bool) {
+func (db *FontDatabase) withFaceData(id FontKey) (*parsedFace, bool) {
 	face, ok := db.Face(id)
 	if !ok {
 		return nil, false
 	}
 	return face.source.parsed(face.Index)
+}
+
+// SelectFont is the method select_font of the impl FontResolver for
+// FontdbResolver in usvg src/text/fontdb.rs.
+func (db *FontDatabase) SelectFont(font *Font) (FontKey, bool) {
+	// Port: fontdb::Family has the cases of FontFamily, so the names are the
+	// families themselves.
+	nameList := make([]FontFamily, 0, len(font.families)+1)
+	nameList = append(nameList, font.families...)
+
+	// Use the default font as fallback.
+	nameList = append(nameList, FontFamily{Kind: FontFamilySerif})
+
+	query := FontQuery{
+		Families: nameList,
+		Weight:   font.weight,
+		Stretch:  font.stretch,
+		Style:    font.style,
+	}
+
+	return db.Query(query)
+}
+
+// SelectFallback is the method select_fallback of the impl FontResolver for
+// FontdbResolver in usvg src/text/fontdb.rs.
+//
+// Port: upstream logs its warning with the crate log. The database logs it
+// to the logger of WithFontDatabaseLogger (D20).
+func (db *FontDatabase) SelectFallback(c rune, _ *Font, used []FontKey) (FontKey, bool) {
+	if len(used) == 0 {
+		return 0, false
+	}
+	baseFace, ok := db.Face(used[0])
+	if !ok {
+		return 0, false
+	}
+
+	for i, face := range db.faces {
+		key := FontKey(i)
+		if slices.Contains(used, key) {
+			continue
+		}
+
+		if baseFace.Style != face.Style &&
+			baseFace.Weight != face.Weight &&
+			baseFace.Stretch != face.Stretch {
+			continue
+		}
+
+		if !hasChar(db, face.ID, c) {
+			continue
+		}
+
+		baseFamily := englishFamily(baseFace)
+		newFamily := englishFamily(face)
+
+		db.warnf("Fallback from %s to %s.", baseFamily, newFamily)
+		return key, true
+	}
+
+	return 0, false
+}
+
+// englishFamily is the family of face in English (United States), or its
+// first family, as the method select_fallback of FontdbResolver in usvg
+// src/text/fontdb.rs finds it.
+func englishFamily(face *FaceInfo) string {
+	for _, f := range face.Families {
+		if f.Language == FontLanguageEnglishUnitedStates {
+			return f.Name
+		}
+	}
+	return face.Families[0].Name
+}
+
+// Load is the method load of the impl FontResolver for FontdbResolver in
+// usvg src/text/fontdb.rs. It returns the font file of the face key, and
+// the index of the face in it. The caller must not change the bytes.
+//
+// Port: the data shares the font file that the database keeps, and the face
+// that the database parses from it (D57, D118).
+func (db *FontDatabase) Load(key FontKey) (FontData, bool) {
+	face, ok := db.Face(key)
+	if !ok {
+		return FontData{}, false
+	}
+
+	// Share the font data if it is already in memory, otherwise copy it.
+	data := face.source.bytes()
+	if data == nil {
+		return FontData{}, false
+	}
+	return FontData{Data: data, Index: face.Index, source: face.source}, true
+}
+
+// hasChar is has_char in usvg src/text/fontdb.rs.
+//
+// Port: skrifa::charmap::Charmap::map becomes the cmap of go-text. The
+// database keeps the cmap of each face that it reads, as the TODO of upstream
+// asks, and it reads only the tables cmap and OS/2 of the face, as skrifa
+// does. The result is the same as a new charmap for each lookup. The lookup
+// is FontDatabase.NominalGlyph, which a program can call too (D57).
+func hasChar(fontdb *FontDatabase, id FontKey, c rune) bool {
+	// Unlike for the main fonts where we use skrifa's owned font abstraction,
+	// here we just call `with_face_data` repeatedly so we don't need to call `to_vec`
+	// for all fallback fonts.
+	// TODO: Cache the charmaps of fallback candidates, building one for every lookup is expensive.
+	if _, ok := fontdb.NominalGlyph(id, c); !ok {
+		return false
+	}
+	return !isLastResort(fontdb, id)
+}
+
+// isLastResort is is_last_resort in usvg src/text/fontdb.rs. It reports
+// whether the flags of the table head of the face mark a last-resort font.
+//
+// Port: upstream reads the table head with read-fonts. The database reads
+// the flags with the character map of the face (see fontSource.isLastResort).
+func isLastResort(fontdb *FontDatabase, id FontKey) bool {
+	return fontdb.faceIsLastResort(id)
 }
 
 // parseFaceInfo is parse_face_info in fontdb 0.24 src/lib.rs. It returns the
