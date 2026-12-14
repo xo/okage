@@ -19,11 +19,9 @@ import (
 //
 // Render a usvg Mask into a surface.
 func renderMask(mask *svg.Mask, surface *pdf.Surface, pc *processContext) int {
-	streamBuilder := surface.StreamBuilder()
-	subSurface := streamBuilder.Surface()
 	popCount := 0
-	if subMask, ok := mask.Mask(); ok {
-		popCount += renderMask(subMask, subSurface, pc)
+	if inner, ok := mask.Mask(); ok {
+		popCount = renderMask(inner, surface, pc)
 	}
 
 	// The rectangle of a NonZeroRect is always valid, where upstream
@@ -32,17 +30,14 @@ func renderMask(mask *svg.Mask, surface *pdf.Surface, pc *processContext) int {
 	r, _ := path.RectFromLTRB(rect.Left(), rect.Top(), rect.Right(), rect.Bottom())
 	clipPath := rectToClipPath(r)
 
+	streamBuilder := surface.StreamBuilder()
+	subSurface := streamBuilder.Surface()
 	subSurface.PushClipPath(clipPath, pdf.FillRuleNonZero)
-	popCount++
 	renderRoot(mask.Root(), subSurface, pc)
-
-	for range popCount {
-		subSurface.Pop()
-	}
-
+	subSurface.Pop()
 	subSurface.Finish()
-	stream := streamBuilder.Finish()
 
-	surface.PushMask(pdf.NewMask(stream, convertMaskType(mask.Kind())))
-	return 1
+	m := pdf.NewMask(streamBuilder.Finish(), convertMaskType(mask.Kind()))
+	surface.PushMask(m)
+	return popCount + 1
 }

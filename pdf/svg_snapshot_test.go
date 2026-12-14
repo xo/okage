@@ -19,13 +19,13 @@ import (
 // draw with pdfsvg, so they are in the package pdf_test, which can import
 // pdfsvg.
 
-// clipPathSVG is clip_path_svg of krilla tests/src/svg.rs.
-func clipPathSVG(t *testing.T, name, defs string) {
+// rectSVG is rect_svg of krilla tests/src/svg.rs.
+func rectSVG(t *testing.T, name, attribute, defs string) {
 	t.Helper()
 	data := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
             <defs>%s</defs>
-            <rect width="200" height="200" clip-path="url(#c)"/>
-        </svg>`, defs)
+            <rect width="200" height="200" %s/>
+        </svg>`, defs, attribute)
 	tree, err := svg.FromStr(data)
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +51,21 @@ func TestSVGClipPath(t *testing.T) {
         <clipPath id="c" clip-path="url(#d)"><rect x="20" y="20" width="100" height="100"/></clipPath>`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			clipPathSVG(t, c.name, c.defs)
+			rectSVG(t, c.name, `clip-path="url(#c)"`, c.defs)
+		})
+	}
+}
+
+// TestSVGMask is the snapshot tests svg_mask and svg_mask_on_mask of krilla
+// tests/src/svg.rs.
+func TestSVGMask(t *testing.T) {
+	for _, c := range []struct{ name, defs string }{
+		{"svg_mask", `<mask id="m"><rect x="20" y="20" width="100" height="100" fill="white"/></mask>`},
+		{"svg_mask_on_mask", `<mask id="n" mask-type="alpha"><rect x="60" y="60" width="120" height="120"/></mask>
+        <mask id="m" mask="url(#n)"><rect x="20" y="20" width="100" height="100" fill="white"/></mask>`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			rectSVG(t, c.name, `mask="url(#m)"`, c.defs)
 		})
 	}
 }
