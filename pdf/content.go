@@ -790,35 +790,38 @@ func (b *contentBuilder) fillStrokeGlyphGroup(
 }
 
 // getGlyphsBBox is get_glyphs_bbox in krilla src/content.rs. krilla unwraps
-// the rectangle, which a coordinate that is not finite makes invalid. The
-// port then takes the rectangle of the start with the size 1.
+// the scaled font bounding box and the rectangle. NewFont rejects a font
+// with 0 units per em and Surface.DrawGlyphs skips a font size that is not
+// finite, so the scale is always finite. Where krilla panics, for a
+// coordinate that is not finite, the port takes the rectangle at the origin
+// with the size 1.
 //
-// Note that this isn't a 100% accurate calculation, it can overestimate (and
-// in a few cases even underestimate), but it should be good enough for the
-// majority of the cases.
+// Note that this isn't a 100% accurate calculation, since it uses the font
+// bbox instead of the bbox of each glyph, but it always covers the glyphs.
 func getGlyphsBBox(glyphs []Glyph, x, y, size float32, font *Font) Rect {
-	fontBBox := font.bbox()
-	bl, bt, br, bb := x, y, x+1.0, y+1.0
-	if r, ok := fontBBox.Transform(path.TransformFromScale(size/font.UnitsPerEm(), -size/font.UnitsPerEm())); ok {
-		if r, ok := r.Transform(path.TransformFromTranslate(x, y)); ok {
-			bl, bt, br, bb = r.Left(), r.Top(), r.Right(), r.Bottom()
-		}
+	fontBBox, ok := font.bbox().Transform(path.TransformFromScale(
+		size/font.UnitsPerEm(),
+		-size/font.UnitsPerEm(),
+	))
+	if !ok {
+		r, _ := path.RectFromXYWH(0.0, 0.0, 1.0, 1.0)
+		return r
 	}
+
+	bl, bt, br, bb := x+fontBBox.Left(), y+fontBBox.Top(), x+fontBBox.Right(), y+fontBBox.Bottom()
 
 	for i := range glyphs {
 		glyph := &glyphs[i]
-		xo := glyph.xOffset(size)
-		xa := glyph.xAdvance(size)
-		yo := glyph.yOffset(size)
-		ya := glyph.yAdvance(size)
+		glyphX := x + glyph.xOffset(size)
+		glyphY := y - glyph.yOffset(size)
 
-		x += xa
-		y -= ya
+		bl = min(bl, glyphX+fontBBox.Left())
+		br = max(br, glyphX+fontBBox.Right())
+		bt = min(bt, glyphY+fontBBox.Top())
+		bb = max(bb, glyphY+fontBBox.Bottom())
 
-		bl = min(bl, x+xo)
-		br = max(br, x+xo)
-		bt = min(bt, y-yo)
-		bb = max(bb, y-yo)
+		x += glyph.xAdvance(size)
+		y -= glyph.yAdvance(size)
 	}
 
 	if r, ok := path.RectFromLTRB(bl, bt, br, bb); ok {

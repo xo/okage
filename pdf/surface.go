@@ -7,6 +7,7 @@ package pdf
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/xo/okage"
 	"github.com/xo/okage/path"
@@ -289,6 +290,10 @@ func (s *Surface) outlineGlyphs(glyphs []Glyph, contextColor ColorRGB, start Poi
 // your own text processing logic for dealing with bidirectional text, font
 // fallback, text layouting, etc.
 func (s *Surface) DrawGlyphs(start Point, glyphs []Glyph, font *Font, text string, fontSize float32, outlined bool) {
+	if math.IsNaN(float64(fontSize)) || math.IsInf(float64(fontSize), 0) {
+		return
+	}
+
 	fontPalette := s.fontPaletteOrDefault()
 	contextColor := s.contextColor()
 	// okage: a glyph of an image font does not take the context color or

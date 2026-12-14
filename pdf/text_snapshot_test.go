@@ -6,10 +6,15 @@
 package pdf
 
 import (
+	"encoding/binary"
+	"errors"
+	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/xo/okage"
 	"github.com/xo/okage/internal/pdfcompat"
 	"github.com/xo/okage/path"
 )
@@ -228,5 +233,53 @@ func TestPalette(t *testing.T) {
 	}
 	if _, _, ok := p.color(font, 0xFFFF); ok {
 		t.Error("an override of a color that does not exist gives a color")
+	}
+}
+
+// TestTextFontWithZeroUnitsPerEm is the test
+// text_font_with_zero_units_per_em of krilla tests/src/text.rs.
+func TestTextFontWithZeroUnitsPerEm(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("testdata", "fonts", "NotoSans-Regular.ttf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	numTables := int(binary.BigEndian.Uint16(data[4:]))
+	head := -1
+	for i := range numTables {
+		record := 12 + i*16
+		if string(data[record:record+4]) == "head" {
+			head = int(binary.BigEndian.Uint32(data[record+8:]))
+			break
+		}
+	}
+	if head < 0 {
+		t.Fatal("the font has no table head")
+	}
+	binary.BigEndian.PutUint16(data[head+18:], 0)
+
+	if _, err := NewFont(data, 0); !errors.Is(err, okage.ErrPDFInvalidFont) {
+		t.Errorf("NewFont gives the error %v for 0 units per em", err)
+	}
+}
+
+// TestTextNonFiniteFontSize is the test text_non_finite_font_size of krilla
+// tests/src/text.rs.
+func TestTextNonFiniteFontSize(t *testing.T) {
+	d := NewDocument()
+	page := d.StartPage(DefaultPageSettings())
+	surface := page.Surface()
+	half, _ := NewNormalizedF32(0.5)
+
+	for _, size := range []float32{float32(math.NaN()), float32(math.Inf(1))} {
+		font := testFont(t, "NotoSans-Regular.ttf")
+		surface.PushOpacity(half)
+		surface.DrawText(path.PointFromXY(0.0, 50.0), font, size, "Text", false, TextDirectionAuto)
+		surface.Pop()
+	}
+
+	surface.Finish()
+	page.Finish()
+	if err := d.Finish(io.Discard); err != nil {
+		t.Fatal(err)
 	}
 }

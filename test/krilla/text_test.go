@@ -306,6 +306,7 @@ func textCases(t *testing.T) []documentCase {
 		drawText(4, 57, 2, 16, "I love variable fonts!"))
 	add("zalgo", nil, noto, drawText(2, 85, 0, 32, "z͈̤̭͖̉͑́a̳ͫ́̇͑̽͒ͯlͨ͗̍̀̍̔̀ģ͔̫̫̄o̗̠͔̦͆̏̓͢"),
 		outlined(drawText(2, 185, 0, 32, "z͈̤̭͖̉͑́a̳ͫ́̇͑̽͒ͯlͨ͗̍̀̍̔̀ģ͔̫̫̄o̗̠͔̦͆̏̓͢")))
+	add("zalgo with opacity", nil, noto, pushOpacity(0.5), drawText(3, 85, 0, 32, "z͈̤̭͖̉͑́a̳ͫ́̇͑̽͒ͯlͨ͗̍̀̍̔̀ģ͔̫̫̄o̗̠͔̦͆̏̓͢"), pop())
 	add("text in a pattern and a mask", nil, noto,
 		setFill(pattern(20, 20, nil, drawText(0, 15, 0, 12, "ab")), 1, "nonzero"),
 		drawText(0, 50, 0, 30, "patterned"),

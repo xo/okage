@@ -125,7 +125,8 @@ type Font struct {
 // 0 for a single font. WithVariations gives the coordinates of a variable
 // font.
 //
-// krilla returns None if the index is invalid or the font cannot be read.
+// krilla returns None if the index is invalid or the font cannot be read or
+// is invalid.
 // The port returns an error that wraps okage.ErrPDFInvalidFont. A font that
 // is not TrueType or OpenType, such as a Type 1 font or a bare CFF font,
 // gives that error. The caller draws its glyphs as paths with
@@ -161,7 +162,7 @@ func NewFont(data []byte, index int, opts ...FontOption) (*Font, error) {
 	}
 	info, ok := newFontInfo(f, uint32(index), len(data), o.coords)
 	if !ok {
-		return nil, fmt.Errorf("%w: the font with the index %d has no valid table head", okage.ErrPDFInvalidFont, index)
+		return nil, fmt.Errorf("%w: the font with the index %d has no valid table head or 0 units per em", okage.ErrPDFInvalidFont, index)
 	}
 	f.info = info
 	f.hash = sipHash(info)
@@ -547,7 +548,7 @@ func (i *fontInfo) hash(h *hasher) {
 
 // newFontInfo is FontInfo::new in krilla src/text/font.rs. It returns false
 // where upstream returns None: for a font without a valid table head, or
-// with a bounding box that is not valid and a units per em of 0.
+// with 0 units per em.
 func newFontInfo(f *Font, index uint32, dataLen int, varCoords []VariationCoord) (*fontInfo, bool) {
 	head := f.table("head")
 	if len(head) < 54 {
@@ -572,6 +573,10 @@ func newFontInfo(f *Font, index uint32, dataLen int, varCoords []VariationCoord)
 	}
 	weight, stretch := skrifaAttributes(f, os2, hasOS2)
 	unitsPerEm := m.unitsPerEm
+
+	if unitsPerEm == 0 {
+		return nil, false
+	}
 
 	globalBBox, ok := Rect{}, false
 	if m.hasBounds {
