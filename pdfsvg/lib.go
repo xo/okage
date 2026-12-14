@@ -115,8 +115,10 @@ func Draw(s *pdf.Surface, tree *svg.Tree, size pdf.Size, opts ...Option) bool {
 
 // processContext is ProcessContext in krilla-svg src/lib.rs.
 type processContext struct {
-	fonts       *fonts
-	svgSettings svgSettings
+	fonts         *fonts
+	svgSettings   svgSettings
+	scratchGlyphs []pdf.Glyph
+	scratchText   []byte
 }
 
 // newProcessContext is ProcessContext::new in krilla-svg src/lib.rs.

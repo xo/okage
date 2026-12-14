@@ -5,7 +5,11 @@
 
 package pdf
 
-import "github.com/xo/okage/internal/pdfcompat"
+import (
+	"math"
+
+	"github.com/xo/okage/internal/pdfcompat"
+)
 
 // This file ports krilla src/text/group.rs. The iterators GlyphSpanner and
 // GlyphGrouper of upstream become functions that return the next span or
@@ -322,7 +326,7 @@ func nextGlyphGroup(fc *fontContainer, contextColor ColorRGB, fontPalette Palett
 
 		// If either of those is different, we need to start a new subrun.
 		if first.fontIdentifier != temp.fontIdentifier ||
-			first.yOffset != temp.yOffset ||
+			!approxEqF32(first.yOffset, temp.yOffset, 1e-4) ||
 			first.yAdvance != 0.0 ||
 			temp.yAdvance != 0.0 {
 			break
@@ -417,4 +421,15 @@ func checkTextSpanProp(g *Glyph, text string, contextColor ColorRGB, fontPalette
 	if glyphText == "" && !pdfcompat.Krilla {
 		*doTextSpan = true
 	}
+}
+
+// approxEqF32 is approx_eq!(f32, a, b, epsilon = epsilon) of the crate
+// float-cmp, which krilla calls: a and b are equal, their difference is at
+// most the epsilon, or they are at most 4 units in the last place apart.
+func approxEqF32(a, b, epsilon float32) bool {
+	if a == b || max(a-b, b-a) <= epsilon {
+		return true
+	}
+	ulps := int32(math.Float32bits(a)) - int32(math.Float32bits(b))
+	return ulps >= -4 && ulps <= 4
 }

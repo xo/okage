@@ -7,6 +7,9 @@ package pdf_test
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/xo/okage/path"
@@ -66,6 +69,57 @@ func TestSVGMask(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			rectSVG(t, c.name, `mask="url(#m)"`, c.defs)
+		})
+	}
+}
+
+// svgFonts holds the fonts of krilla assets/svg_fonts that the snapshot
+// tests of text of krilla tests/src/svg.rs use. svg/testdata/fonts holds
+// the same files, the fonts of the tests of resvg.
+var svgFonts = sync.OnceValue(func() *svg.FontDatabase {
+	db := svg.NewFontDatabase()
+	for _, name := range []string{"NotoSans-Regular.ttf", "RobotoFlex.subset.ttf"} {
+		data, err := os.ReadFile(filepath.Join("..", "svg", "testdata", "fonts", name))
+		if err != nil {
+			panic(err)
+		}
+		db.LoadFontData(data)
+	}
+	db.SetSansSerifFamily("Noto Sans")
+	return db
+})
+
+// textSVG is text_svg of krilla tests/src/svg.rs.
+func textSVG(t *testing.T, name, text string) {
+	t.Helper()
+	data := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" font-family="Noto Sans" font-size="20" text-anchor="middle">
+            %s
+        </svg>`, text)
+	tree, err := svg.FromStr(data, svg.WithFontDatabase(svgFonts()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, s := pdf.TextSnapshotPage(t)
+	size, _ := path.SizeFromWH(200, 200)
+	pdfsvg.Draw(s, tree, size)
+	pdf.CheckSnapshotDecoded(t, name, d)
+}
+
+// TestSVGText is the snapshot tests svg_text_run,
+// svg_text_positioned_characters, svg_text_rotated_characters,
+// svg_text_rotated_word, svg_text_invisible and svg_text_variations of
+// krilla tests/src/svg.rs.
+func TestSVGText(t *testing.T) {
+	for _, c := range []struct{ name, text string }{
+		{"svg_text_run", `<text x="100" y="107">Text</text>`},
+		{"svg_text_positioned_characters", `<text x="70 90 110 130" y="107">Text</text>`},
+		{"svg_text_rotated_characters", `<text x="100" y="107" rotate="0 20 40 60">Text</text>`},
+		{"svg_text_rotated_word", `<text x="100" y="107" transform="rotate(12 100 100)">Amount</text>`},
+		{"svg_text_invisible", `<text x="100" y="107" fill="none">Text</text>`},
+		{"svg_text_variations", `<text x="100" y="107" font-family="Roboto Flex">A<tspan font-optical-sizing="none">B<tspan font-variation-settings="'wght' 700">C</tspan></tspan></text>`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			textSVG(t, c.name, c.text)
 		})
 	}
 }

@@ -19,112 +19,195 @@ import (
 
 // This file ports krilla-svg src/text.rs.
 
+// runGlyph is an element of the type Run of krilla-svg src/text.rs: a glyph
+// with its span.
+type runGlyph struct {
+	span  *svg.Span
+	glyph *svg.PositionedGlyph
+}
+
 // renderText is render in krilla-svg src/text.rs. It takes the suffix of
 // its module, because other modules have a function of the same name (D10).
 //
 // Render a text into a surface.
 func renderText(text *svg.Text, surface *pdf.Surface, pc *processContext) {
-	for _, span := range text.Layouted() {
+	var run []runGlyph
+
+	spans := text.Layouted()
+	for i := range spans {
+		span := &spans[i]
 		if !span.Visible {
 			continue
 		}
 
-		if span.Overline != nil {
-			renderPath(span.Overline, surface, pc)
+		if span.Overline != nil || span.Underline != nil {
+			run = drawRun(run, surface, pc)
 		}
 
-		if span.Underline != nil {
-			renderPath(span.Underline, surface, pc)
+		for _, decoration := range []*svg.Path{span.Overline, span.Underline} {
+			if decoration != nil {
+				renderPath(decoration, surface, pc)
+			}
 		}
 
-		for i := range span.PositionedGlyphs {
-			glyph := &span.PositionedGlyphs[i]
-			// Ignore glyph if font can't be fetched.
-			font := pc.fonts.retrieve(&span, glyph.Font)
-			if font == nil {
-				continue
-			}
-
-			upem := font.UnitsPerEm()
-
-			// The text transform contains the scale transform
-			// `font_size / upem`, we need to invert that so we only get the
-			// raw transform to account for the glyph position, and the font
-			// size is being taken care of by krilla.
-			transform := glyph.Transform().PreConcat(path.TransformFromScale(
-				upem/span.FontSize.Get(),
-				upem/span.FontSize.Get(),
-			))
-
-			inverted, ok := transform.Invert()
-			if !ok {
-				continue
-			}
-
-			// We need to apply the inverse transform to fill/stroke because
-			// we don't want the paint to be affected by the transform
-			// applied to the glyph. See docs of `convertPaint`.
-			var fill *pdf.Fill
-			if span.Fill != nil {
-				fill = convertFill(span.Fill, surface, pc, inverted)
-			}
-
-			var stroke *pdf.Stroke
-			if span.Stroke != nil {
-				stroke = convertStroke(span.Stroke, surface, pc, inverted)
-			}
-
-			embedText := pc.svgSettings.embedText
-			draw := func(surface *pdf.Surface, fill *pdf.Fill, stroke *pdf.Stroke, embedText bool) {
-				surface.SetFill(fill)
-				surface.SetStroke(stroke)
-				surface.DrawGlyphs(
-					path.PointFromXY(0.0, 0.0),
-					[]pdf.Glyph{{
-						GlyphID: pdf.GlyphID(glyph.ID),
-						// Don't care about those, since we render only one
-						// glyph.
-						XAdvance:  0.0,
-						XOffset:   0.0,
-						YOffset:   0.0,
-						YAdvance:  0.0,
-						TextRange: pdf.TextRange{Start: 0, End: len(glyph.Text)},
-					}},
-					font,
-					glyph.Text,
-					span.FontSize.Get(),
-					!embedText,
-				)
-			}
-
-			surface.PushTransform(transform)
-
-			switch {
-			// Emulate invisible glyph by drawing it with an opacity of zero.
-			case fill == nil && stroke == nil:
-				fill := &pdf.Fill{
-					Paint:   pdf.NewColorRGB(0, 0, 0),
-					Opacity: pdf.NormalizedF32Zero,
-					Rule:    pdf.FillRuleNonZero,
+		for j := range span.PositionedGlyphs {
+			glyph := &span.PositionedGlyphs[j]
+			if len(run) != 0 {
+				prev := run[len(run)-1]
+				if !continuesRun(prev.span, prev.glyph, span, glyph) {
+					run = drawRun(run, surface, pc)
 				}
-				draw(surface, fill, nil, embedText)
-			case fill != nil && stroke != nil && span.PaintOrder == svg.PaintOrderStrokeAndFill:
-				// Always outline the stroke, so that the text isn't embedded
-				// twice.
-				draw(surface, nil, stroke, false)
-				draw(surface, fill, nil, embedText)
-			default:
-				draw(surface, fill, stroke, embedText)
 			}
 
-			surface.Pop()
-
+			run = append(run, runGlyph{span: span, glyph: glyph})
 		}
 
 		if span.LineThrough != nil {
+			run = drawRun(run, surface, pc)
 			renderPath(span.LineThrough, surface, pc)
 		}
 	}
+
+	drawRun(run, surface, pc)
+}
+
+// continuesRun is continues_run in krilla-svg src/text.rs. Upstream compares
+// the FontKey of usvg 0.51, and the port compares the FontID of svg, which
+// identifies a face in the same way.
+func continuesRun(prevSpan *svg.Span, prev *svg.PositionedGlyph, span *svg.Span, glyph *svg.PositionedGlyph) bool {
+	a, b := prev.Transform(), glyph.Transform()
+
+	return prev.Font == glyph.Font &&
+		a.SX == b.SX && a.KX == b.KX && a.KY == b.KY && a.SY == b.SY &&
+		(prevSpan == span || sameStyle(prevSpan, span))
+}
+
+// sameStyle is same_style in krilla-svg src/text.rs.
+func sameStyle(a, b *svg.Span) bool {
+	sameFill := false
+	switch {
+	case a.Fill != nil && b.Fill != nil:
+		sameFill = a.Fill.Paint() == b.Fill.Paint() &&
+			a.Fill.Opacity() == b.Fill.Opacity() &&
+			a.Fill.Rule() == b.Fill.Rule()
+	case a.Fill == nil && b.Fill == nil:
+		sameFill = true
+	}
+
+	return sameFill &&
+		a.Stroke == nil &&
+		b.Stroke == nil &&
+		a.FontSize == b.FontSize &&
+		slices.Equal(a.Variations, b.Variations) &&
+		a.FontOpticalSizing == b.FontOpticalSizing
+}
+
+// drawRun is draw_run in krilla-svg src/text.rs. It returns the run without
+// its glyphs, which upstream clears in place.
+func drawRun(run []runGlyph, surface *pdf.Surface, pc *processContext) []runGlyph {
+	drawGlyphs(run, surface, pc)
+	return run[:0]
+}
+
+// drawGlyphs is draw_glyphs in krilla-svg src/text.rs. It returns nothing,
+// where upstream returns None or Some(()).
+func drawGlyphs(run []runGlyph, surface *pdf.Surface, pc *processContext) {
+	if len(run) == 0 {
+		return
+	}
+	span, first := run[0].span, run[0].glyph
+	font := pc.fonts.retrieve(span, first.Font)
+	if font == nil {
+		return
+	}
+	size := span.FontSize.Get()
+
+	// The glyph transforms contain the scale `font_size / upem`, which
+	// krilla already applies by itself.
+	scale := path.TransformFromScale(font.UnitsPerEm()/size, font.UnitsPerEm()/size)
+	transform := first.Transform().PreConcat(scale)
+	inverted, ok := transform.Invert()
+	if !ok {
+		return
+	}
+
+	// All glyphs of a run only differ by a translation from the first one.
+	position := func(glyph *svg.PositionedGlyph) (float32, float32) {
+		offset := inverted.PreConcat(glyph.Transform().PreConcat(scale))
+		return offset.TX / size, offset.TY / size
+	}
+
+	// The paint must not be affected by the glyph transform. See docs of
+	// `convertPaint`.
+	var fill *pdf.Fill
+	if span.Fill != nil {
+		fill = convertFill(span.Fill, surface, pc, inverted)
+	}
+
+	var stroke *pdf.Stroke
+	if span.Stroke != nil {
+		stroke = convertStroke(span.Stroke, surface, pc, inverted)
+	}
+
+	embedText := pc.svgSettings.embedText
+
+	glyphs := pc.scratchGlyphs[:0]
+	text := pc.scratchText[:0]
+
+	for i, rg := range run {
+		x, y := position(rg.glyph)
+		nextX := x
+		if i+1 < len(run) {
+			nextX, _ = position(run[i+1].glyph)
+		}
+		start := len(text)
+		text = append(text, rg.glyph.Text...)
+
+		glyphs = append(glyphs, pdf.Glyph{
+			GlyphID:   pdf.GlyphID(rg.glyph.ID),
+			XAdvance:  nextX - x,
+			XOffset:   0.0,
+			YOffset:   -y,
+			YAdvance:  0.0,
+			TextRange: pdf.TextRange{Start: start, End: len(text)},
+		})
+	}
+	pc.scratchGlyphs, pc.scratchText = glyphs, text
+	runText := string(text)
+
+	draw := func(surface *pdf.Surface, fill *pdf.Fill, stroke *pdf.Stroke, embedText bool) {
+		surface.SetFill(fill)
+		surface.SetStroke(stroke)
+		surface.DrawGlyphs(
+			path.PointFromXY(0.0, 0.0),
+			glyphs,
+			font,
+			runText,
+			size,
+			!embedText,
+		)
+	}
+
+	surface.PushTransform(transform)
+
+	switch {
+	// Emulate invisible glyph by drawing it with an opacity of zero.
+	case fill == nil && stroke == nil:
+		fill := &pdf.Fill{
+			Paint:   pdf.NewColorRGB(0, 0, 0),
+			Opacity: pdf.NormalizedF32Zero,
+			Rule:    pdf.FillRuleNonZero,
+		}
+		draw(surface, fill, nil, embedText)
+	case fill != nil && stroke != nil && span.PaintOrder == svg.PaintOrderStrokeAndFill:
+		// Always outline the stroke, so that the text isn't embedded twice.
+		draw(surface, nil, stroke, false)
+		draw(surface, fill, nil, embedText)
+	default:
+		draw(surface, fill, stroke, embedText)
+	}
+
+	surface.Pop()
 }
 
 // fonts is Fonts in krilla-svg src/text.rs. Upstream holds a mutable
