@@ -28,31 +28,17 @@ func renderImage(image *svg.Image, surface *pdf.Surface, pc *processContext) boo
 	// it.
 	size, _ := path.SizeFromWH(image.Size().Width(), image.Size().Height())
 
+	var img *pdf.Image
+	var err error
 	switch kind := image.Kind().(type) {
 	case svg.ImageKindJPEG:
-		img, err := pdf.ImageFromJPEG(kind, false)
-		if err != nil {
-			return false
-		}
-		surface.DrawImage(img, size)
+		img, err = pdf.ImageFromJPEG(kind, false)
 	case svg.ImageKindPNG:
-		img, err := pdf.ImageFromPNG(kind, false)
-		if err != nil {
-			return false
-		}
-		surface.DrawImage(img, size)
+		img, err = pdf.ImageFromPNG(kind, false)
 	case svg.ImageKindGIF:
-		img, err := pdf.ImageFromGIF(kind, false)
-		if err != nil {
-			return false
-		}
-		surface.DrawImage(img, size)
+		img, err = pdf.ImageFromGIF(kind, false)
 	case svg.ImageKindWEBP:
-		img, err := pdf.ImageFromWebP(kind, false)
-		if err != nil {
-			return false
-		}
-		surface.DrawImage(img, size)
+		img, err = pdf.ImageFromWebP(kind, false)
 	case svg.ImageKindSVG:
 		r, ok := path.RectFromXYWH(0.0, 0.0, kind.Tree.Size().Width(), kind.Tree.Size().Height())
 		if !ok {
@@ -61,7 +47,16 @@ func renderImage(image *svg.Image, surface *pdf.Surface, pc *processContext) boo
 		surface.PushClipPath(rectToClipPath(r), pdf.FillRuleNonZero)
 		renderTree(kind.Tree, pc.svgSettings, surface)
 		surface.Pop()
+		return true
+	default:
+		// ImageKind has no other types.
+		return true
 	}
+
+	if err != nil {
+		return false
+	}
+	surface.DrawImage(img, size)
 
 	return true
 }
