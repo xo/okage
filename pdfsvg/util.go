@@ -92,7 +92,7 @@ func convertPaint(paint svg.Paint, surface *pdf.Surface, pc *processContext, add
 			Cr:           p.R().Get(),
 			Fx:           p.Fx(),
 			Fy:           p.Fy(),
-			Fr:           0.0,
+			Fr:           p.Fr().Get(),
 			Transform:    additionalTransform.PreConcat(p.Transform()),
 			SpreadMethod: convertSpreadMethod(p.SpreadMethod()),
 			Stops:        convertStops(p.Stops()),
