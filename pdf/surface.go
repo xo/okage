@@ -140,7 +140,9 @@ func (s *Surface) StreamBuilder() *StreamBuilder {
 }
 
 // SetFill is Surface::set_fill in krilla src/surface.rs. The surface keeps a
-// copy of the fill, and nil is None.
+// copy of the fill, and nil is None. A gradient with a single stop
+// becomes the color of the stop, with the opacity of the stop multiplied
+// into the opacity of the fill.
 //
 // Set the fill that should be used for the next drawing operation.
 //
@@ -150,6 +152,10 @@ func (s *Surface) SetFill(fill *Fill) {
 	s.fill = nil
 	if fill != nil {
 		f := *fill
+		if stop, ok := paintSingleStop(f.Paint); ok {
+			f.Paint = stop.Color
+			f.Opacity = f.Opacity.Mul(stop.Opacity)
+		}
 		s.fill = &f
 	}
 }
@@ -167,7 +173,9 @@ func (s *Surface) GetFill() *Fill {
 }
 
 // SetStroke is Surface::set_stroke in krilla src/surface.rs. The surface
-// keeps a copy of the stroke, and nil is None.
+// keeps a copy of the stroke, and nil is None. A gradient with a single stop
+// becomes the color of the stop, with the opacity of the stop multiplied
+// into the opacity of the stroke.
 //
 // Set the stroke that should be used for drawing operations.
 //
@@ -176,6 +184,10 @@ func (s *Surface) SetStroke(stroke *Stroke) {
 	s.stroke = nil
 	if stroke != nil {
 		k := *stroke
+		if stop, ok := paintSingleStop(k.Paint); ok {
+			k.Paint = stop.Color
+			k.Opacity = k.Opacity.Mul(stop.Opacity)
+		}
 		s.stroke = &k
 	}
 }

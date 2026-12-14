@@ -676,6 +676,11 @@ func surfaceCases() []documentCase {
 		drawPath(rect(20, 20, 160, 160)))
 	add("one stop with an opacity", setFill(linearAt(0, 0, 10, 0, "repeat", []map[string]any{stop(0.5, cmyk(1, 2, 3, 4), 0.25)}), 1, "nonzero"),
 		drawPath(rect(20, 20, 160, 160)))
+	add("one stop with an opacity in the fill and the stroke",
+		setFill(linearAt(0, 0, 200, 0, "pad", []map[string]any{stop(0, rgb(255, 0, 0), 0.5)}), 0.5, "nonzero"),
+		drawPath(rect(10, 10, 80, 80)), noFill(),
+		setStroke(stroke("paint", linearAt(0, 0, 200, 0, "pad", []map[string]any{stop(0, rgb(255, 0, 0), 0.5)}), "width", 10)),
+		drawPath(rect(115, 15, 70, 70)))
 	noStops := []map[string]any{}
 	add("no stop", setFill(linearAt(0, 0, 10, 0, "reflect", noStops), 1, "nonzero"), drawPath(rect(20, 20, 160, 160)))
 	add("no stop in the stroke", setFill(rgb(0, 0, 255), 1, "nonzero"),

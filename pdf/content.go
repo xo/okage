@@ -975,31 +975,23 @@ func (b *contentBuilder) contentSetFillStrokeProperties(
 	}
 
 	writeGradient := func(gradientProps gradientProperties, sc *serializeContext, cc *chunkContainer, transform Transform, contentBuilder *contentBuilder) {
-		if color, opacity, ok := gradientProps.singleStopColor(); ok {
-			// Write gradients with one stop as a solid color fill.
-			contentBuilder.setFillOpacity(opacity)
-			cs := contentBuilder.getColorSpace(sc, color)
-			colorSpaceResource := contentColorSpaceFromColorSpace(sc, cc, contentBuilder.rdBuilder, cs)
-			setSolidFn(contentBuilder.content, colorSpaceResource, color)
-		} else {
-			shadingMask := newMaskFromShading(gradientProps, transform, bounds, sc, cc)
+		shadingMask := newMaskFromShading(gradientProps, transform, bounds, sc, cc)
 
-			shadingPattern := newShadingPattern(
-				gradientProps,
-				contentBuilder.curTransformWithRootTransform().PreConcat(transform),
-			)
-			colorSpace := contentBuilder.rdBuilder.registerResource(registerResourceable(sc, cc, shadingPattern))
+		shadingPattern := newShadingPattern(
+			gradientProps,
+			contentBuilder.curTransformWithRootTransform().PreConcat(transform),
+		)
+		colorSpace := contentBuilder.rdBuilder.registerResource(registerResourceable(sc, cc, shadingPattern))
 
-			if shadingMask != nil {
-				state := newExtGState().mask(shadingMask, sc, cc)
-				contentBuilder.usesMask = true
+		if shadingMask != nil {
+			state := newExtGState().mask(shadingMask, sc, cc)
+			contentBuilder.usesMask = true
 
-				ext := contentBuilder.rdBuilder.registerResource(registerResourceable(sc, cc, state))
-				contentBuilder.content.SetParameters(pdfwriter.Name(ext))
-			}
-
-			setPatternFn(contentBuilder.content, colorSpace)
+			ext := contentBuilder.rdBuilder.registerResource(registerResourceable(sc, cc, state))
+			contentBuilder.content.SetParameters(pdfwriter.Name(ext))
 		}
+
+		setPatternFn(contentBuilder.content, colorSpace)
 	}
 
 	// paintGradient writes a gradient, from the result of its method

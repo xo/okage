@@ -44,6 +44,9 @@ type radialAxialGradient struct {
 	extend ExtendMode
 }
 
+// isGradientProperties makes radialAxialGradient a case of gradientProperties.
+func (radialAxialGradient) isGradientProperties() {}
+
 // hash is the derived Hash of GradientProperties::RadialAxialGradient in
 // krilla src/graphics/shading_function.rs, with the impl Hash of
 // RadialAxialGradient. It writes the coordinates without their length, as
@@ -57,16 +60,6 @@ func (g radialAxialGradient) hash(h *hasher) {
 	hashStops(h, g.stops)
 	h.bool(g.antiAlias)
 	g.extend.hash(h)
-}
-
-// singleStopColor is the case RadialAxialGradient of
-// GradientProperties::single_stop_color in krilla
-// src/graphics/shading_function.rs.
-func (g radialAxialGradient) singleStopColor() (Color, NormalizedF32, bool) {
-	if len(g.stops) == 1 {
-		return g.stops[0].Color, g.stops[0].Opacity, true
-	}
-	return nil, 0, false
 }
 
 // postScriptGradient is PostScriptGradient in krilla
@@ -85,6 +78,9 @@ type postScriptGradient struct {
 	antiAlias    bool
 }
 
+// isGradientProperties makes postScriptGradient a case of gradientProperties.
+func (postScriptGradient) isGradientProperties() {}
+
 // hash is the derived Hash of GradientProperties::PostScriptGradient in
 // krilla src/graphics/shading_function.rs, with the impl Hash of
 // PostScriptGradient.
@@ -101,24 +97,12 @@ func (g postScriptGradient) hash(h *hasher) {
 	h.bool(g.antiAlias)
 }
 
-// singleStopColor is the case PostScriptGradient of
-// GradientProperties::single_stop_color in krilla
-// src/graphics/shading_function.rs.
-func (g postScriptGradient) singleStopColor() (Color, NormalizedF32, bool) {
-	if len(g.stops) == 1 {
-		return g.stops[0].Color, g.stops[0].Opacity, true
-	}
-	return nil, 0, false
-}
-
 // gradientProperties is GradientProperties in krilla
 // src/graphics/shading_function.rs. Its types are radialAxialGradient and
 // postScriptGradient.
 type gradientProperties interface {
-	// singleStopColor is GradientProperties::single_stop_color. It checks
-	// whether the gradient can be encoded as a solid fill instead, and
-	// returns the color and the opacity of the single stop.
-	singleStopColor() (Color, NormalizedF32, bool)
+	// isGradientProperties makes a type a case of GradientProperties.
+	isGradientProperties()
 	// hash is the derived Hash of GradientProperties.
 	hash(h *hasher)
 }

@@ -258,6 +258,28 @@ func paintAsRGB(p Paint) (ColorRGB, bool) {
 	return ColorRGB{}, false
 }
 
+// paintSingleStop is Paint::single_stop in krilla src/graphics/paint.rs. It
+// returns the stop of a linear, radial or sweep gradient with exactly one
+// stop, and false for any other paint.
+func paintSingleStop(p Paint) (Stop, bool) {
+	var stops []Stop
+	switch g := p.(type) {
+	case LinearGradient:
+		stops = g.Stops
+	case RadialGradient:
+		stops = g.Stops
+	case SweepGradient:
+		stops = g.Stops
+	default:
+		return Stop{}, false
+	}
+
+	if len(stops) == 1 {
+		return stops[0], true
+	}
+	return Stop{}, false
+}
+
 // paintIsEmptyGradient is Paint::is_empty_gradient in krilla
 // src/graphics/paint.rs. It returns true for a linear, radial or sweep
 // gradient with no stop. A MeshGradient, which is not in krilla (D68), is
