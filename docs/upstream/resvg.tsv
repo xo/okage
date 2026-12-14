@@ -47,3 +47,25 @@ d950e16b30a06e116d0f9dfe277427ded9a12519	2026-11-25	ported	9ff1314	Use `filtra` 
 e301841372e5aa5d35386921e9066e29f489522c	2026-11-26	ported	ff79f90	Apply pathLength to stroke dashes (#1253). Port: parser/converter.rs, parser/shapes.rs, parser/style.rs, parser/text.rs and the tests of stroke-dasharray
 761d53ca4d255da83624e5710bef7a2dd66dde87	2026-11-26	ported	66a8648	Apply pathLength to textPath startOffset (#1262). Port: parser/shapes.rs, parser/style.rs, parser/text.rs and the tests of textPath. docs/svg2-changelog.md has no port
 664c8dc19fd94b61ba8cea619744a4309c6b6e09	2026-11-27	ported	3212b69	Skip images too thin to place instead of panicking (#1249). Port: parser/image.rs and tests/parser.rs
+e627252fd9378872e71ec69b0dd1511d2200e744	2026-11-29	ported	f1a4b68	Fix fallback sub/super offsets: use 1/5 and 1/3 em, not 5 and 2.5 em (#1269). Port: usvg text/layout.rs and tests
+003d2fe61d5c177627a7299600af1ee16ba52728	2026-12-04	ported	f329873	Ignore SVG clip-path references to non-clip elements (#1275). Port: usvg parser/clippath.rs, parser/converter.rs and tests
+bb15b793c181bcc723222d3cb59dd5d3c7e6ca82	2026-12-04	ported	1d169a2	Exclude hidden SVG shapes from clip path bounds (#1276). Port: usvg parser/converter.rs, tests/parser.rs and tests
+f0a35db1af32891d2b513e148cf0a05849b6c310	2026-12-07	pending		Replace the fontdb-based font resolver with a `FontResolver` trait (#1240). It changes the public font API (Resolvers, FontKey, Tree.font, PositionedGlyph.font), which maps onto FontDatabase only with new deliberate differences, and pdfsvg, lottie and ivy use the current API
+b923c756ac3fbbbac9d456a1485bdd8158438b7f	2026-12-07	not-applicable		Prepare v0.51.0 release (#1285). It raises the versions and changes CHANGELOG.md, and adapts the tests to the API of f0a35db1
+65db651c3944276693b87da04313940f345ccdc4	2026-12-08	pending		Remove the Send + Sync bound from FontResolver (#1287). It changes the FontResolver trait of f0a35db1, which is pending
+8fbbdf20d8701db2ec723d8195e9c2aff763d18d	2026-12-08	not-applicable		Fix zizmor findings in main workflow (#1288). It changes only the CI workflow in .github
+825b30d3317ad14354b15b80ef6cb88d22bb00c6	2026-12-12	ported	15f944e	Preserve overlapping coverage in nested SVG clip paths (#1273). Port: resvg clip.rs and tests
+8279eb616888200759bf5f63832713aec8b7091a	2026-12-12	ported	b14200f	prefer `f32::clamp` over internal `f32_bound` (#1177). Port: usvg parser/mod.rs and parser/paint_server.rs
+090a172c3ac7af03e4f9411787bb373ea5a3a3f2	2026-12-12	ported	66c6410	Use the default size for a root with a relative size and no viewBox (#1216). Port: usvg parser/converter.rs and tests/parser.rs
+ae0245302b38653f1d5182c851937b256f27a218	2026-12-12	ported	216a7ee	Ignore unresolved SVG filter references (#1265). Port: usvg parser/filter.rs and tests
+01dd58064177036e2af2106faa52a8a8121856cd	2026-12-12	ported	9dadfb2	Ignore references from `display="none"` elements when detecting circular references (#1271). Port: usvg parser/svgtree/parse.rs and tests
+1d40edd34eba4d8eb55252e559768aa5bf0a18f9	2026-12-12	ported	071eda8	Skip last-resort fonts in font fallback (#1290). Port: usvg text, tests and fonts
+b71631c6c154cf1b3462d83b904644f3fd5dac4f	2026-12-12	ported	9254018	Honor CSS mask-mode for SVG mask references (#1268). Port: usvg parser/mask.rs, parser/converter.rs, parser/svgtree and tests
+eae72823ea5883616a4140239fc31bfc86bb7b8c	2026-12-12	ported	55226d3	Exclude SVG markers from object bounding boxes (#1267). Port: usvg tree/mod.rs, parser/converter.rs, tests/parser.rs and tests
+8229f673b0ef12ba04de426f79e47fcd9507942d	2026-12-12	ported	a6a1777	fix(usvg): limit SVGZ decompression size to prevent decompression bombs (#1139). Port: usvg parser/mod.rs
+d2dae172345a0b6aaf8e9a46896afce7f7423098	2026-12-12	not-applicable		Parse text without the `text` feature (#1128). It changes only a build of usvg without the feature text, and okage always lays out text
+e4496a4d4972ecd972b5cf2e126a5a9c59b56db7	2026-12-12	ported	0b4f1b2	Improve text-path positioning accuracy (#1166). Port: usvg text/layout.rs and tests
+de68471f106dcd5a872f9b40a232ecdba30614ec	2026-12-12	ported	9e27f31	Bump roxmltree to 0.21.3 (#1292). Port: the version in roxmltree/doc.go and in the Cargo.toml of the oracle
+488f4497da6e8dec38595bb6f2f3d40ab238723b	2026-12-13	ported	6f25d04	Percent-decode image hrefs (#1259). Port: usvg parser/image.rs, svgtypes src/url.rs and tests
+8dd99d3b81ff4aa46c087f14565d45a47fadca94	2026-12-13	ported	33a7e9d	Support `font-feature-settings` and `font-variant-numeric` (#1277). Port: usvg parser, text/layout.rs, tree/text.rs, writer.rs, svgtypes src/font.rs, tests/write.rs and tests
+d08bae066591076d8a77abf5b834ad19b91ea9c2	2026-12-13	ported	9741b6a	Compute a text span's bounding box from its own glyphs (#1293). Port: usvg text/layout.rs and tests

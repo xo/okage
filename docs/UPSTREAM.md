@@ -696,15 +696,16 @@ skips an upstream whose checkout is missing.
 The column `matched` of an upstream never moves past a commit that is still
 `pending` (D12).
 
-On 2026-11-29 twenty ledgers exist:
+On 2026-12-14 twenty ledgers exist:
 
 1. `tiny-skia.tsv` holds the three commits after `v0.12.0`. `88c65f6e`
    renames a function in `examples/pattern.rs`, and it is `ported`, because
    okage ports the examples. `ed266088` drops the crate `arrayref`. It is
    `not-applicable`, because the Go code already has the form that it gives
    to `path/src/dash.rs` and `src/pipeline/mod.rs`. `5d475477` changes the CI
-   of upstream only, and it is `not-applicable`. The column `matched` is
-   `5d475477`.
+   of upstream only, and it is `not-applicable`. On 2026-12-14
+   the ledger holds `3f723f61` too. It makes the arithmetic of `u16x16` wrap, which Go already does, and okage
+   ports its test, so it is `ported`. The column `matched` is `3f723f61`.
 2. `resvg.tsv` holds the 42 commits after `v0.49.0`, up to `1938e970` on
    2026-11-23. Each one up to `500d8605` is `ported`, with its okage commit.
    `5bdbae64` prepares the release v0.50.0 and changes only versions and the
@@ -724,7 +725,16 @@ On 2026-11-29 twenty ledgers exist:
    dashes and for the start offset of a text path. They also skip images
    too thin to place. The column `matched` is `664c8dc1`, and the Rust
    oracle links usvg and resvg at `664c8dc1`. The oracle runs the kernels
-   of filtra at the level `Fallback`, which `filter` ports.
+   of filtra at the level `Fallback`, which `filter` ports. On 2026-12-14
+   the ledger holds 22 more commits, up to `d08bae06` of 2026-12-13. 17
+   are `ported`. They fix clip paths, masks, markers, filter references
+   and the placement of text on a path, and they add `font-feature-settings`
+   and `font-variant-numeric`. 3 change only versions, the CI or a build
+   without text, so they are `not-applicable`. `f0a35db1` replaces fontdb
+   with the trait `FontResolver`, and `65db651c` changes that trait. Both
+   change the public font API of `svg`, so they are `pending` until a
+   maintainer decides. The column `matched` is `bb15b793`, the last commit
+   before `f0a35db1`. The Rust oracle names resvg at `d08bae06`.
 3. `strict-num.tsv` holds the 7 commits after the base commit. None of them
    changes code that okage ports, so each one is `not-applicable`, and the
    column `matched` is `76d36feb`.
@@ -737,9 +747,15 @@ On 2026-11-29 twenty ledgers exist:
    is `ported` or `not-applicable`. Its last commit, `723dad9c` of
    2026-11-13, adds a notice that the repository moved to resvg, and it is
    `not-applicable`. The column `matched` of svgtypes is `723dad9c`.
-5. `velato.tsv` holds no commit yet. The base commit of velato is
-   `83336b65`, the head of main on 2026-11-12, and the column `matched` is
-   the same commit (D41).
+   On 2026-12-14 resvg raised roxmltree to 0.21.3, and okage ported the
+   10 pending commits of roxmltree and 2 more. `0aa28fcc` raises the
+   version, so it is `not-applicable`. The column `matched` of roxmltree
+   is `0aa28fcc`. On the same day each commit of kurbo is `ported` or
+   `not-applicable`, and the column `matched` of kurbo is `cf49a7c2`.
+5. `velato.tsv` starts at `83336b65`, the head of main on 2026-11-12
+   (D41). On 2026-12-14 it holds 3 commits. They raise Vello to 0.12, release
+   0.13.0 and fix the web demo, and the code of `lottie` does not change. So
+   each one is `not-applicable`, and the column `matched` is `6609863c`.
 6. `tinyhtml5.tsv`, `tinycss2.tsv` and `cssselect2.tsv` hold no commit yet.
    The base commit of each one is the head of its main branch on
    2026-11-16: `2a933f5b` for tinyhtml5 (D49), `2cab2705` for tinycss2 and
@@ -768,7 +784,12 @@ On 2026-11-29 twenty ledgers exist:
    okage ported it, so 101 commits are `ported`, and the column `matched`
    is `79cc91be`. On 2026-11-29 okage applied `89b8eb0a`, which reuses the
    buffers of the level runs and the isolating sequences of bidi, and the
-   column `matched` is `89b8eb0a`.
+   column `matched` is `89b8eb0a`. On 2026-12-14 the ledger holds 11 more
+   commits, up to `135cb9ba` of 2026-12-13. okage ported 10 of them. They
+   bound the table buffers and the parse of morx, parse the glyphs of glyf
+   on demand, fix the direction of a line in the line wrapper, and fix two
+   faults of the AAT shaper. The merge commit of #320 is `not-applicable`.
+   The column `matched` is `135cb9ba`.
 8. `krilla.tsv`, `pdf-writer.tsv` and `subsetter.tsv` start at the base
    commits of D62. On 2026-11-18 krilla has no commit after `e3459d06`.
    On 2026-11-20 okage starts to port the commits of krilla after the base
@@ -779,18 +800,28 @@ On 2026-11-29 twenty ledgers exist:
    reason in its note. On 2026-11-29 the ledger holds `70a0aa80` too. It
    moves xmp-writer to a fork that adds a pretty mode, the open pull
    request typst/xmp-writer#12. okage follows the fork (D109) and ports the
-   commit, so the column `matched` is `70a0aa80`.
+   commit, so the column `matched` is `70a0aa80`. On 2026-12-14 the ledger
+   holds 22 more commits, up to `f0c59ec0` of 2026-12-11. 19 are `ported`.
+   2 change only forms (D62), and `9a605284` only makes the visual SVG
+   tests of krilla again, so these 3 are `not-applicable`. krilla-svg uses
+   the new font API of usvg 0.51 since `eaf38bbe`. `pdfsvg` keeps the font
+   API of `svg` until resvg `f0a35db1` is decided. The column `matched` is
+   `f0c59ec0`.
    pdf-writer has two commits after `fdf09012`. `a10fe0a3` changes only a
    comment of the forms, which the base port leaves out, so it is
    `not-applicable`. `12549ecf` reserves the capacity of a stream in
-   `object.rs`, and it is `pending`. The column `matched` of pdf-writer is
-   empty. On 2026-11-25 subsetter has six commits after `v0.2.6`, and each
+   `object.rs`. On 2026-12-14 it is `ported`, and the column `matched` of
+   pdf-writer is `1aa52ae5`, the commit that krilla pins. On 2026-11-25 subsetter has six commits after `v0.2.6`, and each
    one is `ported`. `b0adcc1c` sorts the tables of a font when it reads
    them. `8221117c` computes the bounds of the head table of an instance of
    a variable font. The other four change only `NOTICE`. The column
    `matched` of subsetter is `8221117c`. The Rust oracle of `test/krilla`
    links subsetter at that commit, with a patch of the version 0.2.6 that
-   krilla requires.
+   krilla requires. On 2026-12-14 `e7db1a2d` raises skrifa to 0.50 and
+   write-fonts to 0.56. read-fonts 0.47 reads the extended list of the
+   fonts of a collection, which `internal/subsetter` now reads too. The
+   column `matched` of subsetter is `e7db1a2d`, and the Rust oracle links
+   subsetter at that commit.
 9. `siphasher.tsv` starts at `1.0.2`, which is `db817204`. On 2026-11-18
    it holds the 8 commits after it. `4b90c33a` makes `sip128.rs` faster and
    adds the method `write_u16` to `Hasher`, with the same hashes, and it is
@@ -798,13 +829,22 @@ On 2026-11-29 twenty ledgers exist:
    description or the links in comments, so they are `not-applicable`. The
    column `matched` is empty, because it cannot move past a pending commit.
    On 2026-11-29 the ledger holds `e8130b79` too, which changes only
-   `Cargo.toml`, and it is `not-applicable`.
+   `Cargo.toml`, and it is `not-applicable`. On 2026-12-14 the ledger holds
+   2 more commits, which change only `Cargo.toml`. `4b90c33a` stays
+   `pending`, because krilla still takes 1.0.2.
 10. `write-fonts.tsv` starts at `write-fonts-v0.48.0`, which is
     `9af3f318`. On 2026-11-25 it holds the 882 commits of fontations after
     it, up to 2026-11-23. 12 change a file that the port follows, and they
     are `pending`. The other 870 are merge commits, or change only other crates, or change
     other parts of write-fonts, so they are `not-applicable`. The column
-    `matched` is empty.
+    `matched` is empty. On 2026-12-14 the ledger holds 117 more commits,
+    and none of them changes a file that the port follows. Of the 12
+    commits that change such a file, `fc82097b` and `86f1652c` are
+    `ported`. They add the flags OVERLAP_SIMPLE and CUBIC to the writer,
+    and the glyphs of subsetter do not change. 9 are `not-applicable`.
+    `35c20872` comes after `write-fonts-v0.56.0`, and it is `pending`.
+    The port follows write-fonts 0.56.0, and the column `matched` is
+    `2d0832d1`.
 11. `go-tex-math.tsv` starts at `6a6d2729`, the head of main of go-tex/math
     on 2026-11-18 (D78). On 2026-11-25 it holds the 2 commits after it.
     `6bf53a13` changes only the CI. `e33cf138` raises the version of
@@ -815,7 +855,14 @@ On 2026-11-29 twenty ledgers exist:
     the alternates of `ssty` for scripts and for `\scriptstyle`, and treat a
     group of one character as that character before its scripts. The other
     6 fix faults that `texmath` already fixed. The column `matched` is
-    `55c5deec`.
+    `55c5deec`. On 2026-12-14 the ledger holds 8 more commits, up to
+    `88d2a065` of 2026-12-10. okage ported 4 of them. They set the `\big`
+    family at its nominal size, read `\\[length]` in an environment, add
+    `WithScriptSizes` for the sizes of the scripts, and set the symbols in
+    bold in `\boldsymbol`. Of the other 4, 3 give behavior that `texmath`
+    already has (`\scriptspace`, `\vcenter` and sub1 of D103), and 1
+    changes only the comments of tests. The column `matched` is
+    `88d2a065`.
 12. `filtra.tsv` starts at `3ed2551c`, the head of main of filtra on
     2026-11-29 (D108). On 2026-11-29 it holds no commit, and the column
     `matched` is `3ed2551c`.

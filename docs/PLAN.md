@@ -62,7 +62,10 @@ closes the speed target of D18:
     2026-11-05, each in its own okage commit. On 2026-11-29 okage follows
     resvg up to `664c8dc1` of 2026-11-27, with svgtypes 0.16.2 and with the
     filters of filtra (D108). The Rust oracle links usvg and resvg at
-    `664c8dc1`, and gives the same trees and the same pixels. The
+    `664c8dc1`, and gives the same trees and the same pixels. On 2026-12-14
+    okage follows resvg up to `d08bae06` of 2026-12-13, except `f0a35db1`
+    and `65db651c`. These two change the font API, and they wait for a
+    maintainer. The Rust oracle names resvg at `d08bae06`. The
     commits of the crates under `internal/` after their base wait until resvg
     raises their versions (D12).
 

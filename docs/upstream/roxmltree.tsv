@@ -1,13 +1,16 @@
 upstream	date	status	okage	note
-e8a27a70867b13db1db8cee7c99586cda8b2a2ae	2026-05-23	pending		Fix a typo in and reword for clarity the docstring for `EntityResolver`. It changes a doc comment in src/parse.rs
-3f5c78dea57662b43a2f41961397b1f5ffe27166	2026-09-22	pending		Parse element content iteratively. It changes src/parse.rs, src/tokenizer.rs and tests/api.rs
+e8a27a70867b13db1db8cee7c99586cda8b2a2ae	2026-05-23	ported	1fc26fe	Fix a typo in and reword for clarity the docstring for `EntityResolver`. Port: src/parse.rs
+3f5c78dea57662b43a2f41961397b1f5ffe27166	2026-09-22	ported	2240ad0	Parse element content iteratively. Port: src/parse.rs, src/tokenizer.rs and tests/api.rs
 b04f75f6a0d17c6248de3eb1b1013bf1bbac44ae	2026-10-24	not-applicable		Bump version for maintenance release.. It raises the version, and its change to src/lib.rs gives the same result in a form that the Go code already has
-800fd72ed63b1a1b65e12bdfd14f213fab1b36e5	2026-10-24	pending		Reject an element with more than u16::MAX attributes.. It changes src/parse.rs and tests/api.rs
-37931a222b691d9b07d0d50a35271443df753ffa	2026-10-31	pending		Validate ASCII attribute values without an early exit. It changes src/tokenizer.rs
-20bdedb144b473808e01639ca34c589ef9f2908c	2026-11-04	pending		Fix allow_dtd docs about empty DTDs. It changes src/parse.rs and tests/api.rs
+800fd72ed63b1a1b65e12bdfd14f213fab1b36e5	2026-10-24	ported	ee31819	Reject an element with more than u16::MAX attributes.. Port: src/parse.rs and tests/api.rs
+37931a222b691d9b07d0d50a35271443df753ffa	2026-10-31	ported	bdc7c94	Validate ASCII attribute values without an early exit. Port: src/tokenizer.rs
+20bdedb144b473808e01639ca34c589ef9f2908c	2026-11-04	ported	9f494a2	Fix allow_dtd docs about empty DTDs. Port: src/parse.rs and tests/api.rs
 fd4b6bb80a297837ff9672dc22bbb29c7ecf2888	2026-11-04	not-applicable		Drop the changelog entry for the allow_dtd docs fix. It changes CHANGELOG.md only
-4468a3547dd53565c7a51f6aad8476cf169b8e6f	2026-11-05	pending		Store attribute qname and equal-sign lengths as u32. It changes src/lib.rs, src/parse.rs, src/tokenizer.rs and tests/api.rs
-66690b5d7cb7230f5fb50c3775288b563e9d8cc6	2026-11-06	pending		Check inherited namespaces only against the element's own declarations. It changes src/lib.rs, src/parse.rs and tests/api.rs
-f9e593987e009443aec2c5dfeaf0f79656c0fdde	2026-11-08	pending		Compare local names first when checking for duplicate attributes. It changes src/parse.rs and tests/api.rs
-d646f5040f6ca6abb604955bb9f03f9b273d45f4	2026-11-08	pending		Bound the initial node and attribute reservation (#171). It changes src/parse.rs
-6c9f2f6082e6164baafc34fcffb0d212478c5a09	2026-11-14	pending		Do not resolve general entity references to parameter entities.. It changes src/tokenizer.rs and tests/ast.rs, and adds the test files entity_015 and entity_err_011
+4468a3547dd53565c7a51f6aad8476cf169b8e6f	2026-11-05	ported	3e3e8d0	Store attribute qname and equal-sign lengths as u32. Port: src/lib.rs, src/parse.rs, src/tokenizer.rs and tests/api.rs
+66690b5d7cb7230f5fb50c3775288b563e9d8cc6	2026-11-06	ported	ef9db91	Check inherited namespaces only against the element's own declarations. Port: src/lib.rs, src/parse.rs and tests/api.rs
+f9e593987e009443aec2c5dfeaf0f79656c0fdde	2026-11-08	ported	45372d0	Compare local names first when checking for duplicate attributes. Port: src/parse.rs and tests/api.rs
+d646f5040f6ca6abb604955bb9f03f9b273d45f4	2026-11-08	ported	027181c	Bound the initial node and attribute reservation (#171). Port: src/parse.rs
+6c9f2f6082e6164baafc34fcffb0d212478c5a09	2026-11-14	ported	8db5776	Do not resolve general entity references to parameter entities.. Port: src/tokenizer.rs, tests/ast.rs and the test files entity_015 and entity_err_011
+6441ae37434912a6ef321b6bc98a84133ca0d5a6	2026-12-11	ported	b27d11a	Reject character references to surrogates and values above U+10FFFF. Port: src/tokenizer.rs, tests/ast.rs and the test file text_err_001
+3e8f124032b3f06799ef4af2593ec913a293d1c7	2026-12-11	ported	1c87ac3	Reject processing instructions with the reserved target 'xml' (#175). Port: src/tokenizer.rs and tests/tokenizer.rs
+0aa28fcc127d6a938e222830a6c90e4276bd3adf	2026-12-11	not-applicable		Bump version for maintenance release. It raises the version in Cargo.toml and changes CHANGELOG.md, and its change to the dom-api test needs no change in Go

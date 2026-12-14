@@ -127,3 +127,14 @@ d1c97ede1763503adac4cd65c0571cebaee6f405	2026-11-10	ported	f56abd9	[segmenter] d
 bafa8730d77efd18e85158ce6b565a8fbda321cc	2026-11-10	ported	57a96bc	wrap-segmented: update to address review comments. It changes segmenter, shaping
 79cc91bedf96d5936d21ecd73e573539ef683269	2026-11-20	ported	eebdb2a	fix(bidi): skip past each run of European terminators in rule W5. It changes bidi
 89b8eb0ab6250f9664240b49cd1a6cec9ad99260	2026-11-25	ported	b1feef8	[bidi] Reuse level run and isolating sequence buffers. It changes bidi
+cf5d8b7245100212bcb1103b56f9f354eb03d7c6	2026-11-30	ported	9f1120a	[font/opentype] bound table buffers by the resource content. It changes font/opentype. The upstream checks replace checkTableEnd and readZTable of D61, so reader.go is again the file of go-text
+650f49495803319f834775b834b882303504bf2e	2026-12-03	ported	b3d87ad	harfbuzz: use GDEF classes for AAT substitutions. It changes harfbuzz
+35fcd183e5cbac4f9a98ce5232dbb25aa8af192f	2026-12-03	ported	b7405c5	[font/opentype] Bound morx parsing by subtable length. It changes font/opentype. Applied by hand over the changes of D73
+a3a51fee9df924e89812b8368f9155d3b5392a1d	2026-12-03	ported	8c5eb55	[font/opentype] Test morx bounds with Apple Color Emoji. It changes font/opentype. The test reads the font from the path in GO_TEXT_TEST_APPLE_COLOR_EMOJI and skips without it. okage does not hold the font
+09189d6242f7d1aef64aac0ed1cba44656570b2a	2026-12-07	ported	70da26b	[wrapping] relax direction condition for whitespace collapsing, to better handle mono direction lines. Closes #297. It changes shaping
+3f8eb52a12662444cfbd88d7df85bc77649cdb1d	2026-12-07	ported	e60c908	[wrapping] add a shared helper for direction resolution. It changes shaping. Applied with 21550eac, which fixes its panic on an empty line
+21550eacb7b88fb85753e7a33ca8d80306cc7fcd	2026-12-07	ported	e60c908	[wrapping] fix direction resolution for empty lines. It changes shaping
+eef3c48a9d16d0f13ae208f91a507b218c4e52ba	2026-12-08	ported	5bd3770	[font] parse glyf glyphs on demand. It changes font. Applied by hand over the changes of D65, D67 and D84
+de58a83e69b0d683cafd7eb164b1559a06b05d83	2026-12-08	ported	82ec214	[font] cache glyf glyphs once parsed. It changes font
+72a3276dd134911bd9e55b9da260841c6df02165	2026-12-12	not-applicable		Merge pull request #320 from tomasweigenast/font-lazy-glyf. It is a merge commit, and the commits that it merges are in this ledger
+135cb9ba52b976989be74b16733cee9af74c07d0	2026-12-13	ported	b337b6c	[harfbuzz] fix an index out of range in deleteGlyphsInplace before positioning. It changes harfbuzz

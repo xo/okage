@@ -1,1 +1,4 @@
 upstream	date	status	okage	note
+a7fc0c8b2fd8df0e607d048732f9b8ad017bfb28	2026-12-07	not-applicable		Update to Vello 0.12 (#133). It raises the version of Vello, which okage does not use, and changes the CI and the examples, which okage does not port
+4c9946b64a2e4098dbeaa36d0b7738711c6cbfbf	2026-12-07	not-applicable		chore: release 0.13.0 (#134). It changes only the versions, the changelog and the README
+6609863cf6b69d5ceb0d25760341e2178b0eac31	2026-12-06	not-applicable		fix(web demo): fox web demo startup and deploy after successful main CI (#136). It changes only the CI and the examples, which okage does not port
