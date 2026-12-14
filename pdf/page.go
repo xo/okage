@@ -494,11 +494,38 @@ func (l PageLabel) serialize(cc *chunkContainer, rootRef pdfwriter.Ref) {
 		label.Prefix(pdfwriter.TextStr(l.prefix))
 	}
 
-	if l.offset != 0 && l.offset <= math.MaxInt32 {
-		label.Offset(int32(l.offset))
+	if offset, ok := l.pdfOffset(); ok {
+		label.Offset(offset)
 	}
 
 	label.Finish()
+}
+
+// pdfOffset is PageLabel::pdf_offset in krilla src/page.rs. It returns
+// false where upstream returns None: for no offset, or an offset that does
+// not fit in an i32.
+func (l PageLabel) pdfOffset() (int32, bool) {
+	if l.offset == 0 || l.offset > math.MaxInt32 {
+		return 0, false
+	}
+	return int32(l.offset), true
+}
+
+// start is PageLabel::start in krilla src/page.rs: the number of the first
+// page of the label.
+func (l PageLabel) start() uint64 {
+	if offset, ok := l.pdfOffset(); ok {
+		return uint64(offset)
+	}
+	return 1
+}
+
+// continuedBy is PageLabel::continued_by in krilla src/page.rs. It tells
+// whether next, distance pages after l, continues the numbering of l.
+func (l PageLabel) continuedBy(next PageLabel, distance int) bool {
+	return l.hasStyle == next.hasStyle && l.style == next.style &&
+		l.hasPrefix == next.hasPrefix && l.prefix == next.prefix &&
+		(!l.hasStyle || l.start()+uint64(distance) == next.start())
 }
 
 // pageLabelContainer is PageLabelContainer in krilla src/page.rs.
@@ -517,43 +544,24 @@ func newPageLabelContainer(labels []PageLabel) (pageLabelContainer, bool) {
 	return pageLabelContainer{}, false
 }
 
-// offsetsFollow compares the offsets of two page labels as
-// PageLabelContainer::serialize in krilla src/page.rs does: the offset of the
-// previous label with the offset of the label plus 1, where a missing offset
-// is None and the sum wraps as a u32 of a release build of Rust. Upstream
-// compares the offset of the previous label with the next number of the
-// label, not the other way, and the port keeps that.
-func offsetsFollow(prev, label PageLabel) bool {
-	if prev.offset == 0 || label.offset == 0 {
-		return prev.offset == 0 && label.offset == 0
-	}
-	return prev.offset == label.offset+1
-}
-
 // serialize is PageLabelContainer::serialize in krilla src/page.rs. It writes
 // the number tree of the labels, with an entry for each page whose label
-// does not continue the label of the page before it.
+// does not continue the range of labels before it.
 func (c pageLabelContainer) serialize(sc *serializeContext, cc *chunkContainer, rootRef pdfwriter.Ref) {
 	// Will always contain at least one entry, since we ensured that a
 	// pageLabelContainer cannot be empty.
-	type entry struct {
-		pageNum int
-		label   PageLabel
+	type labelRange struct {
+		start int
+		first PageLabel
 	}
-	var filteredEntries []entry
-	var prev *PageLabel
+	var ranges []labelRange
 
 	for i, label := range c.labels {
-		if prev != nil {
-			if prev.style != label.style || prev.hasStyle != label.hasStyle ||
-				prev.prefix != label.prefix || prev.hasPrefix != label.hasPrefix ||
-				!offsetsFollow(*prev, label) {
-				filteredEntries = append(filteredEntries, entry{i, label})
-				prev = &c.labels[i]
-			}
-		} else {
-			filteredEntries = append(filteredEntries, entry{i, label})
-			prev = &c.labels[i]
+		continues := len(ranges) != 0 &&
+			ranges[len(ranges)-1].first.continuedBy(label, i-ranges[len(ranges)-1].start)
+
+		if !continues {
+			ranges = append(ranges, labelRange{i, label})
 		}
 	}
 
@@ -561,9 +569,9 @@ func (c pageLabelContainer) serialize(sc *serializeContext, cc *chunkContainer, 
 	numTree := pdfwriter.Start[pdfwriter.NumberTree[pdfwriter.Ref]](chunk.Indirect(rootRef))
 	nums := numTree.Nums()
 
-	for _, e := range filteredEntries {
-		labelRef := sc.registerPageLabel(cc, e.label)
-		nums.Insert(int32(e.pageNum), labelRef)
+	for _, r := range ranges {
+		labelRef := sc.registerPageLabel(cc, r.first)
+		nums.Insert(int32(r.start), labelRef)
 	}
 
 	nums.Finish()

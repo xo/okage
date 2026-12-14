@@ -60,28 +60,33 @@ func TestPageSettings(t *testing.T) {
 	}
 }
 
-// TestPageLabels checks the filter of PageLabelContainer::serialize in krilla
-// src/page.rs, which writes a label only where the label of the page before
-// does not continue to it. Upstream compares the offset of the previous
-// label with the offset of the label plus 1. test/krilla compares the files
-// with krilla.
+// TestPageLabels checks the ranges of PageLabelContainer::serialize in
+// krilla src/page.rs, which writes a label only where the label of the first
+// page of the range before does not continue to it. PageLabel::continued_by
+// compares the style, the prefix, and the number of the page with the start
+// of the range plus the distance. test/krilla compares the files with
+// krilla.
 func TestPageLabels(t *testing.T) {
 	arabic, roman := NumberingStyleArabic, NumberingStyleLowerRoman
 	empty, prefix := "", "A-"
 	cases := []struct {
-		prev, label PageLabel
-		follow      bool
+		first, label PageLabel
+		distance     int
+		follow       bool
 	}{
-		{PageLabel{}, PageLabel{}, true},
-		{NewPageLabel(&arabic, nil, 3), NewPageLabel(&arabic, nil, 2), true},
-		{NewPageLabel(&arabic, nil, 2), NewPageLabel(&arabic, nil, 3), false},
-		{NewPageLabel(&arabic, nil, 0), NewPageLabel(&arabic, nil, 1), false},
-		{NewPageLabel(&arabic, nil, 1), NewPageLabel(&arabic, nil, 0), false},
-		{NewPageLabel(&arabic, nil, 5), NewPageLabel(&arabic, nil, math.MaxUint32), false},
+		{PageLabel{}, PageLabel{}, 1, true},
+		{NewPageLabel(nil, &prefix, 0), NewPageLabel(nil, &prefix, 7), 3, true},
+		{NewPageLabel(&arabic, nil, 2), NewPageLabel(&arabic, nil, 3), 1, true},
+		{NewPageLabel(&arabic, nil, 2), NewPageLabel(&arabic, nil, 5), 3, true},
+		{NewPageLabel(&arabic, nil, 3), NewPageLabel(&arabic, nil, 2), 1, false},
+		{NewPageLabel(&arabic, nil, 0), NewPageLabel(&arabic, nil, 2), 1, true},
+		{NewPageLabel(&arabic, nil, 0), NewPageLabel(&arabic, nil, 0), 1, false},
+		{NewPageLabel(&arabic, nil, 1), NewPageLabel(&roman, nil, 2), 1, false},
+		{NewPageLabel(&arabic, nil, math.MaxInt32+1), NewPageLabel(&arabic, nil, 2), 1, true},
 	}
 	for _, c := range cases {
-		if got := offsetsFollow(c.prev, c.label); got != c.follow {
-			t.Errorf("the offsets %d and %d follow: %t", c.prev.offset, c.label.offset, got)
+		if got := c.first.continuedBy(c.label, c.distance); got != c.follow {
+			t.Errorf("%+v continues %+v at the distance %d: %t", c.label, c.first, c.distance, got)
 		}
 	}
 	if !NewPageLabel(nil, nil, 0).isEmpty() || NewPageLabel(nil, &empty, 0).isEmpty() {
@@ -103,7 +108,7 @@ func TestPageLabels(t *testing.T) {
 	}
 	out := finish(t, d)
 	for _, want := range []string{
-		"<</Nums[0 3 0 R 2 4 0 R 3 5 0 R 4 6 0 R]>>",
+		"<</Nums[0 3 0 R 1 4 0 R 2 5 0 R 3 6 0 R 4 7 0 R]>>",
 		"<</Type/PageLabel/S/r>>",
 		"<</Type/PageLabel/P(A-)>>",
 		"<</Type/PageLabel/S/D>>",

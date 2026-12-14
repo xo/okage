@@ -73,6 +73,31 @@ func TestPageLabel(t *testing.T) {
 	checkSnapshot(t, "page_label", d)
 }
 
+// TestPageLabelRestartedNumbering is the snapshot test
+// page_label_restarted_numbering of krilla tests/src/page.rs.
+func TestPageLabelRestartedNumbering(t *testing.T) {
+	d := NewDocument(settings1()...)
+	// Two sections numbered "1, 2" and "1".
+	style := NumberingStyleArabic
+	for _, offset := range []uint32{1, 2, 1} {
+		ps, _ := PageSettingsFromWH(200, 200)
+		d.StartPage(ps.WithPageLabel(NewPageLabel(&style, nil, offset)))
+	}
+	checkSnapshot(t, "page_label_restarted_numbering", d)
+}
+
+// TestPageLabelWithoutOffset is the snapshot test page_label_without_offset
+// of krilla tests/src/page.rs.
+func TestPageLabelWithoutOffset(t *testing.T) {
+	d := NewDocument(settings1()...)
+	style := NumberingStyleArabic
+	for range 3 {
+		ps, _ := PageSettingsFromWH(200, 200)
+		d.StartPage(ps.WithPageLabel(NewPageLabel(&style, nil, 0)))
+	}
+	checkSnapshot(t, "page_label_without_offset", d)
+}
+
 // TestPageWithCropBleedingTrimArtBoxes is the snapshot test
 // page_with_crop_bleeding_trim_art_boxes of krilla tests/src/page.rs.
 func TestPageWithCropBleedingTrimArtBoxes(t *testing.T) {
