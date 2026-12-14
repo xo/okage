@@ -19,8 +19,8 @@ On 2026-11-29 each part of okage is in this state:
    each test file of resvg. A file without text and without a raster image
    gives the same pixels as resvg. A file with text or an image is within
    the tolerance of D31. `svg` follows resvg up to `d08bae06` of
-   2026-12-13, except the new font API of `f0a35db1` and `65db651c`. resvg
-   draws the filters with filtra since `d950e16b`. The filter tree of `svg`
+   2026-12-13, with the font resolver of usvg 0.51 (D118). resvg draws the
+   filters with filtra since `d950e16b`. The filter tree of `svg`
    takes the types of `filter`, and it draws each filter with `filter.Apply` (D108). The Rust
    oracle in `test/oracle` runs the kernels of filtra at the level
    `Fallback`, and it gives the same pixels as `svg` on each file of the
@@ -64,7 +64,7 @@ base commit. [UPSTREAM.md](UPSTREAM.md) gives the rules.
 | --- | --- | --- | --- |
 | [tiny-skia](https://github.com/linebender/tiny-skia) | tiny-skia 0.12.0, tiny-skia-path 0.12.0 | the root package, `path` | `3f723f61` of 2026-12-13 |
 | [strict-num](https://github.com/RazrFalcon/strict-num) | strict-num 0.1.1 | `path` | `76d36feb` of 2024-04-25 |
-| [resvg](https://github.com/linebender/resvg) | usvg 0.49.0, resvg 0.49.0 | `svg` | `bb15b793` of 2026-12-04 |
+| [resvg](https://github.com/linebender/resvg) | usvg 0.51.0, resvg 0.51.0 | `svg` | `d08bae06` of 2026-12-13 |
 | [svgtypes](https://github.com/linebender/svgtypes) | svgtypes 0.16.2 | `internal/svgtypes` | `723dad9c` of 2026-11-13 |
 | [roxmltree](https://github.com/RazrFalcon/roxmltree) | roxmltree 0.21.3 | `roxmltree` | `0aa28fcc` of 2026-12-11 |
 | [simplecss](https://github.com/linebender/simplecss) | simplecss 0.2.2 | `internal/simplecss` | none yet, see the ledger |

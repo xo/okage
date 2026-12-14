@@ -731,10 +731,10 @@ On 2026-12-14 twenty ledgers exist:
    and the placement of text on a path, and they add `font-feature-settings`
    and `font-variant-numeric`. 3 change only versions, the CI or a build
    without text, so they are `not-applicable`. `f0a35db1` replaces fontdb
-   with the trait `FontResolver`, and `65db651c` changes that trait. Both
-   change the public font API of `svg`, so they are `pending` until a
-   maintainer decides. The column `matched` is `bb15b793`, the last commit
-   before `f0a35db1`. The Rust oracle names resvg at `d08bae06`.
+   with the trait `FontResolver`, and `65db651c` changes that trait. The
+   maintainers chose to port both and to drop the old font API of `svg`, and
+   okage ported them in one commit (D118). The column `matched` is
+   `d08bae06`, and the Rust oracle links resvg at `d08bae06`.
 3. `strict-num.tsv` holds the 7 commits after the base commit. None of them
    changes code that okage ports, so each one is `not-applicable`, and the
    column `matched` is `76d36feb`.
@@ -804,9 +804,8 @@ On 2026-12-14 twenty ledgers exist:
    holds 22 more commits, up to `f0c59ec0` of 2026-12-11. 19 are `ported`.
    2 change only forms (D62), and `9a605284` only makes the visual SVG
    tests of krilla again, so these 3 are `not-applicable`. krilla-svg uses
-   the new font API of usvg 0.51 since `eaf38bbe`. `pdfsvg` keeps the font
-   API of `svg` until resvg `f0a35db1` is decided. The column `matched` is
-   `f0c59ec0`.
+   the new font API of usvg 0.51 since `eaf38bbe`. `pdfsvg` takes the same API
+   since okage ported resvg `f0a35db1`. The column `matched` is `f0c59ec0`.
    pdf-writer has two commits after `fdf09012`. `a10fe0a3` changes only a
    comment of the forms, which the base port leaves out, so it is
    `not-applicable`. `12549ecf` reserves the capacity of a stream in
@@ -859,9 +858,11 @@ On 2026-12-14 twenty ledgers exist:
     `88d2a065` of 2026-12-10. okage ported 4 of them. They set the `\big`
     family at its nominal size, read `\\[length]` in an environment, add
     `WithScriptSizes` for the sizes of the scripts, and set the symbols in
-    bold in `\boldsymbol`. Of the other 4, 3 give behavior that `texmath`
-    already has (`\scriptspace`, `\vcenter` and sub1 of D103), and 1
-    changes only the comments of tests. The column `matched` is
+    bold in `\boldsymbol`. Of the other 4, `\vcenter` is behavior that
+    `texmath` already has, and 1 changes only the comments of tests. The
+    fixed sub1 of a lone subscript and the fixed `\scriptspace` are
+    `ported` behind the option `WithTeXScriptMetrics`, and the default keeps
+    the values of the font (D117). The column `matched` is
     `88d2a065`.
 12. `filtra.tsv` starts at `3ed2551c`, the head of main of filtra on
     2026-11-29 (D108). On 2026-11-29 it holds no commit, and the column
