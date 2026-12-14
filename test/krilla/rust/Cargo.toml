@@ -12,8 +12,8 @@ edition = "2021"
 publish = false
 
 [dependencies]
-krilla = { git = "https://github.com/LaurenzV/krilla", rev = "bfd834d909a8c017f9c25306d9f883ceaa035113", default-features = false, features = ["raster-images", "simple-text"] }
-krilla-svg = { git = "https://github.com/LaurenzV/krilla", rev = "bfd834d909a8c017f9c25306d9f883ceaa035113" }
+krilla = { git = "https://github.com/LaurenzV/krilla", rev = "b34af92d31c30e4ad2c18af7213fdd74d0079e88", default-features = false, features = ["raster-images", "simple-text"] }
+krilla-svg = { git = "https://github.com/LaurenzV/krilla", rev = "b34af92d31c30e4ad2c18af7213fdd74d0079e88" }
 pdf-writer = { git = "https://github.com/typst/pdf-writer", rev = "fdf090125f1e7209fa630c4ca1f5f29910c87c93" }
 subsetter = { version = "=0.2.6", features = ["variable-fonts"] }
 siphasher = "1.0.1"

@@ -134,6 +134,12 @@ type pdfGlyph struct {
 	cid     uint16
 }
 
+// isNotDefCID tells whether the glyph is PDFGlyph::Cid(0) of krilla, the
+// .notdef glyph of a CID font.
+func (g pdfGlyph) isNotDefCID() bool {
+	return !g.isType3 && g.cid == 0
+}
+
 // encodeInto is PDFGlyph::encode_into in krilla src/text/glyph/mod.rs.
 //
 // Encode the glyph into a content stream.

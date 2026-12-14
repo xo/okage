@@ -77,6 +77,21 @@ func TestTextSimpleTTF(t *testing.T) {
 	simpleTextImpl(t, "text_simple_ttf", "NotoSans-Regular.ttf")
 }
 
+// TestTextNotDef is the snapshot tests text_notdef_cff and text_notdef_ttf
+// of krilla tests/src/text.rs, text_notdef_impl with two fonts.
+func TestTextNotDef(t *testing.T) {
+	for _, c := range []struct{ name, font string }{
+		{"text_notdef_cff", "LatinModernRoman-Regular.otf"},
+		{"text_notdef_ttf", "NotoSans-Regular.ttf"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, s := textSnapshotPage(t)
+			s.DrawText(path.PointFromXY(0, 50), testFont(t, c.font), 16, "a你好你", false, TextDirectionAuto) //nolint:gosmopolitan // the text of the test of krilla
+			checkSnapshotDecoded(t, c.name, d)
+		})
+	}
+}
+
 // TestTextComplex is the snapshot tests text_complex to text_complex_4 of
 // krilla tests/src/text.rs.
 func TestTextComplex(t *testing.T) {

@@ -75,6 +75,16 @@ func spannerGlyph(g *Glyph, contextColor ColorRGB, fontPalette Palette, previous
 
 	r := g.TextRange
 	glyphText := text[r.Start:r.End]
+	inCluster := previousRange != nil && *previousRange == r
+
+	// The .notdef glyph has no fixed Unicode mapping, so it never gets a
+	// ToUnicode entry and needs to be spanned instead.
+	if fg.glyph.isNotDefCID() {
+		// okage: a .notdef glyph without text takes an empty ActualText too
+		// (D102).
+		return r, glyphText != "" || (!inCluster && !pdfcompat.Krilla), 0
+	}
+
 	codepoints, hasCodepoints := pdfFont.getCodepoints(fg.glyph)
 	// Check if the glyph has already been assigned codepoints that don't
 	// match the one we are seeing right now.
@@ -84,7 +94,6 @@ func spannerGlyph(g *Glyph, contextColor ColorRGB, fontPalette Palette, previous
 	// text of an earlier use takes a second CID, with its own entry in the
 	// ToUnicode map, where krilla marks it with ActualText. Each reader
 	// reads the ToUnicode map, and few read ActualText (D102).
-	inCluster := previousRange != nil && *previousRange == r
 	var alias uint16
 	if cf, ok := pdfFont.(*cidFont); ok && !pdfcompat.Krilla && incompatibleCodepoint && !inCluster && !fg.glyph.isType3 {
 		if a, ok := cf.aliasCID(fg.glyph.cid, glyphText, g.Location); ok {
@@ -390,6 +399,12 @@ func checkTextSpanProp(g *Glyph, text string, contextColor ColorRGB, fontPalette
 	codepoints, ok := pdfFont.getCodepoints(fg.glyph)
 
 	switch {
+	case fg.glyph.isNotDefCID():
+		// The .notdef glyph has no fixed Unicode mapping, so it never gets
+		// a ToUnicode entry and needs to be spanned instead.
+		if glyphText != "" {
+			*doTextSpan = true
+		}
 	case ok && codepoints != glyphText:
 		// If there already exists an entry, then the codepoints are
 		// invalid, and we will have to use a text span.
