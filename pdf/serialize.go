@@ -264,12 +264,63 @@ type pageInfo struct {
 	pageLabel PageLabel
 }
 
-// validationEntry is an item of the field validation_errors of
-// SerializeContext in krilla src/serialize.rs: an error, and the validators
-// that raised it.
+// validationEntry is an item of ValidationReport in krilla
+// src/configure/validate.rs: an error, and the validators that prohibit it.
 type validationEntry struct {
 	err        validationError
 	validators validators
+}
+
+// validationState is ValidationState in krilla src/serialize.rs: the
+// validation errors, and whether the validation is sealed.
+type validationState struct {
+	errors []validationEntry
+	sealed bool
+}
+
+// register is ValidationState::register in krilla src/serialize.rs. It
+// keeps an error that a validator prohibits. It panics when the validation
+// is sealed, as upstream does.
+func (s *validationState) register(err validationError, v validators) {
+	if s.sealed {
+		panic("validation has already been sealed")
+	}
+	if v, ok := v.prohibits(err); ok {
+		s.errors = append(s.errors, validationEntry{err: err, validators: v})
+	}
+}
+
+// seal is ValidationState::seal in krilla src/serialize.rs. It returns the
+// validators that no error violates.
+func (s *validationState) seal(v validators) validators {
+	if s.sealed {
+		panic("validation has already been sealed")
+	}
+	s.sealed = true
+
+	conforming := v
+	for _, e := range s.errors {
+		conforming.remove(e.validators)
+	}
+	return conforming
+}
+
+// intoReport is ValidationState::into_report in krilla src/serialize.rs. It
+// returns each error once, in the order of its first use.
+func (s *validationState) intoReport() []validationEntry {
+	if !s.sealed {
+		panic("validation has not been sealed")
+	}
+
+	var errors []validationEntry
+	seen := map[validationEntry]bool{}
+	for _, e := range s.errors {
+		if !seen[e] {
+			seen[e] = true
+			errors = append(errors, e)
+		}
+	}
+	return errors
 }
 
 // pageEntry is an item of the field pages of GlobalObjects in krilla
@@ -330,10 +381,9 @@ type serializeContext struct {
 	// curRef is the current reference in use. All serializers use newRef
 	// to generate a new reference.
 	curRef pdfwriter.Ref
-	// validationErrors holds all validation errors that are collected as
-	// part of the export process alongside the validators that raised the
-	// error.
-	validationErrors []validationEntry
+	// validation holds the validation errors that are collected as part of
+	// the export process.
+	validation validationState
 	// settings holds the settings used for serialization.
 	settings *serializeSettings
 	// chunkSettings holds the settings used for all PDF object chunks.
@@ -429,7 +479,7 @@ func (sc *serializeContext) newPDFWithCapacity(capacity int) *pdfwriter.Pdf {
 // be read by a later step. The fonts come after the page tree, and the
 // destinations after the fonts, as upstream does. The forms, the tags and
 // the embedded PDF files are not in pdf (D62).
-func (sc *serializeContext) finish(cc *chunkContainer) (*pdfwriter.Pdf, error) {
+func (sc *serializeContext) finish(cc *chunkContainer, relaxed bool) (*pdfwriter.Pdf, []validationEntry, error) {
 	// Serialize all objects that can only be written in the end.
 	sc.serializeDestinationProfiles(cc)
 	sc.serializePageLabelTree(cc)
@@ -438,17 +488,17 @@ func (sc *serializeContext) finish(cc *chunkContainer) (*pdfwriter.Pdf, error) {
 	// DestinationName (D104).
 	sc.collectNames()
 	if err := sc.serializePages(cc); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	sc.serializePageTree(cc)
 	if err := sc.serializeFonts(cc); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// okage: draw the text of each font whose subset failed as paths
 	// (D80).
 	sc.outlineFailedFonts()
 	if err := sc.serializeXYZDestinations(cc); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	sc.serializeTagTree()
 	sc.serializeXMPSchema(cc)
@@ -456,38 +506,37 @@ func (sc *serializeContext) finish(cc *chunkContainer) (*pdfwriter.Pdf, error) {
 	// Create the final PDF.
 	pdf, err := cc.finish(sc)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	sc.registerLimits(pdf.Limits())
+	limitErr, hasLimitErr := sc.checkVersionLimits()
+	errors := sc.validation.intoReport()
 
-	sc.checkValidatorLimits()
-
-	if len(sc.validationErrors) != 0 {
-		// Deduplicate errors, while still preserving order.
-		var errors []validationEntry
-		seen := map[validationEntry]bool{}
-		for _, e := range sc.validationErrors {
-			if !seen[e] {
-				seen[e] = true
-				errors = append(errors, e)
-			}
-		}
-		return nil, validationFailed(errors)
+	if !relaxed && len(errors) != 0 {
+		return nil, nil, validationFailed(errors)
 	}
 
-	if limitErr, ok := sc.checkVersionLimits(); ok {
-		return nil, limitErr.err()
+	if hasLimitErr {
+		return nil, nil, limitErr.err()
 	}
 
-	return pdf, nil
+	return pdf, errors, nil
 }
 
 // registerValidationError is SerializeContext::register_validation_error in
 // krilla src/serialize.rs. It keeps an error that a validator prohibits.
 func (sc *serializeContext) registerValidationError(err validationError) {
-	if v, ok := sc.serializeSettings().validators().prohibits(err); ok {
-		sc.validationErrors = append(sc.validationErrors, validationEntry{err: err, validators: v})
-	}
+	sc.validation.register(err, sc.serializeSettings().validators())
+}
+
+// sealValidation is SerializeContext::seal_validation in krilla
+// src/serialize.rs. It registers the limits of the file and the errors of
+// the limits of the validators, then seals the validation. It returns the
+// validators that the file conforms with. nextRef is the next reference of
+// the file.
+func (sc *serializeContext) sealValidation(limits pdfwriter.Limits, nextRef pdfwriter.Ref) validators {
+	sc.registerLimits(limits)
+	sc.checkValidatorLimits(nextRef)
+	return sc.validation.seal(sc.serializeSettings().validators())
 }
 
 // registerLimits is SerializeContext::register_limits in krilla
@@ -685,8 +734,8 @@ func (sc *serializeContext) serializeTagTree() {
 
 // checkValidatorLimits is SerializeContext::check_validator_limits in krilla
 // src/serialize.rs.
-func (sc *serializeContext) checkValidatorLimits() {
-	if sc.curRef.Get() > 8388607 {
+func (sc *serializeContext) checkValidatorLimits(nextRef pdfwriter.Ref) {
+	if nextRef.Get() > 8388607 {
 		sc.registerValidationError(validationError{kind: validationTooManyIndirectObjects})
 	}
 	if sc.limits.StrLen() > strLen {

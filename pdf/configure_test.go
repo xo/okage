@@ -8,6 +8,9 @@ package pdf
 import (
 	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/xo/okage"
@@ -159,5 +162,65 @@ func TestValidators(t *testing.T) {
 		if got := f.minimumPDFVersion(); got != want {
 			t.Errorf("the feature %d needs %s, want %s", f, got, want)
 		}
+	}
+}
+
+// The tests of Document::finish_relaxed in krilla tests/src/validate.rs
+// configure the validator of PDF/UA or a tag tree, which pdf does not have
+// (D99), except relaxed_without_validators_snapshot. TestFinishRelaxedLimit
+// is relaxed_limit_failure with the validator A3_B alone.
+
+// TestFinishRelaxedWithoutValidators is relaxed_without_validators_snapshot
+// of krilla tests/src/validate.rs.
+func TestFinishRelaxedWithoutValidators(t *testing.T) {
+	d := NewDocument(settings1()...)
+	var buf bytes.Buffer
+	report, err := d.FinishRelaxed(&buf)
+	if err != nil || report != nil {
+		t.Fatalf("FinishRelaxed gives %v, %v", report, err)
+	}
+	want, err := os.ReadFile(filepath.Join("testdata", "snapshots", "relaxed_without_validators_without_xmp.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Error("the file differs from the snapshot relaxed_without_validators_without_xmp")
+	}
+}
+
+// TestFinishRelaxedLimit is relaxed_limit_failure of krilla
+// tests/src/validate.rs, with the validator A3_B and no validator of
+// PDF/UA. The file keeps a string that PDF/A forbids, so it does not claim
+// PDF/A in its XMP metadata.
+func TestFinishRelaxedLimit(t *testing.T) {
+	d := NewDocument(settingsArchival(ArchivalA3B)...)
+	d.SetMetadata(NewMetadata().Language("en").Title("Test Document").
+		CreationDate(NewDateTime(2001)).Creator(strings.Repeat("A", 32768)))
+	d.SetOutline(NewOutline())
+
+	var buf bytes.Buffer
+	report, err := d.FinishRelaxed(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !errors.Is(report, okage.ErrPDFValidation) {
+		t.Fatalf("the report is %v", report)
+	}
+	var ve *validationFailedError
+	if !errors.As(report, &ve) || len(ve.entries) != 1 ||
+		ve.entries[0].err.kind != validationTooLongString || ve.entries[0].validators.a != ArchivalA3B {
+		t.Fatalf("the report is %+v", ve)
+	}
+	if bytes.Contains(buf.Bytes(), []byte("pdfaid:part")) {
+		t.Error("the file claims PDF/A")
+	}
+
+	// Finish refuses the same document.
+	d = NewDocument(settingsArchival(ArchivalA3B)...)
+	d.SetMetadata(NewMetadata().Language("en").Title("Test Document").
+		CreationDate(NewDateTime(2001)).Creator(strings.Repeat("A", 32768)))
+	d.SetOutline(NewOutline())
+	if err := d.Finish(&bytes.Buffer{}); !errors.Is(err, okage.ErrPDFValidation) {
+		t.Errorf("Finish gives %v", err)
 	}
 }

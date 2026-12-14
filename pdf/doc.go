@@ -105,7 +105,8 @@
 //     - ErrPDFValidation for a document that the validator of
 //     WithArchivalValidator does not allow, and an *XMPError that wraps
 //     ErrPDFXMP for custom XMP metadata that is not valid, which krilla
-//     returns too (D99).
+//     returns too (D99). Document.FinishRelaxed writes such a document
+//     anyway, and returns the error of the validation errors beside it.
 //  4. The cache of the serializer keys each object with a hash. sipHash
 //     hashes a name of the type, then the value, as sip_hash of upstream
 //     hashes a type_id, then the value. stableHash128 gives the hash of

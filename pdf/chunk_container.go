@@ -254,6 +254,10 @@ func (c *chunkContainer) finish(sc *serializeContext) (*pdfwriter.Pdf, error) {
 
 	catalog.Finish()
 
+	// Note that the list of validators here contains only the ones the file
+	// actually conforms with.
+	validators = sc.sealValidation(pdf.Limits(), remappedRef)
+
 	if metaRef != (pdfwriter.Ref{}) {
 		var extensionSchemas []Schema
 		if c.metadata != nil {

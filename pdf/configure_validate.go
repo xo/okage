@@ -339,6 +339,14 @@ func (validators) hasAccessibility() bool {
 	return false
 }
 
+// remove is Validators::remove in krilla src/configure/validate.rs. It
+// removes each validator that other holds.
+func (v *validators) remove(other validators) {
+	if other.a != 0 {
+		v.a = 0
+	}
+}
+
 // requiresCodepointMappings is Validators::requires_codepoint_mappings in
 // krilla src/configure/validate.rs.
 //

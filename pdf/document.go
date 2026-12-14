@@ -103,12 +103,44 @@ func (d *Document) ResetLocation() {
 //
 // Attempt to export the document to a PDF file.
 func (d *Document) Finish(w io.Writer) error {
+	_, err := d.finishInner(w, false)
+	return err
+}
+
+// FinishRelaxed is Document::finish_relaxed in krilla src/document.rs.
+// krilla returns the bytes of the file with the list of the validation
+// errors. The port writes the bytes to w. It returns the validation errors
+// as report, an error that wraps ErrPDFValidation with the number of the
+// errors, as Finish does, and nil when there is none. The list itself is
+// not public (D99). err is any other error, and then w holds nothing.
+//
+// Attempt to export the document to a PDF file, even if it violates the
+// configured validators.
+//
+// Validation errors are returned alongside the PDF instead of preventing
+// export, and conformance metadata is omitted for validators that failed.
+//
+// All other errors still cause export to fail, including the errors of the
+// limits, which can occur with PDF 1.4 (and therefore PDF/A-1).
+func (d *Document) FinishRelaxed(w io.Writer) (report, err error) {
+	errors, err := d.finishInner(w, true)
+	if err != nil {
+		return nil, err
+	}
+	if len(errors) != 0 {
+		return validationFailed(errors), nil
+	}
+	return nil, nil
+}
+
+// finishInner is Document::finish_inner in krilla src/document.rs.
+func (d *Document) finishInner(w io.Writer, relaxed bool) ([]validationEntry, error) {
 	if d.finished {
-		return okage.ErrPDFFinished
+		return nil, okage.ErrPDFFinished
 	}
 	if err := d.sc.serializeSettings().err; err != nil {
 		d.finished = true
-		return err
+		return nil, err
 	}
 	if d.page != nil {
 		d.page.Finish()
@@ -119,15 +151,15 @@ func (d *Document) Finish(w io.Writer) error {
 	}
 	d.finished = true
 	if d.sc.err != nil {
-		return d.sc.err
+		return nil, d.sc.err
 	}
 
-	pdf, err := d.sc.finish(d.cc)
+	pdf, errors, err := d.sc.finish(d.cc, relaxed)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := w.Write(pdf.Finish()); err != nil {
-		return fmt.Errorf("writing pdf: %w", err)
+		return nil, fmt.Errorf("writing pdf: %w", err)
 	}
-	return nil
+	return errors, nil
 }
