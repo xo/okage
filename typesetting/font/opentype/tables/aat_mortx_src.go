@@ -220,7 +220,9 @@ const (
 // actions, of the components or of the ligatures is 0, and reads an action
 // when it applies the subtable. It skips an action that is not in the
 // table. go-text refused the table when the actions of the largest index
-// of an entry were not in the table (D73).
+// of an entry were not in the table (D73). The offsets compare as uint64,
+// because int(offset) is negative for an offset of 2^31 or more with an int
+// of 32 bits.
 func (lig *MorxSubtableLigature) parseLigActions(src []byte, _ int) error {
 	if lig.ligActionOffset == 0 || lig.componentOffset == 0 || lig.ligatureOffset == 0 {
 		return errors.New("invalid null offset in morx ligature subtable")
@@ -236,7 +238,7 @@ func (lig *MorxSubtableLigature) parseLigActions(src []byte, _ int) error {
 		}
 	}
 
-	if L := len(src); L < int(lig.ligActionOffset) {
+	if L := len(src); uint64(L) < uint64(lig.ligActionOffset) {
 		return nil
 	}
 
@@ -271,8 +273,9 @@ func (lig *MorxSubtableLigature) parseComponents(src []byte, _ int) error {
 
 // okage: HarfBuzz 15.1.0 reads a ligature when it applies the subtable, so
 // ligatures that start after the end of the table are not an error (D73).
+// The offset compares as uint64, as in parseLigActions.
 func (lig *MorxSubtableLigature) parseLigatures(src []byte, _ int) error {
-	if L := len(src); L < int(lig.ligatureOffset) {
+	if L := len(src); uint64(L) < uint64(lig.ligatureOffset) {
 		return nil
 	}
 	src = src[lig.ligatureOffset:]
