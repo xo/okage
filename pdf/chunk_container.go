@@ -177,39 +177,19 @@ func (c *chunkContainer) finish(sc *serializeContext) (*pdfwriter.Pdf, error) {
 		}
 	}
 
-	settings := sc.serializeSettings()
-	validators := settings.validators()
-	var extensionSchemas []Schema
-	if c.metadata != nil {
-		extensionSchemas = c.metadata.extensionSchemas(validators)
-	}
-	validators.writeXMP(xmp, extensionSchemas)
-
-	xmp.NumPages(uint32(len(sc.pageInfos)))
-	xmp.Format("application/pdf")
-	xmp.InstanceID(instanceID)
-	xmp.DocumentID(documentID)
 	pdf.SetFileID([]byte(documentID), []byte(instanceID))
-
-	xmp.RenditionClass(xmpwriter.RenditionClassProof)
-	settings.pdfVersion().writeXMP(xmp)
 
 	namedDestinations := sc.globalObjects.namedDestinations
 	sc.globalObjects.namedDestinations = nil
 	embeddedFiles := sc.globalObjects.embeddedFiles
 	sc.globalObjects.embeddedFiles = nil
 
+	settings := sc.serializeSettings()
+	validators := settings.validators()
+
 	var metaRef pdfwriter.Ref
 	if settings.xmpMetadata {
 		metaRef = remappedRef.Bump()
-		xmpBuf := xmp.Finish("")
-		stream := pdf.Stream(metaRef, []byte(xmpBuf))
-		stream.Pair(pdfwriter.Name("Type"), pdfwriter.Name("Metadata")).
-			Pair(pdfwriter.Name("Subtype"), pdfwriter.Name("XML"))
-		if c.xmpSchema != nil {
-			stream.Insert(pdfwriter.Name("AF")).Array().Item(remapper[*c.xmpSchema])
-		}
-		stream.Finish()
 	}
 
 	catalogRef := remappedRef.Bump()
@@ -273,6 +253,30 @@ func (c *chunkContainer) finish(sc *serializeContext) (*pdfwriter.Pdf, error) {
 	}
 
 	catalog.Finish()
+
+	if metaRef != (pdfwriter.Ref{}) {
+		var extensionSchemas []Schema
+		if c.metadata != nil {
+			extensionSchemas = c.metadata.extensionSchemas(validators)
+		}
+		validators.writeXMP(xmp, extensionSchemas)
+
+		xmp.NumPages(uint32(len(sc.pageInfos)))
+		xmp.Format("application/pdf")
+		xmp.InstanceID(instanceID)
+		xmp.DocumentID(documentID)
+		xmp.RenditionClass(xmpwriter.RenditionClassProof)
+		settings.pdfVersion().writeXMP(xmp)
+
+		xmpBuf := xmp.Finish("")
+		stream := pdf.Stream(metaRef, []byte(xmpBuf))
+		stream.Pair(pdfwriter.Name("Type"), pdfwriter.Name("Metadata")).
+			Pair(pdfwriter.Name("Subtype"), pdfwriter.Name("XML"))
+		if c.xmpSchema != nil {
+			stream.Insert(pdfwriter.Name("AF")).Array().Item(remapper[*c.xmpSchema])
+		}
+		stream.Finish()
+	}
 
 	return pdf, nil
 }
