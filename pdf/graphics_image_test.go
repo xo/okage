@@ -12,7 +12,9 @@ import (
 	"hash/crc32"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -478,5 +480,55 @@ func TestImageFromJPEGWithICC(t *testing.T) {
 	}
 	if img.metadata.icc.profile != nil {
 		t.Error("the image has a gray profile")
+	}
+}
+
+// jpegWithSize encodes a JPEG file of 16 by 16 pixels and writes the width
+// and the height into its segment SOF0. krilla reads only the headers of a
+// JPEG file, so the pixels do not need to fill the size.
+func jpegWithSize(t *testing.T, width, height uint16) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 16, 16)), nil); err != nil {
+		t.Fatal(err)
+	}
+	data := buf.Bytes()
+	sof := bytes.Index(data, []byte{0xFF, 0xC0})
+	if sof < 0 {
+		t.Fatal("the JPEG file has no segment SOF0")
+	}
+	binary.BigEndian.PutUint16(data[sof+5:], height)
+	binary.BigEndian.PutUint16(data[sof+7:], width)
+	return data
+}
+
+// TestImageJPEGMaxDimensions is the test image_jpeg_max_dimensions of krilla
+// tests/src/image.rs, without the pixels: a JPEG image can be 32767 pixels
+// wide or high, and not more.
+func TestImageJPEGMaxDimensions(t *testing.T) {
+	const maxDimension = math.MaxUint16 / 2
+	for _, c := range []struct {
+		width, height uint16
+		ok            bool
+	}{
+		{maxDimension, 16, true},
+		{16, maxDimension, true},
+		{maxDimension + 1, 16, false},
+		{16, maxDimension + 1, false},
+	} {
+		img, err := ImageFromJPEG(jpegWithSize(t, c.width, c.height), false)
+		if !c.ok {
+			if !errors.Is(err, okage.ErrPDFImage) {
+				t.Errorf("the size %d by %d gives the error %v", c.width, c.height, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("the size %d by %d gives the error %v", c.width, c.height, err)
+			continue
+		}
+		if w, h := img.Size(); w != uint32(c.width) || h != uint32(c.height) {
+			t.Errorf("the size %d by %d gives the size %d by %d", c.width, c.height, w, h)
+		}
 	}
 }

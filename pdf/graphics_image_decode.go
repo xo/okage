@@ -18,6 +18,7 @@ import (
 	"image/gif"
 	"image/png"
 	"io"
+	"math"
 	"math/bits"
 	"slices"
 
@@ -495,9 +496,14 @@ func isOpaque(img image.Image) bool {
 	return true
 }
 
-// jpegMaxDimension is the largest width and height of a JPEG image, the
-// default of the options of zune-jpeg.
-const jpegMaxDimension = 1 << 14
+// jpegMaxDimension is the largest width and height of a JPEG image, as
+// read_jpeg_headers of krilla src/graphics/image/mod.rs sets it in the
+// options of zune-jpeg.
+//
+// We never decode the pixel data, but many viewers fail to decode JPEGs
+// close to the format's maximum dimensions (libjpeg, for example, rejects
+// anything above 65500 pixels), so we stay well below it.
+const jpegMaxDimension = math.MaxUint16 / 2
 
 // jpegICCChunk is ICCChunk of zune-jpeg: one segment APP2 of an ICC
 // profile.
