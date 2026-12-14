@@ -193,6 +193,11 @@ func RenderGlyph(data []byte, contextColor pdf.ColorRGB, glyph pdf.GlyphID, widt
 		svg.WithStyleSheet(fmt.Sprintf("svg { color: rgb(%d, %d, %d) }",
 			contextColor.Red(), contextColor.Green(), contextColor.Blue())),
 		svg.WithDefaultSize(defaultSize),
+		// SVG glyphs can only embed image data, they can't reference
+		// external files.
+		svg.WithImageHrefResolver(svg.ImageHrefResolver{
+			ResolveString: func(string) (svg.ImageKind, bool) { return nil, false },
+		}),
 	)
 	if err != nil {
 		return false

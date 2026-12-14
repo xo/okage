@@ -1,7 +1,6 @@
 //! The PDF files of krilla: of an SVG file with krilla-svg, and of a scene of
 //! calls of the surface of krilla.
 
-use std::sync::Arc;
 
 use base64::Engine;
 use krilla::blend::BlendMode;
@@ -19,7 +18,7 @@ use krilla::paint::{
 use krilla::surface::Surface;
 use krilla::text::{Font, GlyphId, KrillaGlyph, Palette, Tag, TextDirection};
 use krilla::{Document, SerializeSettings};
-use krilla_svg::usvg::{self, fontdb};
+use krilla_svg::usvg;
 use krilla_svg::{SurfaceExt, SvgSettings};
 use serde::Deserialize;
 
@@ -180,10 +179,14 @@ fn load_svg(s: &SvgSpec) -> Result<usvg::Tree, String> {
     }
     let opt = usvg::Options {
         resources_dir: std::path::Path::new(&s.file).parent().map(|p| p.to_owned()),
-        fontdb: Arc::new(db),
         ..usvg::Options::default()
     };
-    usvg::Tree::from_data(&data, &opt).map_err(|e| format!("parsing {}: {e}", s.file))
+    let fonts = usvg::FontdbResolver::new(move || db);
+    let resolvers = usvg::Resolvers {
+        font: &fonts,
+        ..usvg::Resolvers::default()
+    };
+    usvg::Tree::from_data(&data, &opt, &resolvers).map_err(|e| format!("parsing {}: {e}", s.file))
 }
 
 fn svg_size(s: &SvgSpec, tree: &usvg::Tree) -> Result<Size, String> {

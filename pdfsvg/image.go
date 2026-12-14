@@ -59,7 +59,7 @@ func renderImage(image *svg.Image, surface *pdf.Surface, pc *processContext) boo
 			return false
 		}
 		surface.PushClipPath(rectToClipPath(r), pdf.FillRuleNonZero)
-		renderRoot(kind.Tree.Root(), surface, pc)
+		renderTree(kind.Tree, pc.svgSettings, surface)
 		surface.Pop()
 	}
 

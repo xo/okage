@@ -227,10 +227,13 @@ func convertBlendMode(blendMode svg.BlendMode) pdf.BlendMode {
 		return pdf.BlendModeColor
 	case svg.BlendModeLuminosity:
 		return pdf.BlendModeLuminosity
+	case svg.BlendModePlusLighter:
+		// PDF has no additive blend mode.
+		//
+		// okage: group.go draws a group that needs PlusLighter with the
+		// raster fallback, so this case is not reached for it (D62).
+		return pdf.BlendModeNormal
 	}
-	// okage: usvg 0.47, which krilla-svg 0.8.1 requires, has no PlusLighter.
-	// PDF has no such blend mode, so group.go draws the group with the
-	// raster fallback, and this case is not reached for it (D62).
 	return pdf.BlendModeNormal
 }
 

@@ -12,14 +12,18 @@ edition = "2021"
 publish = false
 
 [dependencies]
-krilla = { git = "https://github.com/LaurenzV/krilla", rev = "b34af92d31c30e4ad2c18af7213fdd74d0079e88", default-features = false, features = ["raster-images", "simple-text"] }
-krilla-svg = { git = "https://github.com/LaurenzV/krilla", rev = "b34af92d31c30e4ad2c18af7213fdd74d0079e88" }
+krilla = { git = "https://github.com/LaurenzV/krilla", rev = "eaf38bbec45bee73dc46d1a843c421fb90d034eb", default-features = false, features = ["raster-images", "simple-text"] }
+krilla-svg = { git = "https://github.com/LaurenzV/krilla", rev = "eaf38bbec45bee73dc46d1a843c421fb90d034eb" }
 pdf-writer = { git = "https://github.com/typst/pdf-writer", rev = "fdf090125f1e7209fa630c4ca1f5f29910c87c93" }
 subsetter = { version = "=0.2.6", features = ["variable-fonts"] }
 siphasher = "1.0.1"
 base64 = "0.22.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# usvg 0.51 resolves the fonts of an SVG file with a FontResolver. The
+# feature fontdb gives FontdbResolver, as the tests of krilla use it.
+usvg = { version = "0.51.0", default-features = false, features = ["fontdb"] }
+fontdb = "0.24.0"
 
 [profile.release]
 debug = false

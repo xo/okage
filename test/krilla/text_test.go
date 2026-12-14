@@ -399,7 +399,7 @@ func TestTextGoVariable(t *testing.T) {
 		axes [][]coord
 	}{
 		{"NotoSans", subsetterFont, "NotoSans-Regular_var.ttf", [][]coord{
-			{{"wght", 400}}, {{"wght", 100}}, {{"wght", 900}}, {{"wght", 900}, {"wdth", 62.5}},
+			{{"wght", 400}}, {{"wght", 100}}, {{"wght", 900}}, {{"wght", 900}, {"wdth", 62.5}}, {{"wght", 650}, {"wdth", 80}},
 		}},
 		{"RobotoFlex", svgFont, "RobotoFlex.subset.ttf", [][]coord{
 			{{"wght", 400}}, {{"wght", 100}}, {{"wght", 1000}}, {{"wght", 1000}, {"wdth", 151}},

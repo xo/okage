@@ -29,10 +29,11 @@ import (
 //
 // Returns false if converting the filter was unsuccessful.
 func renderFilter(group *svg.Group, surface *pdf.Surface, pc *processContext) bool { //nolint:unparam // upstream returns Option<()>
-	// okage: the layer bounding box of a group of usvg 0.47 is not
-	// optional. The tree of svg has none for a group with no content, which
-	// draws nothing (D62).
 	groupLayerBBox, ok := group.LayerBoundingBox()
+	if !ok {
+		return false
+	}
+	absLayerBBox, ok := group.AbsLayerBoundingBox()
 	if !ok {
 		return false
 	}
@@ -48,13 +49,6 @@ func renderFilter(group *svg.Group, surface *pdf.Surface, pc *processContext) bo
 		return false
 	}
 	actualBBox, ok := actualCTM.Transform(group.Transform())
-	if !ok {
-		return false
-	}
-
-	// okage: the absolute layer bounding box is not optional in usvg 0.47
-	// either (D62).
-	absLayerBBox, ok := group.AbsLayerBoundingBox()
 	if !ok {
 		return false
 	}

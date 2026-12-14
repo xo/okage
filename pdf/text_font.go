@@ -29,7 +29,7 @@ import (
 
 // This file ports krilla src/text/font.rs. skrifa reads the fonts in
 // upstream, and typesetting reads them in the port (D52, D62). The metrics
-// of FontInfo::new follow Metrics::new and Attributes::new of skrifa 0.44,
+// of FontInfo::new follow Metrics::new and Attributes::new of skrifa 0.50,
 // which krilla calls, on the bytes of the tables head, hhea, OS/2, post,
 // name and MVAR. The other parts of skrifa that the text calls, such as the
 // outlines and the bitmap strikes, are in the files of text/glyph.
@@ -302,10 +302,10 @@ func (f *Font) fontData() []byte {
 // GlyphMetrics::advance_width of skrifa at the location of the font. It
 // returns false for a glyph that the font does not have.
 //
-// skrifa adds the delta of HVAR truncated to an integer, as FreeType does,
-// or the delta of the phantom points of gvar rounded to an integer. The
-// port takes the advance of typesetting at the location, and rounds the
-// delta in the same way. typesetting computes the delta in float32, so a
+// skrifa 0.50 adds the delta of HVAR or the delta of the phantom points of
+// gvar, rounded to the nearest integer, with a half rounded up, as FreeType
+// does. The port takes the advance of typesetting at the location, and
+// rounds the delta in the same way. typesetting computes the delta in float32, so a
 // width can differ from the width of krilla by 1 unit (D65).
 func (f *Font) advanceWidth(glyph GlyphID) (float32, bool) {
 	// okage: a glyph of an image font has the advance of the caller (D89).
@@ -340,11 +340,7 @@ func (f *Font) advanceWidth(glyph GlyphID) (float32, bool) {
 		// compiler turns the division into a multiply, and the conversion
 		// stops it from fusing that multiply with the add below (D16).
 		delta := float64(math.Round((float64(varied)-float64(advance))*65536) / 65536)
-		if f.ld.HasTable(ot.MustNewTag("HVAR")) {
-			advance += int32(delta)
-		} else {
-			advance += int32(math.Floor(delta + 0.5))
-		}
+		advance += int32(math.Floor(delta + 0.5))
 	}
 	return float32(advance), true
 }
@@ -709,7 +705,10 @@ type skrifaMetrics struct {
 }
 
 // newSkrifaMetrics is Metrics::new of skrifa src/metrics.rs, with the size
-// unscaled, at the normalized coordinates of location.
+// unscaled, at the normalized coordinates of location. skrifa 0.50 prefers the
+// tables MAXP and HHEA of ISO/IEC 14496-22:2026 to maxp and hhea. typesetting
+// follows read-fonts 0.42, which reads neither (D84), and the port reads hhea
+// alone.
 func newSkrifaMetrics(f *Font, location []tables.Coord) skrifaMetrics {
 	var m skrifaMetrics
 	if head := f.table("head"); len(head) >= 54 {
@@ -783,6 +782,11 @@ func newSkrifaMetrics(f *Font, location []tables.Coord) skrifaMetrics {
 			}
 		}
 	}
+	// The ascent is above the baseline and the descent below it. Some fonts
+	// store a descender, or an ascender, with the other sign, so each is
+	// taken by its size alone.
+	m.ascent = float32(math.Abs(float64(m.ascent)))
+	m.descent = -float32(math.Abs(float64(m.descent)))
 	return m
 }
 

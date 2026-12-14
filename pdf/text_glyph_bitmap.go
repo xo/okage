@@ -16,7 +16,7 @@ import (
 )
 
 // This file ports krilla src/text/glyph/bitmap.rs, with the part of skrifa
-// 0.44 src/bitmap.rs that it calls: BitmapStrikes::glyph_for_size with the
+// 0.50 src/bitmap.rs that it calls: BitmapStrikes::glyph_for_size with the
 // size unscaled, on the tables sbix and CBDT. skrifa also reads the table
 // EBDT, whose glyphs are never PNG data, so krilla draws none of them. The
 // port leaves the strikes of EBDT out, with the same result.
@@ -213,8 +213,10 @@ func sbixGlyph(font *Font, strike tables.Strike, glyph GlyphID) (bitmapGlyph, bo
 	// description in the specification, but it's implemented this way in
 	// Skia, the implementation of which has been tested against behavior in
 	// CoreText.
-	yMin := glyphBoundsYMin(font, glyph)
-	lsb := leftSideBearing(font, glyph)
+	var lsb, yMin float32
+	if y, ok := glyfYMin(font, glyph); ok {
+		lsb, yMin = leftSideBearing(font, glyph), y
+	}
 	ppem := float32(strike.Ppem)
 	// PNG format: 8 byte header, IHDR chunk (4 byte length, 4 byte chunk
 	// type), width, height.
@@ -360,40 +362,37 @@ func leftSideBearing(font *Font, glyph GlyphID) float32 {
 	return float32(int16(binary.BigEndian.Uint16(hmtx[off:])))
 }
 
-// glyphBoundsYMin is the y_min of GlyphMetrics::bounds of skrifa at the
-// default location, as BitmapStrikes::new makes the metrics: the bounds of
-// the control points of the outline for a font with gvar, CFF or CFF2, and
-// the bounds in the header of the glyph in glyf otherwise. It returns 0
-// where skrifa returns None.
-func glyphBoundsYMin(font *Font, glyph GlyphID) float32 {
-	if font.ld.HasTable(ot.MustNewTag("gvar")) || font.ld.HasTable(ot.MustNewTag("CFF ")) || font.ld.HasTable(ot.MustNewTag("CFF2")) {
-		if p, ok := glyphPath(font, glyph); ok {
-			return p.Bounds().Top()
-		}
-		return 0
-	}
+// glyfYMin is GlyphMetrics::glyf_y_min of skrifa 0.50 src/metrics.rs: the
+// y_min in the header of the glyph in the table glyf. It returns false for
+// a font without the tables loca and glyf, for a glyph without data, and for
+// a glyph with no contours. skrifa 0.50 also reads the tables LOCA and GLYF
+// of ISO/IEC 14496-22:2026, which typesetting does not read (D84).
+func glyfYMin(font *Font, glyph GlyphID) (float32, bool) {
 	head, loca, glyf := font.table("head"), font.table("loca"), font.table("glyf")
 	if len(head) < 54 || loca == nil || glyf == nil {
-		return 0
+		return 0, false
 	}
 	var start, end int
 	if int16(binary.BigEndian.Uint16(head[50:])) == 0 {
 		i := int(glyph) * 2
 		if i+4 > len(loca) {
-			return 0
+			return 0, false
 		}
 		start = int(binary.BigEndian.Uint16(loca[i:])) * 2
 		end = int(binary.BigEndian.Uint16(loca[i+2:])) * 2
 	} else {
 		i := int(glyph) * 4
 		if i+8 > len(loca) {
-			return 0
+			return 0, false
 		}
 		start = int(binary.BigEndian.Uint32(loca[i:]))
 		end = int(binary.BigEndian.Uint32(loca[i+4:]))
 	}
-	if end <= start || start+10 > len(glyf) {
-		return 0
+	if end <= start || start+10 > len(glyf) || end > len(glyf) {
+		return 0, false
 	}
-	return float32(int16(binary.BigEndian.Uint16(glyf[start+4:])))
+	if binary.BigEndian.Uint16(glyf[start:]) == 0 {
+		return 0, false
+	}
+	return float32(int16(binary.BigEndian.Uint16(glyf[start+4:]))), true
 }

@@ -38,24 +38,23 @@
 //
 // # The differences from krilla-svg
 //
-// krilla-svg 0.8.1 requires usvg 0.47. The tree of svg follows a later
-// usvg, after 0.49 (D62). Each change that the newer tree needs has a
+// krilla-svg requires usvg 0.51 since the commit eaf38bbe of krilla. The
+// tree of svg follows a later usvg (D62), without the font resolver of the
+// commit f0a35db1 of resvg. Each change that the tree of svg needs has a
 // comment that starts with "okage:":
 //
-//  1. The layer bounding box of a group is optional. A group without one
-//     has no content, and the raster fallback of filter.go draws nothing
-//     for it.
-//  2. usvg has the blend mode PlusLighter, which PDF does not have. A group
-//     blends with the groups before it, up to the closest group that svg
-//     isolates, or up to the root of a tree or of a subtree. When a group
-//     in that range has PlusLighter, the whole range is drawn with svg into
-//     an image, with the code of filter.go. The image holds the opacity,
-//     the clip path and the mask of the range. renderRoot draws a root,
-//     where upstream calls render of group.rs.
-//  3. usvg does not give the crate fontdb to its users. The font database
-//     of the tree is the FontDatabase of svg, and the tags of the axes of a
-//     variable font come from its table fvar, where upstream reads them
-//     with skrifa.
+//  1. usvg has the blend mode PlusLighter, which PDF does not have.
+//     krilla-svg draws it as the blend mode Normal. A group blends with the
+//     groups before it, up to the closest group that svg isolates, or up to
+//     the root of a tree or of a subtree. When a group in that range has
+//     PlusLighter, the whole range is drawn with svg into an image, with
+//     the code of filter.go. The image holds the opacity, the clip path and
+//     the mask of the range. renderRoot draws a root, where upstream calls
+//     render of group.rs.
+//  2. svg has no font resolver. The font database of the tree is the
+//     FontDatabase of svg, where krilla-svg takes the fonts from the font
+//     resolver of the tree, and the tags of the axes of a variable font
+//     come from its table fvar, where upstream reads them with skrifa.
 //
 // The port also differs in these ways:
 //
@@ -63,8 +62,8 @@
 //     pixels of the image are the pixels of svg (D62, item 10). svg follows
 //     the commit d950e16b of resvg, which draws the filters with filtra and
 //     gives usvg the filter tree of filtra_types. pdfsvg reads that tree
-//     with the same code, and the pixels of a filter differ from the pixels
-//     of resvg 0.47, which krilla-svg uses (D108).
+//     with the same code. resvg 0.51, which krilla-svg uses since the
+//     commit eaf38bbe of krilla, draws the filters with filtra too (D108).
 //  2. Draw and RenderGlyph return false where upstream panics: for a tree
 //     whose size gives no rectangle, and for a glyph whose units per em are
 //     not positive.

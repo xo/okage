@@ -201,7 +201,7 @@
 //
 //  1. skrifa reads the metrics, the outlines and the bitmap strikes of a
 //     font in upstream. The port reads them with typesetting and with the
-//     bytes of the tables, by the rules of skrifa 0.44 (D52, D62). The
+//     bytes of the tables, by the rules of skrifa 0.50 (D52, D62). The
 //     outlines take the order of skrifa, and for a CFF or CFF2 font, the
 //     rules of NopFilterSink of read-fonts.
 //  2. krilla returns None from Font::new for data that it cannot read.
