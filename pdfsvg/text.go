@@ -74,11 +74,11 @@ func renderText(text *svg.Text, surface *pdf.Surface, pc *processContext) {
 				stroke = convertStroke(span.Stroke, surface, pc, inverted)
 			}
 
-			drawOp := func(s *pdf.Surface, fill *pdf.Fill, stroke *pdf.Stroke, font *pdf.Font, embedText bool) {
-				s.SetFill(fill)
-				s.SetStroke(stroke)
-
-				s.DrawGlyphs(
+			embedText := pc.svgSettings.embedText
+			draw := func(surface *pdf.Surface, fill *pdf.Fill, stroke *pdf.Stroke, embedText bool) {
+				surface.SetFill(fill)
+				surface.SetStroke(stroke)
+				surface.DrawGlyphs(
 					path.PointFromXY(0.0, 0.0),
 					[]pdf.Glyph{{
 						GlyphID: pdf.GlyphID(glyph.ID),
@@ -100,34 +100,25 @@ func renderText(text *svg.Text, surface *pdf.Surface, pc *processContext) {
 			surface.PushTransform(transform)
 
 			switch {
+			// Emulate invisible glyph by drawing it with an opacity of zero.
 			case fill == nil && stroke == nil:
-				// Emulate invisible glyph by drawing it with an opacity of
-				// zero.
-				drawOp(
-					surface,
-					&pdf.Fill{
-						Paint:   pdf.NewColorRGB(0, 0, 0),
-						Opacity: pdf.NormalizedF32Zero,
-						Rule:    pdf.FillRuleNonZero,
-					},
-					nil,
-					font,
-					pc.svgSettings.embedText,
-				)
-			case span.PaintOrder == svg.PaintOrderFillAndStroke || fill == nil || stroke == nil:
-				drawOp(surface, fill, stroke, font, pc.svgSettings.embedText)
+				fill := &pdf.Fill{
+					Paint:   pdf.NewColorRGB(0, 0, 0),
+					Opacity: pdf.NormalizedF32Zero,
+					Rule:    pdf.FillRuleNonZero,
+				}
+				draw(surface, fill, nil, embedText)
+			case fill != nil && stroke != nil && span.PaintOrder == svg.PaintOrderStrokeAndFill:
+				// Always outline the stroke, so that the text isn't embedded
+				// twice.
+				draw(surface, nil, stroke, false)
+				draw(surface, fill, nil, embedText)
 			default:
-				// Paint order stroke and fill, and we have BOTH, a fill and
-				// stroke.
-
-				// We always draw the text outlined in this case, so that
-				// text won't be embedded twice.
-				drawOp(surface, nil, stroke, font, false)
-
-				drawOp(surface, fill, nil, font, pc.svgSettings.embedText)
+				draw(surface, fill, stroke, embedText)
 			}
 
 			surface.Pop()
+
 		}
 
 		if span.LineThrough != nil {
