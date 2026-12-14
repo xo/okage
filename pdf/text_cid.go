@@ -429,7 +429,6 @@ func (f *cidFont) serialize(sc *serializeContext, cc *chunkContainer, rootRef pd
 		flags |= pdfwriter.FontFlagsItalic
 	}
 	flags |= pdfwriter.FontFlagsSymbolic
-	flags |= pdfwriter.FontFlagsSmallCap
 
 	bboxRect, _ := rectFromLTRBUnwrap(
 		toPDFUnits(globalBBox.Left()),

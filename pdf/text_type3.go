@@ -226,7 +226,6 @@ func (t *type3Font) serialize(sc *serializeContext, cc *chunkContainer, rootRef 
 		flags |= pdfwriter.FontFlagsItalic
 	}
 	flags |= pdfwriter.FontFlagsSymbolic
-	flags |= pdfwriter.FontFlagsSmallCap
 
 	italicAngle := t.f.italicAngle()
 	ascender := fontBBox.Bottom()
