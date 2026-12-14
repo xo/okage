@@ -93,6 +93,8 @@ func Draw(s *pdf.Surface, tree *svg.Tree, size pdf.Size, opts ...Option) bool {
 
 	oldFill := s.GetFill()
 	oldStroke := s.GetStroke()
+	oldFontPalette := s.GetFontPalette()
+	s.SetFontPalette(nil)
 
 	transform := path.TransformFromScale(
 		size.Width()/tree.Size().Width(),
@@ -106,6 +108,7 @@ func Draw(s *pdf.Surface, tree *svg.Tree, size pdf.Size, opts ...Option) bool {
 
 	s.SetFill(oldFill)
 	s.SetStroke(oldStroke)
+	s.SetFontPalette(oldFontPalette)
 
 	return true
 }

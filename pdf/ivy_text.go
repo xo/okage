@@ -30,13 +30,16 @@ func (s *Surface) DrawInvisibleGlyphs(start Point, glyphs []Glyph, font *Font, t
 		return
 	}
 	// The color of the text does not show. The context color of the fill
-	// keeps the font of a visible run of the same font, and an image font
-	// takes black, as in DrawGlyphs (D89).
+	// and the font palette keep the font of a visible run of the same font,
+	// and an image font takes black and the default palette, as in
+	// DrawGlyphs (D89).
+	fontPalette := s.fontPaletteOrDefault()
 	contextColor := s.contextColor()
 	if font.img != nil {
 		contextColor = ColorRGB{}
+		fontPalette = Palette{}
 	}
-	s.bd.getMut().drawInvisibleGlyphs(start, s.sc, s.cc, contextColor, glyphs, font, text, fontSize)
+	s.bd.getMut().drawInvisibleGlyphs(start, s.sc, s.cc, contextColor, fontPalette, glyphs, font, text, fontSize)
 }
 
 // drawInvisibleGlyphs writes the glyphs as a text object in the text
@@ -47,6 +50,7 @@ func (b *contentBuilder) drawInvisibleGlyphs(
 	sc *serializeContext,
 	cc *chunkContainer,
 	contextColor ColorRGB,
+	fontPalette Palette,
 	glyphs []Glyph,
 	font *Font,
 	text string,
@@ -61,6 +65,6 @@ func (b *contentBuilder) drawInvisibleGlyphs(
 	}
 	b.fillStrokeGlyphRun(x, y, sc, cc, pdfwriter.TextRenderingModeInvisible,
 		func(*contentBuilder, *serializeContext, *chunkContainer) {},
-		glyphs, font, contextColor, text, fontSize)
+		glyphs, font, contextColor, fontPalette, text, fontSize)
 	b.graphicsStates.restoreState()
 }

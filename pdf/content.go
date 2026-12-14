@@ -389,6 +389,7 @@ func (b *contentBuilder) drawGlyphs(
 	fill *Fill,
 	stroke *Stroke,
 	contextColor ColorRGB,
+	fontPalette Palette,
 	glyphs []Glyph,
 	font *Font,
 	text string,
@@ -468,7 +469,7 @@ func (b *contentBuilder) drawGlyphs(
 				fillAction(sb, sc, cc, fill)
 				strokeAction(sb, sc, cc, stroke)
 			},
-			glyphs, font, contextColor, text, fontSize)
+			glyphs, font, contextColor, fontPalette, text, fontSize)
 	case fill != nil:
 		setFillOpacity(b, fill)
 
@@ -476,7 +477,7 @@ func (b *contentBuilder) drawGlyphs(
 			func(sb *contentBuilder, sc *serializeContext, cc *chunkContainer) {
 				fillAction(sb, sc, cc, fill)
 			},
-			glyphs, font, contextColor, text, fontSize)
+			glyphs, font, contextColor, fontPalette, text, fontSize)
 	default:
 		setStrokeOpacity(b, stroke)
 
@@ -484,7 +485,7 @@ func (b *contentBuilder) drawGlyphs(
 			func(sb *contentBuilder, sc *serializeContext, cc *chunkContainer) {
 				strokeAction(sb, sc, cc, stroke)
 			},
-			glyphs, font, contextColor, text, fontSize)
+			glyphs, font, contextColor, fontPalette, text, fontSize)
 	}
 
 	b.graphicsStates.restoreState()
@@ -511,6 +512,7 @@ func (b *contentBuilder) encodeConsecutiveGlyphRun(
 	pdfFont pdfFont,
 	size float32,
 	contextColor ColorRGB,
+	fontPalette Palette,
 	glyphs []Glyph,
 	cids []uint16,
 	text string,
@@ -543,27 +545,27 @@ func (b *contentBuilder) encodeConsecutiveGlyphRun(
 	// if `/ActualText` is used at the end of a line, but only if `TJ` is
 	// used. With `Tj`, it's fine.
 	if len(glyphs) == 1 && approxZero(glyphs[0].xOffset(1.0)) {
-		b.encodeSingleGlyph(curX, pdfFont, size, contextColor, &glyphs[0], cids)
+		b.encodeSingleGlyph(curX, pdfFont, size, contextColor, fontPalette, &glyphs[0], cids)
 		return
 	}
 
-	b.encodeGlyphsWithIndividualPositioning(curX, pdfFont, size, contextColor, glyphs, cids)
+	b.encodeGlyphsWithIndividualPositioning(curX, pdfFont, size, contextColor, fontPalette, glyphs, cids)
 }
 
 // spanGlyph returns the glyph of the font for glyphs[i], with its second
 // CID from cids when it has one (D102).
-func spanGlyph(pdfFont pdfFont, contextColor ColorRGB, glyph *Glyph, cids []uint16, i int) pdfGlyph {
+func spanGlyph(pdfFont pdfFont, contextColor ColorRGB, fontPalette Palette, glyph *Glyph, cids []uint16, i int) pdfGlyph {
 	if i < len(cids) && cids[i] != 0 {
 		return pdfGlyph{cid: cids[i]}
 	}
-	g, _ := pdfFont.getGID(coloredGlyph{glyphID: glyph.GlyphID, contextColor: contextColor})
+	g, _ := pdfFont.getGID(coloredGlyph{glyphID: glyph.GlyphID, contextColor: contextColor, fontPalette: fontPalette})
 	return g
 }
 
 // encodeSingleGlyph is ContentBuilder::encode_single_glyph in krilla
 // src/content.rs.
-func (b *contentBuilder) encodeSingleGlyph(curX *float32, pdfFont pdfFont, size float32, contextColor ColorRGB, glyph *Glyph, cids []uint16) {
-	g := spanGlyph(pdfFont, contextColor, glyph, cids, 0)
+func (b *contentBuilder) encodeSingleGlyph(curX *float32, pdfFont pdfFont, size float32, contextColor ColorRGB, fontPalette Palette, glyph *Glyph, cids []uint16) {
+	g := spanGlyph(pdfFont, contextColor, fontPalette, glyph, cids, 0)
 	b.scratch = g.encodeInto(b.scratch[:0])
 	b.content.Show(pdfwriter.Str(b.scratch))
 	*curX += glyph.xAdvance(size)
@@ -572,7 +574,7 @@ func (b *contentBuilder) encodeSingleGlyph(curX *float32, pdfFont pdfFont, size 
 // encodeGlyphsWithIndividualPositioning is
 // ContentBuilder::encode_glyphs_with_individual_positioning in krilla
 // src/content.rs.
-func (b *contentBuilder) encodeGlyphsWithIndividualPositioning(curX *float32, pdfFont pdfFont, size float32, contextColor ColorRGB, glyphs []Glyph, cids []uint16) {
+func (b *contentBuilder) encodeGlyphsWithIndividualPositioning(curX *float32, pdfFont pdfFont, size float32, contextColor ColorRGB, fontPalette Palette, glyphs []Glyph, cids []uint16) {
 	encoded := b.scratch[:0]
 
 	var adjustment float32
@@ -585,7 +587,7 @@ func (b *contentBuilder) encodeGlyphsWithIndividualPositioning(curX *float32, pd
 
 	for i := range glyphs {
 		glyph := &glyphs[i]
-		g := spanGlyph(pdfFont, contextColor, glyph, cids, i)
+		g := spanGlyph(pdfFont, contextColor, fontPalette, glyph, cids, i)
 
 		xAdvance := scale(glyph.xAdvance(1.0))
 		fontAdvance, hasFontAdvance := pdfFont.font().advanceWidth(glyph.GlyphID)
@@ -639,6 +641,7 @@ func (b *contentBuilder) fillStrokeGlyphRun(
 	glyphs []Glyph,
 	font *Font,
 	contextColor ColorRGB,
+	fontPalette Palette,
 	text string,
 	fontSize float32,
 ) {
@@ -664,7 +667,7 @@ func (b *contentBuilder) fillStrokeGlyphRun(
 			sb.content.BeginText()
 
 			fc := sc.registerFontContainer(font)
-			doTextSpan := reversed || useTextSpanner(glyphs, text, contextColor, fc)
+			doTextSpan := reversed || useTextSpanner(glyphs, text, contextColor, fontPalette, fc)
 
 			if doTextSpan {
 				// Separate into distinct glyph runs that either are encoded
@@ -675,6 +678,7 @@ func (b *contentBuilder) fillStrokeGlyphRun(
 					reversed,
 					sc.serializeSettings().validators().requiresCodepointMappings(),
 					contextColor,
+					fontPalette,
 					fc,
 				)
 
@@ -683,10 +687,10 @@ func (b *contentBuilder) fillStrokeGlyphRun(
 					if !ok {
 						break
 					}
-					sb.fillStrokeGlyphSpan(&curX, &curY, fragment, sc, fillRenderMode, fc, contextColor, text, fontSize, reversed)
+					sb.fillStrokeGlyphSpan(&curX, &curY, fragment, sc, fillRenderMode, fc, contextColor, fontPalette, text, fontSize, reversed)
 				}
 			} else {
-				sb.fillStrokeGlyphSpan(&curX, &curY, glyphSpan{glyphs: glyphs}, sc, fillRenderMode, fc, contextColor, text, fontSize, reversed)
+				sb.fillStrokeGlyphSpan(&curX, &curY, glyphSpan{glyphs: glyphs}, sc, fillRenderMode, fc, contextColor, fontPalette, text, fontSize, reversed)
 			}
 
 			sb.content.EndText()
@@ -705,6 +709,7 @@ func (b *contentBuilder) fillStrokeGlyphSpan(
 	fillRenderMode pdfwriter.TextRenderingMode,
 	fc *fontContainer,
 	contextColor ColorRGB,
+	fontPalette Palette,
 	text string,
 	fontSize float32,
 	reversed bool,
@@ -724,8 +729,8 @@ func (b *contentBuilder) fillStrokeGlyphSpan(
 	rest, restCIDs := fragment.glyphs, fragment.cids
 	for len(rest) != 0 {
 		var group glyphGroup
-		group, rest, restCIDs = nextGlyphGroup(fc, contextColor, rest, restCIDs)
-		b.fillStrokeGlyphGroup(curX, curY, group, sc, fillRenderMode, fc, contextColor, text, fontSize)
+		group, rest, restCIDs = nextGlyphGroup(fc, contextColor, fontPalette, rest, restCIDs)
+		b.fillStrokeGlyphGroup(curX, curY, group, sc, fillRenderMode, fc, contextColor, fontPalette, text, fontSize)
 	}
 
 	if reversed {
@@ -746,6 +751,7 @@ func (b *contentBuilder) fillStrokeGlyphGroup(
 	fillRenderMode pdfwriter.TextRenderingMode,
 	fc *fontContainer,
 	contextColor ColorRGB,
+	fontPalette Palette,
 	text string,
 	fontSize float32,
 ) {
@@ -774,6 +780,7 @@ func (b *contentBuilder) fillStrokeGlyphGroup(
 		pdfFont,
 		fontSize,
 		contextColor,
+		fontPalette,
 		group.glyphs,
 		group.cids,
 		text,

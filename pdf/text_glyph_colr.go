@@ -41,7 +41,7 @@ func drawColrGlyph(font *Font, contextColor ColorRGB, glyph GlyphID, surface *Su
 		return false
 	}
 
-	colrCanvas := newColrBuilder(font, contextColor)
+	colrCanvas := newColrBuilder(font, contextColor, surface.fontPaletteOrDefault())
 	if !colr.Paint(font.ft, font.info.location, colr.GlyphID(glyph), colrCanvas) {
 		return false
 	}
@@ -249,6 +249,7 @@ type colrStackEntry struct {
 type colrBuilder struct {
 	font         *Font
 	contextColor ColorRGB
+	fontPalette  Palette
 	clips        [][]*Path
 	stack        []colrStackEntry
 	bounds       Rect
@@ -258,11 +259,13 @@ type colrBuilder struct {
 	err          bool
 }
 
-// newColrBuilder is ColrBuilder::new in krilla src/text/glyph/colr.rs.
-func newColrBuilder(font *Font, contextColor ColorRGB) *colrBuilder {
+// newColrBuilder is ColrBuilder::new in krilla src/text/glyph/colr.rs. The
+// zero Palette is None, which gives Palette::new(0), as upstream does.
+func newColrBuilder(font *Font, contextColor ColorRGB, fontPalette Palette) *colrBuilder {
 	return &colrBuilder{
 		font:         font,
 		contextColor: contextColor,
+		fontPalette:  fontPalette,
 		stack:        []colrStackEntry{{bounded: true}},
 		transforms:   []Transform{path.IdentityTransform()},
 		clips:        [][]*Path{nil},
@@ -313,20 +316,16 @@ func (b *colrBuilder) paletteIndexToColor(paletteIndex uint16, alpha float32) (C
 	alpha = min(max(alpha, 0), 1)
 
 	if paletteIndex != 0xFFFF {
-		palettes := b.font.ft.CPAL
-		if len(palettes) == 0 {
-			return ColorRGB{}, NormalizedF32(0), false
-		}
-		palette := palettes[0]
-		if int(paletteIndex) >= len(palette) {
-			return ColorRGB{}, NormalizedF32(0), false
-		}
-		color := palette[paletteIndex]
-		a, ok := NewNormalizedF32(float32(alpha*float32(color.Alpha)) / 255.0)
+		color, opacity, ok := b.fontPalette.color(b.font, paletteIndex)
 		if !ok {
 			return ColorRGB{}, NormalizedF32(0), false
 		}
-		return NewColorRGB(color.Red, color.Green, color.Blue), a, true
+
+		a, ok := NewNormalizedF32(alpha * opacity.Get())
+		if !ok {
+			return ColorRGB{}, NormalizedF32(0), false
+		}
+		return color, a, true
 	}
 	a, ok := NewNormalizedF32(alpha)
 	if !ok {

@@ -172,3 +172,46 @@ func TestType3MoreThan256Glyphs(t *testing.T) {
 		t.Fatalf("got %d fonts, want 2", len(t3.fonts))
 	}
 }
+
+// TestPalette checks Palette of krilla src/text/font.rs: the default
+// palette, the overrides, of which the last wins, and the colors of a font,
+// with the first palette for an index that the font does not have.
+func TestPalette(t *testing.T) {
+	if NewPalette(0) != (Palette{}) || !NewPalette(0).isDefault() || NewPalette(1).isDefault() {
+		t.Error("NewPalette(0) is not the default palette")
+	}
+	half, _ := NewNormalizedF32(0.5)
+	purple := NewColorRGB(128, 0, 128)
+	p := NewPaletteWithOverrides(1, []PaletteOverride{
+		{Index: 3, Color: ColorRGBBlack(), Opacity: NormalizedF32One},
+		{Index: 1, Color: ColorRGBBlack(), Opacity: NormalizedF32One},
+		{Index: 1, Color: purple, Opacity: half},
+		{Index: 0xFFFF, Color: purple, Opacity: half},
+	})
+	q := NewPaletteWithOverrides(1, []PaletteOverride{
+		{Index: 0xFFFF, Color: purple, Opacity: half},
+		{Index: 1, Color: purple, Opacity: half},
+		{Index: 3, Color: ColorRGBBlack(), Opacity: NormalizedF32One},
+	})
+	if p != q || p.isDefault() {
+		t.Errorf("the palettes %v and %v differ", p, q)
+	}
+
+	font := testFont(t, "NotoColorEmoji.COLR.subset.ttf")
+	cpal := font.ft.CPAL
+	if len(cpal) == 0 || len(cpal[0]) < 4 {
+		t.Fatalf("the font has the palettes %v", cpal)
+	}
+	if c, o, ok := p.color(font, 1); !ok || c != purple || o != half {
+		t.Errorf("the color 1 is %v, %v, %t", c, o, ok)
+	}
+	want := cpal[0][2]
+	wantOpacity, _ := NewNormalizedF32(float32(want.Alpha) / 255)
+	if c, o, ok := NewPalette(uint16(len(cpal))).color(font, 2); !ok ||
+		c != NewColorRGB(want.Red, want.Green, want.Blue) || o != wantOpacity {
+		t.Errorf("the color 2 of a palette that does not exist is %v, %v, %t", c, o, ok)
+	}
+	if _, _, ok := p.color(font, 0xFFFF); ok {
+		t.Error("an override of a color that does not exist gives a color")
+	}
+}

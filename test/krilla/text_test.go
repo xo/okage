@@ -267,6 +267,26 @@ func textCases(t *testing.T) []documentCase {
 		setFill(rgb(0, 128, 0), 1, "nonzero"), drawGlyphs(0, 30, 0, 8, "", colrGlyphs...),
 		drawGlyphs(0, 80, 1, 30, "", glyph(1, 0, 0, 1), glyph(2, 0, 0, 1), glyph(3, 0, 0, 1), glyph(4, 0, 0, 1)))
 
+	// The font palettes of font_palette in krilla tests/src/font.rs, then
+	// the palette None again.
+	palette := func(index int, overrides ...map[string]any) op {
+		if overrides == nil {
+			overrides = []map[string]any{}
+		}
+		return op{"op": "set_font_palette", "palette": map[string]any{"index": index, "overrides": overrides}}
+	}
+	override := func(index int, r, g, b uint8, opacity float32) map[string]any {
+		return map[string]any{"index": index, "color": []int{int(r), int(g), int(b)}, "opacity": opacity}
+	}
+	add("font palettes", nil, colr,
+		palette(0), drawGlyphs(0, 50, 1, 40, "", glyph(1, 0, 0, 0)),
+		palette(1), drawGlyphs(50, 50, 1, 40, "", glyph(1, 0, 0, 0)),
+		outlined(drawGlyphs(100, 50, 1, 40, "", glyph(1, 0, 0, 0))),
+		palette(1, override(1, 0, 0, 0, 1), override(1, 128, 0, 128, 0.5)),
+		drawGlyphs(150, 50, 1, 40, "", glyph(1, 0, 0, 0)),
+		palette(5), drawGlyphs(0, 100, 1, 40, "", glyph(1, 0, 0, 0)),
+		op{"op": "set_font_palette"}, drawGlyphs(50, 100, 1, 40, "", glyph(1, 0, 0, 0)))
+
 	// Glyphs with offsets, y advances, the same glyph for two texts, two
 	// glyphs of one cluster, the glyph 0 and reversed clusters.
 	add("glyph offsets", nil, noto,

@@ -9,7 +9,9 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"sync"
 	"unicode"
@@ -345,6 +347,120 @@ func (f *Font) advanceWidth(glyph GlyphID) (float32, bool) {
 		}
 	}
 	return float32(advance), true
+}
+
+// Palette is Palette in krilla src/text/font.rs. Upstream keeps the
+// overrides in a BTreeMap behind an Arc. The port keeps them in a string,
+// sorted by the index of the color, so that Palette is comparable and two
+// palettes with the same index and overrides are equal, as the derived Eq of
+// upstream compares them. The zero Palette is Palette::new(0), the default
+// palette.
+//
+// A font palette. For color glyph drawings.
+//
+// Color glyphs from COLR table get colors from CPAL table palettes. By
+// default, the first palette is used, and Surface.SetFontPalette can be used
+// to select different palette.
+type Palette struct {
+	// index is the index of the palette in the CPAL table.
+	index uint16
+	// overrides holds a record of paletteOverrideSize bytes for each
+	// override, sorted by the index of the color: the index of the color
+	// (2 bytes, big endian), the red, green and blue of the color, and the
+	// bits of the opacity (4 bytes, big endian).
+	overrides string
+}
+
+// paletteOverrideSize is the size of a record of Palette.overrides.
+const paletteOverrideSize = 9
+
+// PaletteOverride is an item of the overrides of
+// Palette::new_with_overrides in krilla src/text/font.rs: the index of a
+// palette color with its new color and opacity.
+type PaletteOverride struct {
+	// Index is the index of the color in the palette.
+	Index uint16
+	// Color is the new color.
+	Color ColorRGB
+	// Opacity is the new opacity.
+	Opacity NormalizedF32
+}
+
+// NewPalette is Palette::new in krilla src/text/font.rs.
+//
+// Create a palette with the given index.
+func NewPalette(index uint16) Palette {
+	return NewPaletteWithOverrides(index, nil)
+}
+
+// NewPaletteWithOverrides is Palette::new_with_overrides in krilla
+// src/text/font.rs.
+//
+// Create a palette with the given index, and color overrides.
+//
+// Each override is the index of a palette color with its new color and
+// opacity. If there are duplicate color indices, the last wins. Out of
+// bounds color indices are ignored.
+func NewPaletteWithOverrides(index uint16, overrides []PaletteOverride) Palette {
+	byIndex := make(map[uint16]PaletteOverride, len(overrides))
+	for _, o := range overrides {
+		byIndex[o.Index] = o
+	}
+	keys := slices.Sorted(maps.Keys(byIndex))
+	buf := make([]byte, 0, len(keys)*paletteOverrideSize)
+	for _, k := range keys {
+		o := byIndex[k]
+		buf = binary.BigEndian.AppendUint16(buf, k)
+		buf = append(buf, o.Color.red, o.Color.green, o.Color.blue)
+		buf = binary.BigEndian.AppendUint32(buf, math.Float32bits(o.Opacity.Get()))
+	}
+	return Palette{index: index, overrides: string(buf)}
+}
+
+// isDefault is Palette::is_default in krilla src/text/font.rs.
+func (p Palette) isDefault() bool {
+	return p.index == 0 && p.overrides == ""
+}
+
+// override returns the override of the color colorIndex, or false.
+func (p Palette) override(colorIndex uint16) (ColorRGB, NormalizedF32, bool) {
+	for rec := p.overrides; rec != ""; rec = rec[paletteOverrideSize:] {
+		if uint16(rec[0])<<8|uint16(rec[1]) == colorIndex {
+			bits := uint32(rec[5])<<24 | uint32(rec[6])<<16 | uint32(rec[7])<<8 | uint32(rec[8])
+			opacity := math.Float32frombits(bits)
+			return NewColorRGB(rec[2], rec[3], rec[4]), NormalizedF32(opacity), true
+		}
+	}
+	return ColorRGB{}, 0, false
+}
+
+// color is Palette::color in krilla src/text/font.rs. It returns false
+// where upstream returns None.
+//
+// Return the color at the given index.
+func (p Palette) color(font *Font, colorIndex uint16) (ColorRGB, NormalizedF32, bool) {
+	palettes := font.ft.CPAL
+	if len(palettes) == 0 {
+		return ColorRGB{}, 0, false
+	}
+	palette := palettes[0]
+	if int(p.index) < len(palettes) {
+		palette = palettes[p.index]
+	}
+	if int(colorIndex) >= len(palette) {
+		return ColorRGB{}, 0, false
+	}
+	color := palette[colorIndex]
+
+	if c, o, ok := p.override(colorIndex); ok {
+		return c, o, true
+	}
+
+	opacity, ok := NewNormalizedF32(float32(color.Alpha) / 255.0)
+	if !ok {
+		return ColorRGB{}, 0, false
+	}
+	return NewColorRGB(color.Red, color.Green, color.Blue), opacity, true
 }
 
 // String is the impl Debug for Font in krilla src/text/font.rs. It

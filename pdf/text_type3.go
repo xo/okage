@@ -22,6 +22,9 @@ type coloredGlyph struct {
 	// allow drawing the same glyph with a different context color, so we
 	// need to store that as well.
 	contextColor ColorRGB
+	// fontPalette is the palette of the glyph. The zero Palette is None, and
+	// the default palette, which upstream filters to None.
+	fontPalette Palette
 }
 
 // type3Font is Type3Font in krilla src/text/type3.rs.
@@ -151,6 +154,8 @@ func (t *type3Font) serialize(sc *serializeContext, cc *chunkContainer, rootRef 
 
 		streamSurface := newStreamBuilder(sc, cc, path.IdentityTransform())
 		surface := streamSurface.Surface()
+		fontPalette := glyph.fontPalette
+		surface.SetFontPalette(&fontPalette)
 
 		// In case this returns false, the surface is guaranteed to be empty.
 		drawnColorGlyph := drawColorGlyph(t.f, glyph.contextColor, glyph.glyphID, path.IdentityTransform(), surface)

@@ -62,10 +62,12 @@ import (
 // surface of a StreamBuilder before StreamBuilder.Finish. Do not use a
 // surface after Finish.
 type Surface struct {
-	sc               *serializeContext
-	cc               *chunkContainer
-	fill             *Fill
-	stroke           *Stroke
+	sc     *serializeContext
+	cc     *chunkContainer
+	fill   *Fill
+	stroke *Stroke
+	// fontPalette is the font palette of the surface. nil is None.
+	fontPalette      *Palette
 	bd               builders
 	pushInstructions []pushInstruction
 	// finishFn gives the stream of the surface to the code that made it.
@@ -189,6 +191,42 @@ func (s *Surface) GetStroke() *Stroke {
 	return &k
 }
 
+// SetFontPalette is Surface::set_font_palette in krilla src/surface.rs. The
+// surface keeps a copy of the palette, and nil is None.
+//
+// Set the font palette that should be used for color glyph drawing
+// operations.
+//
+// You can set it to nil to use the default (first) palette.
+func (s *Surface) SetFontPalette(fontPalette *Palette) {
+	s.fontPalette = nil
+	if fontPalette != nil {
+		p := *fontPalette
+		s.fontPalette = &p
+	}
+}
+
+// GetFontPalette is Surface::get_font_palette in krilla src/surface.rs. It
+// returns a copy of the palette, or nil.
+//
+// Get the currently active font palette.
+func (s *Surface) GetFontPalette() *Palette {
+	if s.fontPalette == nil {
+		return nil
+	}
+	p := *s.fontPalette
+	return &p
+}
+
+// fontPaletteOrDefault gives the font palette of the surface, where the
+// zero Palette is None.
+func (s *Surface) fontPaletteOrDefault() Palette {
+	if s.fontPalette == nil {
+		return Palette{}
+	}
+	return *s.fontPalette
+}
+
 // DrawPath is Surface::draw_path in krilla src/surface.rs.
 //
 // Draw a path using the currently active fill and/or stroke.
@@ -251,11 +289,14 @@ func (s *Surface) outlineGlyphs(glyphs []Glyph, contextColor ColorRGB, start Poi
 // your own text processing logic for dealing with bidirectional text, font
 // fallback, text layouting, etc.
 func (s *Surface) DrawGlyphs(start Point, glyphs []Glyph, font *Font, text string, fontSize float32, outlined bool) {
+	fontPalette := s.fontPaletteOrDefault()
 	contextColor := s.contextColor()
-	// okage: a glyph of an image font does not take the context color, so
-	// one code of its Type 3 font serves each color of the text (D89).
+	// okage: a glyph of an image font does not take the context color or
+	// the font palette, so one code of its Type 3 font serves each color of
+	// the text (D89).
 	if font.img != nil {
 		contextColor = ColorRGB{}
+		fontPalette = Palette{}
 	}
 	if outlined {
 		s.outlineGlyphs(glyphs, contextColor, start, font, fontSize)
@@ -277,19 +318,19 @@ func (s *Surface) DrawGlyphs(start Point, glyphs []Glyph, font *Font, text strin
 			// We need to draw fill and stroke separately. In order to avoid
 			// embedding text twice, we fill the text as normal text and then
 			// stroke it as a path.
-			s.bd.getMut().drawGlyphs(start, s.sc, s.cc, s.fill, nil, contextColor, glyphs, font, text, fontSize)
+			s.bd.getMut().drawGlyphs(start, s.sc, s.cc, s.fill, nil, contextColor, fontPalette, glyphs, font, text, fontSize)
 			s.outlineGlyphs(glyphs, contextColor, start, font, fontSize)
 		} else {
-			s.bd.getMut().drawGlyphs(start, s.sc, s.cc, s.fill, s.stroke, contextColor, glyphs, font, text, fontSize)
+			s.bd.getMut().drawGlyphs(start, s.sc, s.cc, s.fill, s.stroke, contextColor, fontPalette, glyphs, font, text, fontSize)
 		}
 	case s.stroke != nil:
-		s.bd.getMut().drawGlyphs(start, s.sc, s.cc, nil, s.stroke, contextColor, glyphs, font, text, fontSize)
+		s.bd.getMut().drawGlyphs(start, s.sc, s.cc, nil, s.stroke, contextColor, fontPalette, glyphs, font, text, fontSize)
 	case s.fill != nil:
-		s.bd.getMut().drawGlyphs(start, s.sc, s.cc, s.fill, nil, contextColor, glyphs, font, text, fontSize)
+		s.bd.getMut().drawGlyphs(start, s.sc, s.cc, s.fill, nil, contextColor, fontPalette, glyphs, font, text, fontSize)
 	default:
 		// Draw with black by default.
 		fill := DefaultFill()
-		s.bd.getMut().drawGlyphs(start, s.sc, s.cc, &fill, nil, contextColor, glyphs, font, text, fontSize)
+		s.bd.getMut().drawGlyphs(start, s.sc, s.cc, &fill, nil, contextColor, fontPalette, glyphs, font, text, fontSize)
 	}
 }
 

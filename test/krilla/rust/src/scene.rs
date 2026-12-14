@@ -17,7 +17,7 @@ use krilla::paint::{
     SpreadMethod, Stop, Stroke, StrokeDash, SweepGradient,
 };
 use krilla::surface::Surface;
-use krilla::text::{Font, GlyphId, KrillaGlyph, Tag, TextDirection};
+use krilla::text::{Font, GlyphId, KrillaGlyph, Palette, Tag, TextDirection};
 use krilla::{Document, SerializeSettings};
 use krilla_svg::usvg::{self, fontdb};
 use krilla_svg::{SurfaceExt, SvgSettings};
@@ -340,6 +340,10 @@ enum Op {
         #[serde(default)]
         stroke: Option<StrokeSpec>,
     },
+    SetFontPalette {
+        #[serde(default)]
+        palette: Option<PaletteSpec>,
+    },
     DrawPath {
         path: Vec<Vec<f64>>,
     },
@@ -391,6 +395,22 @@ enum Op {
         direction: Option<String>,
     },
     DrawSvg(SvgSpec),
+}
+
+/// A font palette: the index of the palette and the overrides of its colors.
+#[derive(Deserialize)]
+struct PaletteSpec {
+    index: u16,
+    #[serde(default)]
+    overrides: Vec<PaletteOverrideSpec>,
+}
+
+/// An override of a color of a font palette.
+#[derive(Deserialize)]
+struct PaletteOverrideSpec {
+    index: u16,
+    color: [u8; 3],
+    opacity: f32,
 }
 
 #[derive(Deserialize)]
@@ -652,6 +672,20 @@ fn step(s: &mut Surface, op: &Op, res: &Resources, depth: &mut usize) -> Result<
                 None => None,
             };
             s.set_fill(fill);
+        }
+        Op::SetFontPalette { palette } => {
+            let palette = match palette {
+                Some(p) => {
+                    let mut overrides = vec![];
+                    for o in &p.overrides {
+                        let color = rgb::Color::new(o.color[0], o.color[1], o.color[2]);
+                        overrides.push((o.index, color, normalized(o.opacity)?));
+                    }
+                    Some(Palette::new_with_overrides(p.index, &overrides))
+                }
+                None => None,
+            };
+            s.set_font_palette(palette);
         }
         Op::SetStroke { stroke } => {
             let stroke = match stroke {

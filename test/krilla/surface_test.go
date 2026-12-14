@@ -33,26 +33,38 @@ import (
 type opSpec struct {
 	textSpec
 
-	Op        string      `json:"op"`
-	Fill      *fillSpec   `json:"fill"`
-	Stroke    *strokeSpec `json:"stroke"`
-	Path      [][]float64 `json:"path"`
-	Transform *[6]float32 `json:"transform"`
-	Mode      string      `json:"mode"`
-	Rule      *string     `json:"rule"`
-	MaskType  string      `json:"mask_type"`
-	Ops       []opSpec    `json:"ops"`
-	BBox      *[4]float32 `json:"bbox"`
-	Opacity   *float32    `json:"opacity"`
-	Image     *int        `json:"image"`
-	Width     float32     `json:"width"`
-	Height    float32     `json:"height"`
+	Op        string       `json:"op"`
+	Fill      *fillSpec    `json:"fill"`
+	Stroke    *strokeSpec  `json:"stroke"`
+	Palette   *paletteSpec `json:"palette"`
+	Path      [][]float64  `json:"path"`
+	Transform *[6]float32  `json:"transform"`
+	Mode      string       `json:"mode"`
+	Rule      *string      `json:"rule"`
+	MaskType  string       `json:"mask_type"`
+	Ops       []opSpec     `json:"ops"`
+	BBox      *[4]float32  `json:"bbox"`
+	Opacity   *float32     `json:"opacity"`
+	Image     *int         `json:"image"`
+	Width     float32      `json:"width"`
+	Height    float32      `json:"height"`
 
 	// The fields of the call draw_svg, with Width and Height.
 	File        string     `json:"file"`
 	EmbedText   *bool      `json:"embed_text"`
 	FilterScale *float32   `json:"filter_scale"`
 	Fonts       *fontsSpec `json:"fonts"`
+}
+
+// paletteSpec is a font palette: the index of the palette and the overrides
+// of its colors.
+type paletteSpec struct {
+	Index     uint16 `json:"index"`
+	Overrides []struct {
+		Index   uint16   `json:"index"`
+		Color   [3]uint8 `json:"color"`
+		Opacity float32  `json:"opacity"`
+	} `json:"overrides"`
 }
 
 type fillSpec struct {
@@ -171,6 +183,22 @@ func goStep(s *pdf.Surface, o opSpec, depth *int, res *sceneResources) error {
 			return err
 		}
 		s.SetFill(&pdf.Fill{Paint: paint, Opacity: opacity, Rule: rule})
+	case "set_font_palette":
+		if o.Palette == nil {
+			s.SetFontPalette(nil)
+			return nil
+		}
+		var overrides []pdf.PaletteOverride
+		for _, ov := range o.Palette.Overrides {
+			opacity, err := goNormalized(&ov.Opacity)
+			if err != nil {
+				return err
+			}
+			color := pdf.NewColorRGB(ov.Color[0], ov.Color[1], ov.Color[2])
+			overrides = append(overrides, pdf.PaletteOverride{Index: ov.Index, Color: color, Opacity: opacity})
+		}
+		p := pdf.NewPaletteWithOverrides(o.Palette.Index, overrides)
+		s.SetFontPalette(&p)
 	case "set_stroke":
 		if o.Stroke == nil {
 			s.SetStroke(nil)

@@ -346,5 +346,5 @@ func (s *Surface) drawImageFontGlyphs(start Point, glyphs []Glyph, font *Font, t
 		s.fill = saved
 		return
 	}
-	s.bd.getMut().drawGlyphs(start, s.sc, s.cc, &fill, nil, ColorRGB{}, glyphs, font, text, fontSize)
+	s.bd.getMut().drawGlyphs(start, s.sc, s.cc, &fill, nil, ColorRGB{}, Palette{}, glyphs, font, text, fontSize)
 }

@@ -45,6 +45,7 @@ type glyphSpan struct {
 type glyphSpanner struct {
 	slice                   []Glyph
 	contextColor            ColorRGB
+	fontPalette             Palette
 	reversed                bool
 	forbidInvalidCodepoints bool
 	fontContainer           *fontContainer
@@ -52,10 +53,11 @@ type glyphSpanner struct {
 }
 
 // newGlyphSpanner is GlyphSpanner::new in krilla src/text/group.rs.
-func newGlyphSpanner(slice []Glyph, text string, reversed, forbidInvalidCodepoints bool, contextColor ColorRGB, fc *fontContainer) *glyphSpanner {
+func newGlyphSpanner(slice []Glyph, text string, reversed, forbidInvalidCodepoints bool, contextColor ColorRGB, fontPalette Palette, fc *fontContainer) *glyphSpanner {
 	return &glyphSpanner{
 		slice:                   slice,
 		contextColor:            contextColor,
+		fontPalette:             fontPalette,
 		reversed:                reversed,
 		forbidInvalidCodepoints: forbidInvalidCodepoints,
 		text:                    text,
@@ -67,8 +69,8 @@ func newGlyphSpanner(slice []Glyph, text string, reversed, forbidInvalidCodepoin
 // krilla src/text/group.rs. It returns the range of the glyph, whether its
 // codepoints are incompatible with the codepoints of an earlier glyph, and
 // the second CID of the glyph, or 0 (D102).
-func spannerGlyph(g *Glyph, contextColor ColorRGB, previousRange *TextRange, forbidInvalidCodepoints bool, fc *fontContainer, text string) (TextRange, bool, uint16) {
-	fg := fc.addGlyph(coloredGlyph{glyphID: g.GlyphID, contextColor: contextColor})
+func spannerGlyph(g *Glyph, contextColor ColorRGB, fontPalette Palette, previousRange *TextRange, forbidInvalidCodepoints bool, fc *fontContainer, text string) (TextRange, bool, uint16) {
+	fg := fc.addGlyph(coloredGlyph{glyphID: g.GlyphID, contextColor: contextColor, fontPalette: fontPalette})
 	pdfFont, _ := fc.getFromIdentifier(fg.id)
 
 	r := g.TextRange
@@ -159,13 +161,13 @@ func (s *glyphSpanner) next() (glyphSpan, bool) {
 
 	// Get the range of the first glyph, as well as whether it's
 	// incompatible.
-	firstRange, firstIncompatible, firstAlias := spannerGlyph(&s.slice[0], s.contextColor, nil, s.forbidInvalidCodepoints, s.fontContainer, s.text)
+	firstRange, firstIncompatible, firstAlias := spannerGlyph(&s.slice[0], s.contextColor, s.fontPalette, nil, s.forbidInvalidCodepoints, s.fontContainer, s.text)
 	setCID(0, firstAlias)
 
 	prevRange := firstRange
 
 	for i := 1; i < len(s.slice); i++ {
-		nextRange, nextIncompatible, nextAlias := spannerGlyph(&s.slice[i], s.contextColor, &prevRange, s.forbidInvalidCodepoints, s.fontContainer, s.text)
+		nextRange, nextIncompatible, nextAlias := spannerGlyph(&s.slice[i], s.contextColor, s.fontPalette, &prevRange, s.forbidInvalidCodepoints, s.fontContainer, s.text)
 		setCID(i, nextAlias)
 
 		stop := false
@@ -277,9 +279,9 @@ type glyphProps struct {
 }
 
 // getGlyphProps is get_glyph_props in krilla src/text/group.rs.
-func getGlyphProps(g *Glyph, contextColor ColorRGB, fc *fontContainer) glyphProps {
+func getGlyphProps(g *Glyph, contextColor ColorRGB, fontPalette Palette, fc *fontContainer) glyphProps {
 	// Safe because we've already added all glyphs in the text spanner.
-	id, _ := fc.fontIdentifier(coloredGlyph{glyphID: g.GlyphID, contextColor: contextColor})
+	id, _ := fc.fontIdentifier(coloredGlyph{glyphID: g.GlyphID, contextColor: contextColor, fontPalette: fontPalette})
 
 	return glyphProps{
 		fontIdentifier: id,
@@ -300,14 +302,14 @@ func getGlyphProps(g *Glyph, contextColor ColorRGB, fc *fontContainer) glyphProp
 //   - The glyph contains a y_offset/y_advance, which cannot be expressed as
 //     an adjustment and requires us to start a new run with a
 //     transformation matrix that takes this adjustment into account.
-func nextGlyphGroup(fc *fontContainer, contextColor ColorRGB, slice []Glyph, cids []uint16) (glyphGroup, []Glyph, []uint16) {
+func nextGlyphGroup(fc *fontContainer, contextColor ColorRGB, fontPalette Palette, slice []Glyph, cids []uint16) (glyphGroup, []Glyph, []uint16) {
 	// Guarantees: All glyphs in head have the font identifier that is given
 	// in props, the same size and the same y offset.
 	count := 1
-	first := getGlyphProps(&slice[0], contextColor, fc)
+	first := getGlyphProps(&slice[0], contextColor, fontPalette, fc)
 
 	for i := 1; i < len(slice); i++ {
-		temp := getGlyphProps(&slice[i], contextColor, fc)
+		temp := getGlyphProps(&slice[i], contextColor, fontPalette, fc)
 
 		// If either of those is different, we need to start a new subrun.
 		if first.fontIdentifier != temp.fontIdentifier ||
@@ -335,7 +337,7 @@ func nextGlyphGroup(fc *fontContainer, contextColor ColorRGB, slice []Glyph, cid
 }
 
 // useTextSpanner is use_text_spanner in krilla src/text/group.rs.
-func useTextSpanner(glyphs []Glyph, text string, contextColor ColorRGB, fc *fontContainer) bool {
+func useTextSpanner(glyphs []Glyph, text string, contextColor ColorRGB, fontPalette Palette, fc *fontContainer) bool {
 	if len(glyphs) == 0 {
 		return false
 	}
@@ -357,7 +359,7 @@ func useTextSpanner(glyphs []Glyph, text string, contextColor ColorRGB, fc *font
 		// don't early abort is in order to fully check the
 		// do_glyph_grouping property.
 		if !doTextSpan {
-			checkTextSpanProp(g, text, contextColor, fc, &doTextSpan)
+			checkTextSpanProp(g, text, contextColor, fontPalette, fc, &doTextSpan)
 		}
 	}
 
@@ -379,8 +381,8 @@ func useTextSpanner(glyphs []Glyph, text string, contextColor ColorRGB, fc *font
 }
 
 // checkTextSpanProp is check_text_span_prop in krilla src/text/group.rs.
-func checkTextSpanProp(g *Glyph, text string, contextColor ColorRGB, fc *fontContainer, doTextSpan *bool) {
-	fg := fc.addGlyph(coloredGlyph{glyphID: g.GlyphID, contextColor: contextColor})
+func checkTextSpanProp(g *Glyph, text string, contextColor ColorRGB, fontPalette Palette, fc *fontContainer, doTextSpan *bool) {
+	fg := fc.addGlyph(coloredGlyph{glyphID: g.GlyphID, contextColor: contextColor, fontPalette: fontPalette})
 	pdfFont, _ := fc.getFromIdentifier(fg.id)
 
 	r := g.TextRange
