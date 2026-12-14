@@ -35,7 +35,7 @@ func renderGroup(group *svg.Group, surface *pdf.Surface, pc *processContext) {
 	popCount++
 
 	if clipPath, ok := group.ClipPath(); ok {
-		popCount += renderClipPath(group, clipPath, surface, pc)
+		popCount += renderClipPath(clipPath, surface, pc)
 	}
 
 	if mask, ok := group.Mask(); ok {
