@@ -487,8 +487,12 @@ type fontInfo struct {
 	dataLen  int
 	// varCoords holds the coordinates of the variations, which the subset
 	// takes. location is derived from them.
-	varCoords         []VariationCoord
-	location          []tables.Coord
+	varCoords []VariationCoord
+	location  []tables.Coord
+	// axisCount is the number of axes of the table fvar. skrifa gives a
+	// location with a coordinate for each axis, which the hash takes, and
+	// location is nil at the default instance.
+	axisCount         int
 	unitsPerEm        uint16
 	globalBBox        Rect
 	numGlyphs         uint32
@@ -511,32 +515,45 @@ type fontInfo struct {
 // typeID is the name of fontInfo for sipHash.
 func (*fontInfo) typeID() string { return "FontInfo" }
 
-// hash is the derived Hash of FontInfo in krilla src/text/font.rs. Only a
-// key of a cache takes it, so it writes the fields in their order without
-// the exact layout of Rust.
+// hash is the derived Hash of FontInfo in krilla src/text/font.rs, with the
+// feature raster-images. It writes the bytes of Rust, because the subset tag
+// of a font takes the hash: a Tag is an array of 4 bytes, which writes its
+// length first, and an Option writes its discriminant with usize.
 func (i *fontInfo) hash(h *hasher) {
 	h.u32(i.index)
 	h.u32(i.checksum)
 	h.usize(i.dataLen)
 	h.usize(len(i.varCoords))
 	for _, c := range i.varCoords {
-		h.write(c.Tag[:])
+		h.bytes(c.Tag[:])
 		h.u32(math.Float32bits(c.Value))
 	}
-	h.usize(len(i.location))
-	for _, c := range i.location {
+	location := i.location
+	if location == nil {
+		location = make([]tables.Coord, i.axisCount)
+	}
+	h.usize(len(location))
+	for _, c := range location {
 		h.u16(uint16(c))
 	}
 	h.u16(i.unitsPerEm)
 	h.rect(i.globalBBox)
 	h.u32(i.numGlyphs)
-	h.bool(i.hasPostscriptName)
-	h.str(i.postscriptName)
+	if i.hasPostscriptName {
+		h.usize(1)
+		h.str(i.postscriptName)
+	} else {
+		h.usize(0)
+	}
 	h.bool(i.isAppleColorEmoji)
 	h.u32(math.Float32bits(i.ascent))
 	h.u32(math.Float32bits(i.descent))
-	h.bool(i.hasCapHeight)
-	h.u32(math.Float32bits(i.capHeight))
+	if i.hasCapHeight {
+		h.usize(1)
+		h.u32(math.Float32bits(i.capHeight))
+	} else {
+		h.usize(0)
+	}
 	h.bool(i.isMonospaced)
 	h.u32(math.Float32bits(i.italicAngle))
 	h.u32(math.Float32bits(i.weight))
@@ -608,6 +625,7 @@ func newFontInfo(f *Font, index uint32, dataLen int, varCoords []VariationCoord)
 		checksum:          checksum,
 		varCoords:         coords,
 		location:          location,
+		axisCount:         fvarAxisCount(f.table("fvar")),
 		numGlyphs:         numGlyphs,
 		unitsPerEm:        unitsPerEm,
 		postscriptName:    psName,
@@ -928,4 +946,13 @@ func localizedNameIs(b []byte, id uint16, text string) bool {
 		return true
 	})
 	return found
+}
+
+// fvarAxisCount returns the number of axes in the header of a table fvar,
+// or 0 for a table that is too short, as the axes of skrifa read them.
+func fvarAxisCount(fvar []byte) int {
+	if len(fvar) < 10 {
+		return 0
+	}
+	return int(binary.BigEndian.Uint16(fvar[8:]))
 }

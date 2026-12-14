@@ -283,3 +283,32 @@ func TestTextNonFiniteFontSize(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestTextVariableFontSubsetTags is the snapshot test
+// text_variable_font_subset_tags of krilla tests/src/text.rs. It draws
+// NotoSans-Regular_var.ttf of internal/subsetter/testdata, which is
+// NotoSans_variable.ttf of krilla, at the default and at two instances.
+func TestTextVariableFontSubsetTags(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "internal", "subsetter", "testdata", "NotoSans-Regular_var.ttf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wght, wdth := Tag{'w', 'g', 'h', 't'}, Tag{'w', 'd', 't', 'h'}
+	coords := [][]VariationCoord{
+		nil,
+		{{Tag: wght, Value: 100}},
+		{{Tag: wght, Value: 650}, {Tag: wdth, Value: 80}},
+	}
+
+	d, s := textSnapshotPage(t)
+	curY := float32(17)
+	for _, c := range coords {
+		font, err := NewFont(data, 0, WithVariations(c...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.DrawText(path.PointFromXY(4, curY), font, 16, "Hi", false, TextDirectionAuto)
+		curY += 20
+	}
+	checkSnapshotDecoded(t, "text_variable_font_subset_tags", d)
+}

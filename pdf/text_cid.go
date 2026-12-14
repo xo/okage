@@ -579,13 +579,16 @@ func (r remapperHasher) Write(b []byte) {
 	r.h.write(b)
 }
 
-// subsetTag is subset_tag in krilla src/text/cid.rs, for the glyph
-// remapper that krilla hashes.
+// subsetTag is subset_tag in krilla src/text/cid.rs, for the font and the
+// glyph remapper that krilla hashes as a tuple.
 //
 // Create a tag for a font subset.
-func subsetTag(m *subsetter.GlyphRemapper) string {
+func subsetTag(font *Font, m *subsetter.GlyphRemapper) string {
 	const base = 26
-	hi, lo := stableHash128(func(h *hasher) { m.Hash(remapperHasher{h}) }).AsU128()
+	hi, lo := stableHash128(func(h *hasher) {
+		font.info.hash(h)
+		m.Hash(remapperHasher{h})
+	}).AsU128()
 	var letters [subsetTagLen]byte
 	for i := range letters {
 		var r uint64
@@ -598,7 +601,11 @@ func subsetTag(m *subsetter.GlyphRemapper) string {
 
 // cidBaseFontName is base_font_name in krilla src/text/cid.rs.
 func cidBaseFontName(font *Font, m *subsetter.GlyphRemapper) string {
-	tag := subsetTag(m)
+	// TODO: Name non-default instances of variable fonts after the instance
+	// (Adobe Technical Note #5902). The name ID 6 in the embedded font
+	// program must be updated as well, since the base font name should
+	// match it.
+	tag := subsetTag(font, m)
 
 	return tag + "+" + cidFontName(font)
 }
