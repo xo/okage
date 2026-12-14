@@ -27,7 +27,7 @@ on each random scene with no cubic curve. okage has no speed target, and work
 that makes it faster is always welcome (D35, D96). `svg` holds the port of
 usvg and resvg, with the layout of text on go-text (D9), up to the commit
 `d08bae06` of resvg of 2026-12-13. The maintainers accepted the decisions D1
-to D117. The package `html` parses
+to D118. The package `html` parses
 and lays out the HTML-like labels of Graphviz, with `dot` as its oracle
 (D38). It also parses HTML documents, as
 a port of tinyhtml5 (D49). The package `lottie` is the port of
@@ -77,7 +77,7 @@ every other agent read the same rules. Edit this file, not `CLAUDE.md`.
 | writing arithmetic on a `float32` or a `float64` anywhere | "The same bytes in every build" in [docs/PLAN.md](docs/PLAN.md), then D16 and D71 |
 | writing code that a user imports, with TinyGo in mind | D25, and "TinyGo" in [docs/PLAN.md](docs/PLAN.md) |
 | adding an outside package | D6 |
-| working on images, text or fonts in `svg` | D7, D9, D32, D36, D37, D39, D40, D45, D46, D57, D61, D100 and D101 |
+| working on images, text or fonts in `svg` | D7, D9, D32, D36, D37, D39, D40, D45, D46, D57, D61, D100, D101 and D118 |
 | working on the HTML-like labels of Graphviz in `html` | D38 |
 | working on the parser of HTML documents in `html` | D49, then D38 |
 | working on the CSS parser of `tinycss2` or the selectors of `cssselect2` | D50, D61 and D105 |
@@ -113,7 +113,7 @@ A bare number, such as D3, names a decision of this repository, in
 `docs/decisions/`. A decision of another repository names that repository,
 such as dbmeta D110 or transit D30. An open question has a number, and it is
 at the end of `docs/PLAN.md` until the maintainers answer it. The numbers do
-not repeat. Question 44 is open, and the next question is question 45.
+not repeat. No question is open, and the next question is question 45.
 
 ## Hard rules
 
@@ -157,8 +157,8 @@ not repeat. Question 44 is open, and the next question is question 45.
    stage that gives the same bits (D33). The one other code that chooses its
    behavior by platform is `FontDatabase.LoadOSFonts` of `svg`, which the
    `Renderer` calls, and which finds the root of the system fonts on Windows
-   (D36, D46). The parser takes its fonts from an
-   `fs.FS` that the caller gives (D9).
+   (D36, D46). The parser takes its fonts from the
+   `FontResolver` that the caller gives (D118).
 9. Keep TinyGo in mind (D25). The packages that a user imports do not use
    `reflect`, `encoding/json`, `encoding/xml` or `runtime/debug`. The pipeline
    does not allocate, and uses no closure or interface, on its hot path. A

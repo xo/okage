@@ -1,6 +1,6 @@
 # D37. `svg` shapes a run of text without SVG data
 
-Status: Decided, amended by D39 and D57.
+Status: Decided, amended by D39, D57 and D118.
 
 A program that draws with the root package, such as a chart package, can draw
 paths and shapes without SVG data, but not text. The layout of text of usvg is
@@ -14,8 +14,8 @@ of a run of text, with the fonts, the fallback and the shaping of `svg`.
 1. `ShapeText(text, style, opts...)` lays out one run of text from an origin
    on the baseline and returns a `*TextRun`. `TextStyle` holds the families
    as a CSS `font-family` list, the size, the weight and the style. The
-   options are the options of the parser, so `WithFontDatabase` gives the
-   fonts. `Renderer.ShapeText` does the same with the fonts and the generic
+   options are the options of the parser, so `WithFontResolver` gives the
+   fonts (D118). `Renderer.ShapeText` does the same with the fonts and the generic
    families of the renderer (D36).
 2. `TextRun.Width` returns the advance width, and `TextRun.Bounds` returns the
    box from the metrics of the glyphs. `TextRun.AppendPath` appends the

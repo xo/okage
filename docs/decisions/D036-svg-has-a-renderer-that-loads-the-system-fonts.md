@@ -1,6 +1,6 @@
 # D36. `svg` has a renderer that loads the system fonts
 
-Status: Decided, amends D9, amended by D46.
+Status: Decided, amends D9, amended by D46 and D118.
 
 `github.com/xo/resvg` wraps resvg through cgo. A program renders a file with
 one call to it, and resvg finds the fonts of the system with fontconfig. To
@@ -32,8 +32,10 @@ that a program that used `xo/resvg` can move with few changes.
    renderer sets each generic family to the first candidate that the font
    database holds, and sets the default family of the parser to the family of
    serif. It reads no configuration of fontconfig. An option that sets a
-   family wins. With `WithFontDatabase`, the renderer loads no font and sets
-   no family, because the caller owns that database.
+   family wins. With `WithFontResolver`, the renderer loads no font and sets
+   no family, because the caller owns the fonts (D118). The options
+   `WithFontFile`, `WithFontFS` and the options of the families configure
+   only the database of the renderer, as the options of item 2 do.
 5. `Decode` and `DecodeConfig` render with a default renderer, and the
    package registers them with `image.RegisterFormat` for the format `svg`.
    The default renderer loads fonts only on its first call.

@@ -1119,28 +1119,9 @@ question 38 with answer 1, and D90 answers question 41 with answer 1, on
 2026-11-21. On 2026-11-25 the maintainers answered questions 39 and 40 with
 answer 1, which D88 and D89 record, and question 42 with answer 1, which
 D98 records. On 2026-12-14 the maintainers answered question 43 with answer
-2, which D116 records. Question 44 is open, from D118. The next question is
-question 45.
-
-### Question 44: the details of the port of the font resolver of usvg
-
-Asked on 2026-12-14, from D118. The maintainers chose to port resvg
-`f0a35db1` and `65db651c`, and to drop the old font API of `svg` unless
-the port does not cover a part of it. D118 records how the port maps the
-API to Go. It keeps the options of the fonts of the Renderer and
-`lottie.WithFontDatabase`, because the port has nothing in their place.
-It also amends D36, D37 and D57. The maintainers can choose one of these
-answers:
-
-1. Accept D118 as it is. Its status becomes `Decided`, and D36, D37 and
-   D57 get the edits that its section "What changes" lists.
-2. Accept D118, but drop the options of the fonts of the Renderer too.
-   A caller then builds a `FontDatabase` and passes it with
-   `WithFontResolver`.
-3. Change D118 in another way that the maintainers name.
-
-The recommendation is answer 1. It follows the answer of the
-maintainers, and it keeps the callers of the Renderer working.
+2, which D116 records. On the same day they answered question 44 with answer
+1, and D118 is decided. No question is open. The next question is question
+45.
 
 The maintainers answered questions 1 to 18 by 2026-11-10, and the decisions
 record the answers. D31 answers question 16, how two images are compared

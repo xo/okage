@@ -1,6 +1,6 @@
 # D57. `svg` gives the faces, the clusters and the color glyphs of text
 
-Status: Decided, amends D37.
+Status: Decided, amends D37, amended by D118.
 
 ivy lays out the text of its documents with a port of WeasyPrint. It shapes
 the text with `typesetting` itself, and it takes its fonts from a

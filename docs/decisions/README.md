@@ -55,8 +55,8 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D33 | [A hot stage computes its lanes in one loop](D033-a-hot-stage-computes-its-lanes-in-one-loop.md) | Decided, amends D28 |
 | D34 | [Powf reads one NaN for every NaN](D034-powf-reads-one-nan-for-every-nan.md) | Decided, amends D16 |
 | D35 | [Speed has no target, and stays open work](D035-speed-has-no-target-and-stays-open-work.md) | Decided, amends D18 |
-| D36 | [`svg` has a renderer that loads the system fonts](D036-svg-has-a-renderer-that-loads-the-system-fonts.md) | Decided, amends D9, amended by D46 |
-| D37 | [`svg` shapes a run of text without SVG data](D037-svg-shapes-a-run-of-text-without-svg-data.md) | Decided, amended by D39 and D57 |
+| D36 | [`svg` has a renderer that loads the system fonts](D036-svg-has-a-renderer-that-loads-the-system-fonts.md) | Decided, amends D9, amended by D46 and D118 |
+| D37 | [`svg` shapes a run of text without SVG data](D037-svg-shapes-a-run-of-text-without-svg-data.md) | Decided, amended by D39, D57 and D118 |
 | D38 | [`html` parses and lays out the HTML labels of Graphviz](D038-html-parses-and-lays-out-the-html-labels-of-graphviz.md) | Decided, amends D5, amended by D49 |
 | D39 | [Text falls back past a missing character, and `ShapeText` draws color glyphs](D039-text-falls-back-past-a-missing-character-and-draws-color-glyphs.md) | Decided, amends D37, amended by D40 |
 | D40 | [Text falls back for an emoji that the font does not draw as an emoji](D040-text-falls-back-for-an-emoji-that-the-font-does-not-draw-as-emoji.md) | Decided, amends D39 |
@@ -76,7 +76,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D54 | [`Paint` takes a finer coverage and stroke adjustment](D054-paint-takes-a-finer-coverage-and-stroke-adjustment.md) | Decided, amends D16 |
 | D55 | [Mesh gradients and the decal spread mode](D055-mesh-gradients-and-the-decal-spread-mode.md) | Decided |
 | D56 | [okage composites the transparency groups of PDF](D056-okage-composites-the-transparency-groups-of-pdf.md) | Decided |
-| D57 | [`svg` gives the faces, the clusters and the color glyphs of text](D057-svg-gives-the-faces-the-clusters-and-the-color-glyphs-of-text.md) | Decided, amends D37 |
+| D57 | [`svg` gives the faces, the clusters and the color glyphs of text](D057-svg-gives-the-faces-the-clusters-and-the-color-glyphs-of-text.md) | Decided, amends D37, amended by D118 |
 | D58 | [SVG images for a layout, and :has() in linear time](D058-svg-images-for-a-layout-and-has-in-linear-time.md) | Decided, amends D47 and D50 |
 | D59 | [typesetting draws seac and the FontMatrix, and fixes the digest](D059-typesetting-draws-seac-and-the-fontmatrix-and-fixes-the-digest.md) | Decided |
 | D60 | [A masked fill skips the pixels that its mask hides](D060-a-masked-fill-skips-the-pixels-that-its-mask-hides.md) | Decided, amended by D86 |
@@ -137,4 +137,4 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D115 | [texmath adds \hdotsfor of amsmath](D115-texmath-adds-hdotsfor-of-amsmath.md) | Decided, amends D78 |
 | D116 | [texmath gives a display operator a least height](D116-texmath-gives-a-display-operator-a-least-height.md) | Decided, amends D114 |
 | D117 | [texmath has an option for the script metrics of TeX](D117-texmath-has-an-option-for-the-script-metrics-of-tex.md) | Decided, amends D78 and D103 |
-| D118 | [`svg` ports the font resolver of usvg with the font database as its resolver](D118-svg-ports-the-font-resolver-of-usvg-with-the-font-database-as-its-resolver.md) | Proposed, amends D36, D37 and D57 |
+| D118 | [`svg` ports the font resolver of usvg with the font database as its resolver](D118-svg-ports-the-font-resolver-of-usvg-with-the-font-database-as-its-resolver.md) | Decided, amends D36, D37 and D57 |

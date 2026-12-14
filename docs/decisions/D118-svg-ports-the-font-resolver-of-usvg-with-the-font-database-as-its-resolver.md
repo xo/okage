@@ -1,6 +1,6 @@
 # D118. `svg` ports the font resolver of usvg with the font database as its resolver
 
-Status: Proposed, amends D36, D37 and D57.
+Status: Decided, amends D36, D37 and D57.
 
 The commit `f0a35db1` of resvg replaces the font database of the options of
 usvg with the trait `FontResolver`. A resolver selects a face for a font,
