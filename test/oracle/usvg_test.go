@@ -3,9 +3,12 @@ package oracle
 import (
 	"errors"
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -114,7 +117,10 @@ func TestUsvg(t *testing.T) {
 // resvg with okage and with usvg: a file cut short, a range of bytes deleted,
 // or a byte of markup inserted, as TestXMLMutated makes them. The flag
 // -oracle.n sets the number of mutations. Each mutation must give the same
-// text, but a mutation of a file with text or an image is only counted. An
+// text, but a mutation of a file with text or an image is only counted. A
+// mutation whose text differs only in numbers that are 1 ulp apart is
+// counted too. The math functions of okage are correctly rounded and glibc
+// is not, so D26 allows 1 percent of the mutations to differ in this way. An
 // image whose data a mutation breaks can differ, because imagesize reads the
 // size from a header that image.DecodeConfig rejects (D7).
 func TestUsvgMutated(t *testing.T) {
@@ -157,7 +163,7 @@ func TestUsvgMutated(t *testing.T) {
 		questions[i] = usvgQuestion{Usvg: p}
 	}
 	answers := ask(t, questions)
-	diffs, errs := 0, 0
+	diffs, errs, ulps := 0, 0, 0
 	other := map[string]int{}
 	for i, p := range paths {
 		got, err := safely(func() []byte { return usvgAnswer(p) })
@@ -174,12 +180,64 @@ func TestUsvgMutated(t *testing.T) {
 			other[kinds[i]]++
 			continue
 		}
+		if ulpApart(got, answers[i]) {
+			ulps++
+			continue
+		}
 		diffs++
 		if diffs <= 10 {
 			b, _ := os.ReadFile(p)
 			t.Errorf("mutation %d differs\nfile:\n%s\nokage:\n%s\nusvg:\n%s", i, b, got, answers[i])
 		}
 	}
-	t.Logf("%d mutations, %d errors, %d differ; of the mutations of files with an image %d differ, and with text %d",
-		len(paths), errs, diffs, other["image"], other["text"])
+	if float64(ulps) > maxCubicDiffs*float64(len(paths)) {
+		t.Errorf("%d of %d mutations differ by 1 ulp, more than D26 allows", ulps, len(paths))
+	}
+	t.Logf("%d mutations, %d errors, %d differ, %d differ by 1 ulp; of the mutations of files with an image %d differ, and with text %d",
+		len(paths), errs, diffs, ulps, other["image"], other["text"])
+}
+
+// number matches a number that the tree writer of usvg writes.
+var number = regexp.MustCompile(`-?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?`)
+
+// ulpApart reports whether a and b differ only in numbers, with at least one
+// pair of numbers that differs, and each such pair is 1 ulp of a float32
+// apart.
+func ulpApart(a, b []byte) bool {
+	na, nb := number.FindAllIndex(a, -1), number.FindAllIndex(b, -1)
+	if len(na) != len(nb) || len(na) == 0 {
+		return false
+	}
+	pa, pb, apart := 0, 0, false
+	for i := range na {
+		if string(a[pa:na[i][0]]) != string(b[pb:nb[i][0]]) {
+			return false
+		}
+		x, y := string(a[na[i][0]:na[i][1]]), string(b[nb[i][0]:nb[i][1]])
+		if x != y {
+			if !ulpPair(x, y) {
+				return false
+			}
+			apart = true
+		}
+		pa, pb = na[i][1], nb[i][1]
+	}
+	return apart && string(a[pa:]) == string(b[pb:])
+}
+
+// ulpPair reports whether x and y are float32 values 1 ulp apart.
+func ulpPair(x, y string) bool {
+	fx, err := strconv.ParseFloat(x, 32)
+	if err != nil {
+		return false
+	}
+	fy, err := strconv.ParseFloat(y, 32)
+	if err != nil {
+		return false
+	}
+	bx, by := math.Float32bits(float32(fx)), math.Float32bits(float32(fy))
+	if bx>>31 != by>>31 {
+		return false
+	}
+	return bx-by == 1 || by-bx == 1
 }
