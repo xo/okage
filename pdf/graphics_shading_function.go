@@ -87,12 +87,13 @@ type postScriptGradient struct {
 
 // hash is the derived Hash of GradientProperties::PostScriptGradient in
 // krilla src/graphics/shading_function.rs, with the impl Hash of
-// PostScriptGradient. Upstream leaves out cx and cy, and the port keeps
-// that.
+// PostScriptGradient.
 func (g postScriptGradient) hash(h *hasher) {
 	h.usize(gradientPropertiesPostScript)
 	hashF32Bits(h, g.min)
 	hashF32Bits(h, g.max)
+	hashF32Bits(h, g.cx)
+	hashF32Bits(h, g.cy)
 	hashStops(h, g.stops)
 	h.rect(g.domain)
 	h.usize(int(g.spreadMethod))

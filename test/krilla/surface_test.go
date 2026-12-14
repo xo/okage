@@ -668,6 +668,9 @@ func surfaceCases() []documentCase {
 	add("radial transformed", pushTransform(0.5, 0.2, -0.2, 0.5, 30, 10),
 		setFill(radialAt(80, 80, 0, 80, 80, 60, nil, rgbStops), 1, "nonzero"), drawPath(rect(20, 20, 140, 140)), pop())
 	add("sweep with many stops", setFill(sweepAt(80, 80, 0, 120, "repeat", manyStops), 1, "nonzero"), drawPath(rect(20, 20, 140, 140)))
+	add("sweeps with other centers", setFill(sweepAt(60, 60, 0, 360, "pad", lumaStops), 1, "nonzero"),
+		drawPath(rect(20, 20, 80, 80)), setFill(sweepAt(140, 140, 0, 360, "pad", lumaStops), 1, "nonzero"),
+		drawPath(rect(100, 100, 80, 80)))
 	add("linear with many stops", setFill(linearAt(0, 0, 200, 50, "pad", manyStops), 1, "nonzero"), drawPath(rect(20, 20, 140, 140)))
 	add("one stop", setFill(radialAt(120, 120, 60, 100, 100, 30, nil, []map[string]any{stop(0.5, rgb(255, 0, 0), 1)}), 1, "nonzero"),
 		drawPath(rect(20, 20, 160, 160)))

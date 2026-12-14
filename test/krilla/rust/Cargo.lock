@@ -290,7 +290,7 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 [[package]]
 name = "krilla"
 version = "0.8.2"
-source = "git+https://github.com/LaurenzV/krilla?rev=de9b81e0706613f2aaf8faa3631823b781e33bbf#de9b81e0706613f2aaf8faa3631823b781e33bbf"
+source = "git+https://github.com/LaurenzV/krilla?rev=7b2387957fc86b0047ab0ba4fc0815e0c0a47531#7b2387957fc86b0047ab0ba4fc0815e0c0a47531"
 dependencies = [
  "base64 0.23.1",
  "bumpalo",
@@ -319,7 +319,7 @@ dependencies = [
 [[package]]
 name = "krilla-svg"
 version = "0.8.1"
-source = "git+https://github.com/LaurenzV/krilla?rev=de9b81e0706613f2aaf8faa3631823b781e33bbf#de9b81e0706613f2aaf8faa3631823b781e33bbf"
+source = "git+https://github.com/LaurenzV/krilla?rev=7b2387957fc86b0047ab0ba4fc0815e0c0a47531#7b2387957fc86b0047ab0ba4fc0815e0c0a47531"
 dependencies = [
  "flate2",
  "krilla",
