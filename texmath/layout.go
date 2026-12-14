@@ -102,6 +102,30 @@ func WithSubSupShiftDown(v float32) Option {
 	}
 }
 
+// WithTeXScriptMetrics turns the script metrics of TeX on or off. It is off
+// by default, and the layout then takes SubscriptShiftDown and
+// SpaceAfterScript of the MATH table. On, the layout follows go-tex/math
+// and TeX in two places:
+//
+//   - A subscript without a superscript drops by sub1 of TeX, 0.15 em at the
+//     size of its nucleus, in place of SubscriptShiftDown (tex.web §757). It
+//     is the value of cmsy10. A subscript with a superscript still takes
+//     SubscriptShiftDown, or the shift of WithSubSupShiftDown.
+//   - The layout adds \scriptspace of TeX, 0.5 of the unit of the size of
+//     Layout, after each subscript and superscript, in place of
+//     SpaceAfterScript (tex.web §756-§759). It is 0.5pt when the size is in
+//     points, in each style and at each size. Primes without scripts take
+//     it too, as ' is a superscript in TeX. Limits do not take it.
+//
+// A constant that WithMathConstant sets wins over this option: with
+// SubscriptShiftDown, a subscript without a superscript takes that value,
+// and with SpaceAfterScript, the space after a script is that value (D117).
+func WithTeXScriptMetrics(on bool) Option {
+	return func(cfg *config) {
+		cfg.texScripts = on
+	}
+}
+
 // WithDisplayOperatorHeight sets the least height plus depth of the box of a
 // large operator in display style to v, in the units of the font. A shorter
 // box grows by the same length above and below, so it stays on the axis, and
@@ -673,12 +697,16 @@ func groupChar(n Node) (Atom, bool) {
 
 // primed sets n primes at the size of the style st after the nucleus, with
 // its italic correction between them, and attaches sup and sub to the
-// primes, as to one character (D103).
+// primes, as to one character (D103). With WithTeXScriptMetrics, primes
+// without scripts take the space after a script, as x' is x^{\prime} in
+// TeX and in go-tex/math (D117).
 func (l *layout) primed(nuc, sup, sub *box, n int, st Style) *box {
 	pb := l.primeBox(n, st)
 	pb.char = true
 	if sup != nil || sub != nil {
 		pb = l.attachScripts(pb, sup, sub, st)
+	} else if l.cfg.texScripts {
+		pb.w += l.scriptSpace(l.px(st))
 	}
 	x := nuc.w
 	if nuc.glyph {

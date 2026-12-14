@@ -1,6 +1,6 @@
 # D103. texmath sets dots, primes, accent scripts and aligned cells as TeX
 
-Status: Decided, amends D78.
+Status: Decided, amends D78, amended by D117.
 
 On 2026-11-26 ivy asked for six changes to `texmath`, as item 4 of "Work
 for okage" in its backlog. ivy worked around each one in

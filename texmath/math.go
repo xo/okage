@@ -201,6 +201,13 @@ func (l *layout) constant(which font.MathConstant) float32 {
 	return l.face.MathConstant(which)
 }
 
+// hasConstant reports whether WithMathConstant sets the constant which
+// (D117).
+func (l *layout) hasConstant(which font.MathConstant) bool {
+	_, ok := l.cfg.constants[which]
+	return ok
+}
+
 func (l *layout) axis(px float64) float64 { return l.mc(font.AxisHeight, px) }
 
 // glyphBox lays out the character r as a box of the class cls. It returns
@@ -392,6 +399,28 @@ func (l *layout) hlist(items []entry) *box {
 	return out
 }
 
+// subOneEm is sub1 of TeX in em, fontdimen16 of cmsy10: 1.5pt at 10pt
+// (go-tex/math e6424c5e). WithTeXScriptMetrics drops a subscript without a
+// superscript by it (D117).
+const subOneEm = 0.15
+
+// texScriptSpace is \scriptspace of plain TeX and LaTeX, 0.5pt, in the unit
+// of the size of Layout (go-tex/math abe3f6de). It is a length that does not
+// change with the style or the size of the font. WithTeXScriptMetrics adds
+// it after each script (D117).
+const texScriptSpace = 0.5
+
+// scriptSpace returns the space after a script box in a style of the size
+// px: \scriptspace of TeX (tex.web §756-§759). It is SpaceAfterScript of the
+// MATH table, at the size px. With WithTeXScriptMetrics, it is
+// texScriptSpace, unless WithMathConstant sets SpaceAfterScript (D117).
+func (l *layout) scriptSpace(px float64) float64 {
+	if l.cfg.texScripts && !l.hasConstant(font.SpaceAfterScript) {
+		return texScriptSpace
+	}
+	return l.mc(font.SpaceAfterScript, px)
+}
+
 // attachScripts sets a superscript and a subscript on a nucleus, by TeX
 // Appendix G, rule 18, with the constants of the MATH table, as the OpenType
 // specification gives them. SpaceAfterScript, \scriptspace of TeX, follows
@@ -447,6 +476,14 @@ func (l *layout) attachScripts(nuc, sup, sub *box, st Style) *box {
 		if sup != nil && l.cfg.hasSubSup {
 			shift = float64(float64(l.cfg.subSupShift) * l.scale(px))
 		}
+		// okage: with WithTeXScriptMetrics, a subscript without a
+		// superscript drops by sub1 of TeX, unless WithMathConstant sets
+		// SubscriptShiftDown (D117). This is go-tex/math e6424c5e. Its
+		// subscript drops by max(sub1, sub.h-SubscriptTopMax, nuc.d), and
+		// the lines below keep the drop of D78 in place of nuc.d.
+		if sup == nil && l.cfg.texScripts && !l.hasConstant(font.SubscriptShiftDown) {
+			shift = float64(subOneEm * px)
+		}
 		v = max(shift, dropDown)
 		if sup == nil {
 			v = max(v, sub.h-l.mc(font.SubscriptTopMax, px))
@@ -465,7 +502,7 @@ func (l *layout) attachScripts(nuc, sup, sub *box, st Style) *box {
 			}
 		}
 	}
-	space := l.mc(font.SpaceAfterScript, px)
+	space := l.scriptSpace(px)
 	place(out, nuc, 0, 0)
 	// okage: a subscript whose top is over the baseline counts in the
 	// height, and a superscript whose bottom is under it in the depth. The

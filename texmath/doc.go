@@ -151,6 +151,13 @@
 // large operator in display style to a least height, by the same length
 // above and below.
 //
+// On 2026-12-14 the maintainers chose an option for the script metrics of
+// TeX (D117). WithTeXScriptMetrics drops a subscript without a superscript
+// by sub1 of TeX, 0.15 em, and adds \scriptspace of TeX, 0.5 of the unit of
+// the size, after each script, as go-tex/math does. It is off by default,
+// and the layout then takes SubscriptShiftDown and SpaceAfterScript of the
+// face. A constant of WithMathConstant wins over the option.
+//
 // Three commits of go-tex/math of 2026-11-28 are ported:
 //
 //   - A glyph of a script is the alternate of the feature ssty of the face.

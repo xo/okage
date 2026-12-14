@@ -190,7 +190,12 @@ okage differs from upstream only where a decision says so:
     before its scripts. On 2026-12-12, D115 added `\hdotsfor` of amsmath,
     a cell of periods that spans columns, with the node `HDotsFor`. On
     2026-12-14, D116 added `texmath.WithDisplayOperatorHeight`, the least
-    height of a large operator in display style. Later commits of
+    height of a large operator in display style. The same day, D117 added
+    `texmath.WithTeXScriptMetrics`. It gives a subscript without a
+    superscript sub1 of TeX, 0.15 em, and puts `\scriptspace` of TeX, 0.5
+    of the unit of the size, after each script, as go-tex/math does. The
+    option is off by default, and the layout then takes
+    `SubscriptShiftDown` and `SpaceAfterScript` of the font. Later commits of
     go-tex/math are ported too: the `\big` family takes a variant at 99% of
     its nominal size, `\\[length]` adds space below a row of an
     environment, `texmath.WithScriptSizes` gives the sizes of the
