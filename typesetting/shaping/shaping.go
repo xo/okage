@@ -185,6 +185,7 @@ func (t *HarfbuzzShaper) shape(input Input, skipExtents bool, buf []Glyph) Outpu
 	}
 	countClusters(glyphs, end, input.Direction.Progression())
 	out := Output{
+		noExtents: skipExtents,
 		Glyphs:    glyphs,
 		Direction: input.Direction,
 		Face:      input.Face,
