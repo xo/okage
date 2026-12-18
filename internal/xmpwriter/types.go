@@ -228,7 +228,8 @@ func (n Namespace) compare(o Namespace) int {
 // A XMP property.
 //
 // Created by Writer.Element, Array.Element, Array.ElementWithAttrs,
-// Struct.Element, Struct.ElementWithAttrs.
+// Struct.Element, Struct.ElementWithAttrs, Element.Qualified,
+// Qualified.Qualifier.
 type Element struct {
 	writer    *Writer
 	name      string
@@ -273,6 +274,20 @@ func (e *Element) Value(val Type) {
 	e.writer.buf = append(e.writer.buf, '>')
 	e.writer.buf = val.Append(e.writer.buf)
 	e.close()
+}
+
+// Qualified is Element::qualified in xmp-writer src/types.rs. value writes
+// the value of the property with the element that it takes. Upstream checks
+// with debug_assert_ne! that value writes something. A release build does
+// not check, and the port does not either.
+//
+// Sets the property to a value written by value and starts writing its
+// general qualifiers.
+func (e *Element) Qualified(value func(*Element)) *Qualified {
+	e.writer.namespaces[NamespaceRdf] = struct{}{}
+	e.writer.buf = append(e.writer.buf, "><rdf:Description>"...)
+	value(startElement(e.writer, "value", NamespaceRdf))
+	return startQualified(e.writer, e.name, e.namespace)
 }
 
 // URI is Element::uri in xmp-writer src/types.rs.
@@ -466,6 +481,41 @@ func (s *Struct) Finish() {
 	w.buf = append(w.buf, s.namespace.Prefix()...)
 	w.buf = append(w.buf, ':')
 	w.buf = append(w.buf, s.name...)
+	w.buf = append(w.buf, '>')
+}
+
+// Qualified is Qualified in xmp-writer src/types.rs. Finish runs the impl
+// Drop of upstream, which closes the value. Call it once, after the last
+// qualifier.
+//
+// An XMP value with general qualifiers.
+//
+// Created by Element.Qualified.
+type Qualified struct {
+	writer    *Writer
+	name      string
+	namespace Namespace
+}
+
+// startQualified is Qualified::start in xmp-writer src/types.rs.
+func startQualified(writer *Writer, name string, namespace Namespace) *Qualified {
+	return &Qualified{writer: writer, name: name, namespace: namespace}
+}
+
+// Qualifier is Qualified::qualifier in xmp-writer src/types.rs.
+//
+// Start writing a qualifier.
+func (q *Qualified) Qualifier(name string, namespace Namespace) *Element {
+	return startElement(q.writer, name, namespace)
+}
+
+// Finish is the impl Drop for Qualified in xmp-writer src/types.rs.
+func (q *Qualified) Finish() {
+	w := q.writer
+	w.buf = append(w.buf, "</rdf:Description></"...)
+	w.buf = append(w.buf, q.namespace.Prefix()...)
+	w.buf = append(w.buf, ':')
+	w.buf = append(w.buf, q.name...)
 	w.buf = append(w.buf, '>')
 }
 
