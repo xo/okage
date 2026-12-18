@@ -235,6 +235,11 @@ func (c *lineChecker) check(t *testing.T, i int, text []rune, start, end int) {
 	in := c.l.w.input(text[start:end])
 	var want []shaping.Output
 	for _, item := range c.seg.Split(in, c.l.w.faces) {
+		// Since go-text b5e69a6, Split gives the run of an empty text no
+		// face. Paragraph gives it the face of the input (D77).
+		if item.Face == nil {
+			item.Face = in.Face
+		}
 		unitSize(&item)
 		want = append(want, c.shaper.Shape(item))
 	}
