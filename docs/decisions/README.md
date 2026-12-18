@@ -31,7 +31,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D9 | [Text uses go-text, and the layout of text of usvg is ported](D009-text-uses-go-text-and-the-layout-of-text-of-usvg-is-ported.md) | Decided, amended by D32, D36, D45, D52, D62 and D78 |
 | D10 | [A name that collides takes the name of its module](D010-a-name-that-collides-takes-the-name-of-its-module.md) | Decided |
 | D11 | [The upstream checkouts are in `upstream/`, and git ignores them](D011-the-upstream-checkouts-are-in-upstream-and-git-ignores-them.md) | Decided |
-| D12 | [Each upstream has a base commit and a ledger of its own](D012-each-upstream-has-a-base-commit-and-a-ledger-of-its-own.md) | Decided, amended by D52 |
+| D12 | [Each upstream has a base commit and a ledger of its own](D012-each-upstream-has-a-base-commit-and-a-ledger-of-its-own.md) | Decided, amended by D52 and D119 |
 | D13 | [Each package keeps the license of its upstream](D013-each-package-keeps-the-license-of-its-upstream.md) | Decided, amended by D45, D49, D50, D52 and D78 |
 | D14 | [okage uses SIMD, and scalar code is the fallback](D014-okage-uses-simd-and-scalar-code-is-the-fallback.md) | Decided |
 | D15 | [The vector types keep fixed widths and check the CPU once](D015-the-vector-types-keep-fixed-widths-and-check-the-cpu-once.md) | Decided, amended by D28 |
@@ -128,7 +128,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D106 | [`pdf` draws glyphs as invisible text](D106-pdf-draws-glyphs-as-invisible-text.md) | Decided, amends D68 |
 | D107 | [The bounds of a path check each point, and a hairline stays in the pixmap](D107-the-bounds-of-a-path-check-each-point-and-a-hairline-stays-in-the-pixmap.md) | Decided, amends D16 and D74 |
 | D108 | [`filter` ports filtra](D108-filter-ports-filtra.md) | Decided, amends D5, D29, D79 and D88 |
-| D109 | [`internal/xmpwriter` follows the fork that krilla takes](D109-xmpwriter-follows-the-fork-that-krilla-takes.md) | Decided, amends D99 |
+| D109 | [`internal/xmpwriter` follows the fork that krilla takes](D109-xmpwriter-follows-the-fork-that-krilla-takes.md) | Decided, amends D99, amended by D119 |
 | D110 | [`lottie` reads JSON that does not follow the schema exactly](D110-lottie-reads-json-that-does-not-follow-the-schema-exactly.md) | Decided, amends D41 |
 | D111 | [A glyph of glyf that does not parse has no outline](D111-a-glyph-of-glyf-that-does-not-parse-has-no-outline.md) | Decided, amends D67 |
 | D112 | [typesetting gives the ligature of a sequence of glyphs](D112-typesetting-gives-the-ligature-of-a-sequence-of-glyphs.md) | Decided, amends D95 |
@@ -138,3 +138,4 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D116 | [texmath gives a display operator a least height](D116-texmath-gives-a-display-operator-a-least-height.md) | Decided, amends D114 |
 | D117 | [texmath has an option for the script metrics of TeX](D117-texmath-has-an-option-for-the-script-metrics-of-tex.md) | Decided, amends D78 and D103 |
 | D118 | [`svg` ports the font resolver of usvg with the font database as its resolver](D118-svg-ports-the-font-resolver-of-usvg-with-the-font-database-as-its-resolver.md) | Decided, amends D36, D37 and D57 |
+| D119 | [A ledger follows an upstream that rewrites its history](D119-a-ledger-follows-an-upstream-that-rewrites-its-history.md) | Decided, amends D12 and D109 |

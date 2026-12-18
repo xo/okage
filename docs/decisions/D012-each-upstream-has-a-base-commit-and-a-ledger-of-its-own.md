@@ -1,6 +1,6 @@
 # D12. Each upstream has a base commit and a ledger of its own
 
-Status: Decided, amended by D52.
+Status: Decided, amended by D52 and D119.
 
 okage ports from several upstream repositories. Each has its own history, so
 one timeline of all of them has no meaning. Astra, Gemini Pro and DeepSeek Pro

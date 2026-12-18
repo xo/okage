@@ -1,6 +1,6 @@
 # D109. `internal/xmpwriter` follows the fork that krilla takes
 
-Status: Decided, amends D99.
+Status: Decided, amends D99, amended by D119.
 
 ## Context
 

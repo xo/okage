@@ -696,6 +696,11 @@ skips an upstream whose checkout is missing.
 The column `matched` of an upstream never moves past a commit that is still
 `pending` (D12).
 
+If an upstream rewrites its history, the ledger follows the new history.
+The rows of the commits that left it are deleted. A new commit with the
+same patch as a deleted row keeps the status and the okage commit of that
+row, and its note names the old hash (D119).
+
 On 2026-12-14 twenty ledgers exist:
 
 1. `tiny-skia.tsv` holds the three commits after `v0.12.0`. `88c65f6e`
