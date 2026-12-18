@@ -201,6 +201,15 @@ func TestPrettyOutput(t *testing.T) {
 	w.Format("application/pdf")
 	de := LangID("de")
 	w.Title(LangAlt{Value: "Title"}, LangAlt{Lang: &de, Value: "Titel"})
+	creators := w.Element("creator", NamespaceDublinCore).Array(RdfCollectionSeq)
+	creator := creators.Element().Qualified(func(e *Element) { e.Value(Text("Alice")) })
+	creator.Qualifier("role", qualifierNS()).Value(Text("author"))
+	creator.Finish()
+	creators.Finish()
+	source := w.Element("source", NamespaceDublinCore).Qualified(func(e *Element) { e.Value(Text("Scan")) })
+	source.Qualifier("note", qualifierNS()).Value(Text("hi"))
+	source.Qualifier("list", qualifierNS()).UnorderedArray(Text("a"))
+	source.Finish()
 	h := w.History()
 	h.AddEvent().Action(ResourceEventActionSaved).Finish()
 	h.Finish()
@@ -212,7 +221,8 @@ func TestPrettyOutput(t *testing.T) {
 		`    <rdf:Description rdf:about="uuid:about"`,
 		`      xmlns:dc="http://purl.org/dc/elements/1.1/"`,
 		`      xmlns:stEvt="http://ns.adobe.com/xap/1.0/sType/ResourceEvent#"`,
-		`      xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/">`,
+		`      xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"`,
+		`      xmlns:q="http://example.com/q/">`,
 		`      <dc:format>application/pdf</dc:format>`,
 		`      <dc:title>`,
 		`        <rdf:Alt>`,
@@ -220,6 +230,27 @@ func TestPrettyOutput(t *testing.T) {
 		`          <rdf:li xml:lang="de">Titel</rdf:li>`,
 		`        </rdf:Alt>`,
 		`      </dc:title>`,
+		`      <dc:creator>`,
+		`        <rdf:Seq>`,
+		`          <rdf:li>`,
+		`            <rdf:Description>`,
+		`              <rdf:value>Alice</rdf:value>`,
+		`              <q:role>author</q:role>`,
+		`            </rdf:Description>`,
+		`          </rdf:li>`,
+		`        </rdf:Seq>`,
+		`      </dc:creator>`,
+		`      <dc:source>`,
+		`        <rdf:Description>`,
+		`          <rdf:value>Scan</rdf:value>`,
+		`          <q:note>hi</q:note>`,
+		`          <q:list>`,
+		`            <rdf:Bag>`,
+		`              <rdf:li>a</rdf:li>`,
+		`            </rdf:Bag>`,
+		`          </q:list>`,
+		`        </rdf:Description>`,
+		`      </dc:source>`,
 		`      <xmpMM:History>`,
 		`        <rdf:Seq>`,
 		`          <rdf:li rdf:parseType="Resource">`,

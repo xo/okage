@@ -284,8 +284,8 @@ func (e *Element) Value(val Type) {
 // Sets the property to a value written by value and starts writing its
 // general qualifiers.
 func (e *Element) Qualified(value func(*Element)) *Qualified {
-	e.writer.namespaces[NamespaceRdf] = struct{}{}
-	e.writer.buf = append(e.writer.buf, "><rdf:Description>"...)
+	e.writer.buf = append(e.writer.buf, '>')
+	e.writer.startRdfChild("Description")
 	value(startElement(e.writer, "value", NamespaceRdf))
 	return startQualified(e.writer, e.name, e.namespace)
 }
@@ -397,13 +397,7 @@ type Array struct {
 
 // startArray is Array::start in xmp-writer src/types.rs.
 func startArray(writer *Writer, kind RdfCollectionType, name string, namespace Namespace) *Array {
-	writer.namespaces[NamespaceRdf] = struct{}{}
-	writer.depth++
-	writer.newline()
-	writer.buf = append(writer.buf, "<rdf:"...)
-	writer.buf = append(writer.buf, kind.RdfType()...)
-	writer.buf = append(writer.buf, '>')
-	writer.depth++
+	writer.startRdfChild(kind.RdfType())
 	return &Array{writer: writer, kind: kind, name: name, namespace: namespace}
 }
 
@@ -424,19 +418,7 @@ func (a *Array) ElementWithAttrs(attrs []Attr) *Element {
 
 // Finish is the impl Drop for Array in xmp-writer src/types.rs.
 func (a *Array) Finish() {
-	w := a.writer
-	w.depth--
-	w.newline()
-	w.buf = append(w.buf, "</rdf:"...)
-	w.buf = append(w.buf, a.kind.RdfType()...)
-	w.buf = append(w.buf, '>')
-	w.depth--
-	w.newline()
-	w.buf = append(w.buf, "</"...)
-	w.buf = append(w.buf, a.namespace.Prefix()...)
-	w.buf = append(w.buf, ':')
-	w.buf = append(w.buf, a.name...)
-	w.buf = append(w.buf, '>')
+	a.writer.endRdfChild(a.kind.RdfType(), a.name, a.namespace)
 }
 
 // Struct is Struct in xmp-writer src/types.rs. Finish runs the impl Drop of
@@ -511,12 +493,7 @@ func (q *Qualified) Qualifier(name string, namespace Namespace) *Element {
 
 // Finish is the impl Drop for Qualified in xmp-writer src/types.rs.
 func (q *Qualified) Finish() {
-	w := q.writer
-	w.buf = append(w.buf, "</rdf:Description></"...)
-	w.buf = append(w.buf, q.namespace.Prefix()...)
-	w.buf = append(w.buf, ':')
-	w.buf = append(w.buf, q.name...)
-	w.buf = append(w.buf, '>')
+	q.writer.endRdfChild("Description", q.name, q.namespace)
 }
 
 // Type is the trait XmpType in xmp-writer src/types.rs. Append is the

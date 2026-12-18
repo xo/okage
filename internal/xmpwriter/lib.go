@@ -88,6 +88,33 @@ func (w *Writer) newline() {
 	w.buf = newline(w.buf, w.settings.Pretty, w.depth+propertyLevel)
 }
 
+// startRdfChild is XmpWriter::start_rdf_child in xmp-writer src/lib.rs.
+func (w *Writer) startRdfChild(rdfName string) {
+	w.namespaces[NamespaceRdf] = struct{}{}
+	w.depth++
+	w.newline()
+	w.buf = append(w.buf, "<rdf:"...)
+	w.buf = append(w.buf, rdfName...)
+	w.buf = append(w.buf, '>')
+	w.depth++
+}
+
+// endRdfChild is XmpWriter::end_rdf_child in xmp-writer src/lib.rs.
+func (w *Writer) endRdfChild(rdfName, name string, namespace Namespace) {
+	w.depth--
+	w.newline()
+	w.buf = append(w.buf, "</rdf:"...)
+	w.buf = append(w.buf, rdfName...)
+	w.buf = append(w.buf, '>')
+	w.depth--
+	w.newline()
+	w.buf = append(w.buf, "</"...)
+	w.buf = append(w.buf, namespace.Prefix()...)
+	w.buf = append(w.buf, ':')
+	w.buf = append(w.buf, name...)
+	w.buf = append(w.buf, '>')
+}
+
 // Element is XmpWriter::element in xmp-writer src/lib.rs.
 //
 // Add a custom element to the XMP metadata.
