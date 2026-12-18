@@ -30,14 +30,24 @@ type Writer struct {
 }
 
 // Settings is Settings in xmp-writer src/lib.rs, of the fork that krilla
-// takes (D109).
+// takes (D109). Upstream marks it #[non_exhaustive], which has no Go form.
 //
 // Settings that control how the XMP metadata is serialized.
+//
+//	w := xmpwriter.NewWithSettings(xmpwriter.Settings{}.WithPretty(true))
 type Settings struct {
 	// Whether to enable pretty-writing.
 	//
 	// Default value: false.
 	Pretty bool
+}
+
+// WithPretty is Settings::with_pretty in xmp-writer src/lib.rs.
+//
+// Set whether to enable pretty-writing.
+func (s Settings) WithPretty(pretty bool) Settings {
+	s.Pretty = pretty
+	return s
 }
 
 // indent is INDENT in xmp-writer src/lib.rs.
