@@ -3,9 +3,9 @@
 // Use of this source code is governed by the MIT license that can be found in
 // the LICENSE file.
 
-// Package xmpwriter is a port of the Rust crate xmp-writer 0.3.3, at the
-// commit 9498ae2b that krilla uses (D99). It writes XMP metadata, step by
-// step. The package pdf writes the XMP metadata of a document with it.
+// Package xmpwriter is a port of the Rust crate xmp-writer 0.3.4, on the
+// branch pretty of the fork of xmp-writer that krilla takes (D99, D109). It
+// writes XMP metadata, step by step. The package pdf writes the XMP metadata of a document with it.
 //
 // XMP is a metadata format developed by Adobe. It is either embedded into
 // files (e.g. PDF, JPEG, TIFF) or stored in a separate "side-car" file.
@@ -31,7 +31,7 @@
 //	colors.AddColorant().SwatchName("Green").Finish()
 //	colors.Finish()
 //
-//	w.CreatorTool("xmp-writer 0.3.3")
+//	w.CreatorTool("xmp-writer 0.3.4")
 //	fmt.Println(w.Finish(""))
 //
 // The files of the package follow the files of the crate: lib.rs is lib.go,
