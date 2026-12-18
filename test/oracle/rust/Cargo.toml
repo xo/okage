@@ -5,7 +5,7 @@
 # without their feature text, at the commit of resvg in the column matched of
 # docs/upstream/upstreams.tsv, and answers the questions of the parsers and of
 # the renderer. The rev of usvg and resvg moves with that column. resvg draws
-# the filters with filtra 0.1.0, and the Go test patches its kernels to the
+# the filters with filtra 0.1.1, and the Go test patches its kernels to the
 # level Fallback of fearless_simd, which the package filter ports (D108). It
 # links velato at the commit in the column matched of the row velato, for the
 # questions of lottie (D41).

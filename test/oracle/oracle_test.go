@@ -59,7 +59,7 @@ func TestMain(m *testing.M) {
 // In the same way, the kernels of filtra, which resvg calls for the filters,
 // take a SIMD level of fearless_simd that Level::new detects, and the port
 // in the package filter follows the level Fallback (D108). build unpacks
-// filtra_kernels 0.1.0 into .cache/oracle, changes its dispatch to the level
+// filtra_kernels 0.1.1 into .cache/oracle, changes its dispatch to the level
 // Fallback as the oracle of test/filtra does, and patches the oracle to use
 // that copy.
 func build() (string, string) {
@@ -86,7 +86,7 @@ func build() (string, string) {
 	if err != nil {
 		return "", fmt.Sprintf("making the scalar copy of tiny-skia: %v", err)
 	}
-	kernels, err := unpackCrate(target, "filtra_kernels-0.1.0", fallbackFiltraKernels)
+	kernels, err := unpackCrate(target, "filtra_kernels-0.1.1", fallbackFiltraKernels)
 	if err != nil {
 		return "", fmt.Sprintf("making the copy of filtra_kernels at the level Fallback: %v", err)
 	}
@@ -206,7 +206,7 @@ macro_rules! dispatch {
 pub(crate) use dispatch;
 `
 
-// fallbackFiltraKernels changes the crate filtra_kernels 0.1.0 so that each
+// fallbackFiltraKernels changes the crate filtra_kernels 0.1.1 so that each
 // kernel runs at the level Fallback, for unpackCrate. It makes the same
 // changes as the oracle of test/filtra.
 func fallbackFiltraKernels(name string, b []byte) ([]byte, error) {

@@ -26,11 +26,11 @@ var (
 // root is the root of the repository, seen from this package.
 const root = "../.."
 
-// baseCommit is the base commit of filtra in docs/upstream/upstreams.tsv.
-const baseCommit = "3ed2551c551a0e4aa8f36ca6e7d44e3d3ffbdf61"
+// portedCommit is the last commit of filtra that the package filter ports.
+const portedCommit = "4e866f68c031d4380bab1a8ccaaaf21d05638bcd"
 
 // oraclePath is the path of the oracle program, and upstreamDir the copy of
-// filtra at the base commit. skipReason is set when the oracle cannot be
+// filtra at the ported commit. skipReason is set when the oracle cannot be
 // built, and each test skips with it.
 var oraclePath, upstreamDir, skipReason string
 
@@ -40,7 +40,7 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// build unpacks filtra at the base commit into .cache/filtra/upstream,
+// build unpacks filtra at the ported commit into .cache/filtra/upstream,
 // changes its dispatch to the level Fallback, and builds the oracle with
 // cargo into .cache/filtra/target. It returns the path of the program and
 // of the copy, or the reason that it cannot be built.
@@ -59,7 +59,7 @@ func build() (string, string, string) {
 	}
 	upstream := filepath.Join(cache, "upstream")
 	if err := unpack(checkout, upstream); err != nil {
-		return "", "", fmt.Sprintf("unpacking filtra at %s: %v", baseCommit, err)
+		return "", "", fmt.Sprintf("unpacking filtra at %s: %v", portedCommit, err)
 	}
 	if err := fallback(upstream); err != nil {
 		return "", "", fmt.Sprintf("changing the dispatch of filtra: %v", err)
@@ -73,13 +73,13 @@ func build() (string, string, string) {
 	return filepath.Join(cache, "target", "release", "okage-filtra-oracle"), upstream, ""
 }
 
-// unpack writes the files of filtra at the base commit into dir, with git
+// unpack writes the files of filtra at the ported commit into dir, with git
 // archive. It removes dir first, so the copy holds nothing else.
 func unpack(checkout, dir string) error {
 	if err := os.RemoveAll(dir); err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(context.Background(), "git", "-C", checkout, "archive", baseCommit)
+	cmd := exec.CommandContext(context.Background(), "git", "-C", checkout, "archive", portedCommit)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	b, err := cmd.Output()

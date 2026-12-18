@@ -99,8 +99,7 @@ func convolveMatrixInner(src kernelSource, dst kernelTarget, c *convolution) {
 			var result [4]float32
 			if preserveAlpha {
 				alpha := cache[center+px]
-				biasAlpha := float32(bias * alpha)
-				result = premultiply([4]float32{r + biasAlpha, g + biasAlpha, b + biasAlpha, alpha})
+				result = premultiply([4]float32{r + bias, g + bias, b + bias, alpha})
 			} else {
 				alpha := fmin32(fmax32(a+bias, 0), 1)
 				biasAlpha := float32(bias * alpha)
