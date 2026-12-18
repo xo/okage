@@ -1,6 +1,7 @@
 # The subset of kurbo
 
-okage ports a subset of kurbo 0.13.1, from the commit `838b69ef` (D7). The
+okage ports a subset of kurbo 0.13.2, the commit `da6747a9` (D7). The base
+port came from kurbo 0.13.1, the commit `838b69ef`. The
 subset holds each type and function that svgtypes, usvg and velato call, and
 each item that those items need. velato 0.12 asks for kurbo 0.13, so the
 subset serves it too (D41). The traits `ParamCurve`, `ParamCurveDeriv` and
@@ -11,7 +12,7 @@ each type has the methods that the trait gives it.
 paths start at `crates/usvg/src`. `velato` means velato at the commit
 `83336b65`, and the paths start at `src`. `subsetter` means subsetter 0.2.6,
 which asks for kurbo 0.13.0 for its variable fonts, and the paths start at
-`src`. kurbo 0.13.0 and 0.13.1 have the same `CubicBez::to_quads`. A use that is marked "for the subset" comes
+`src`. kurbo 0.13.0, 0.13.1 and 0.13.2 have the same `CubicBez::to_quads`. A use that is marked "for the subset" comes
 from another item of the subset, not from svgtypes or usvg.
 
 The port differs from upstream in one place: `Arc.AppendIter` makes at most
