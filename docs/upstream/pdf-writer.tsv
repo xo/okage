@@ -2,3 +2,10 @@ upstream	date	status	okage	note
 a10fe0a343fcbafb535c6fbbffd943272c14fb12	2026-10-16	not-applicable		Update comment of /I entry according to errata (#89). It changes a doc comment of src/forms.rs only, and the base port leaves out the forms (D62)
 12549ecf20d149bdeedcea565cbf29775f271136	2026-10-27	ported	5dc2cbb	Reserve stream data capacity before writing it (#90). Port: src/object.rs, with test_stream_capacity
 1aa52ae50f18a8a3d6b8b0048b7be4af07953cf1	2026-11-19	not-applicable		Add license check (#94). It changes the CI and adds .cargo/notices.toml only
+c7ab83342489c6f9447d6b449bf106bfdb79a0e0	2026-12-14	not-applicable		Update MSRV from 1.83 to 1.85. It changes the CI only
+a6fce1ad9a727ab97a987ef7d6af4820293df2a7	2026-12-14	not-applicable		Bump image to remove unmaintained adler. It changes Cargo.lock only
+9176c776458b7d238286d0ecc35acf064997a140	2026-12-14	not-applicable		Remove jpeg-decoder in favor of maintained zune-jpeg. It changes a dev-dependency in Cargo.toml, Cargo.lock and examples/image_cmyk.rs only, and okage does not port the examples
+78635c1697c889888ba32a129aee3138a4ea34ad	2026-12-14	not-applicable		Update typst/notice action. It changes the CI only
+4f48774ae1bc848bb5873eae7215d46f6cce7311	2026-12-14	not-applicable		Add MSRV to Cargo.toml (#96). It adds rust-version to Cargo.toml only
+cda3f10f4c6d0b085bc7af9d3b7a567489079dee	2026-12-14	not-applicable		Add document information dictionary example (#88). It adds examples/document_info.rs only, and okage does not port the examples
+7177ebad8df558272cbd2c621012b7fe608ca415	2026-12-14	not-applicable		Version bump (#97). It raises the version to 0.16.0 in Cargo.toml and Cargo.lock only. krilla still pins 1aa52ae5, so the steps of "A new version of a dependency" do not start

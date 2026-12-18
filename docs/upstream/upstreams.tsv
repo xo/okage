@@ -5,18 +5,18 @@ resvg	https://github.com/linebender/resvg	upstream/resvg	usvg 0.51.0, resvg 0.51
 svgtypes	https://github.com/linebender/svgtypes	upstream/svgtypes	svgtypes 0.16.2	internal/svgtypes	port	fa62387aea54d7af49ad65b47bca8d731136dd56	723dad9c3cd9e12cd9c9e5c240a63114999934a1
 roxmltree	https://github.com/RazrFalcon/roxmltree	upstream/roxmltree	roxmltree 0.21.3	roxmltree	port	67644e16f43c34cadc9e163163dd1aaf7ebe205e	0aa28fcc127d6a938e222830a6c90e4276bd3adf
 simplecss	https://github.com/linebender/simplecss	upstream/simplecss	simplecss 0.2.2	internal/simplecss	port	6eacb39ca5c4c2390bfde374ed0651f0e35c9d8d	
-kurbo	https://github.com/linebender/kurbo	upstream/kurbo	kurbo 0.13.1	kurbo	subset	838b69ef35f3381cefc007d86aa8364f5a6dc673	cf49a7c24d18b93d86adb243ed109fcd8cbc71ff
+kurbo	https://github.com/linebender/kurbo	upstream/kurbo	kurbo 0.13.2	kurbo	subset	838b69ef35f3381cefc007d86aa8364f5a6dc673	da6747a941c96494e5a4a16962024045da4b5982
 xmlwriter	https://github.com/RazrFalcon/xmlwriter	upstream/xmlwriter	xmlwriter 0.1.0	internal/xmlwriter	port	5fdcff47da7d71896b55a1bc0e4b561171e232d6	
 velato	https://github.com/linebender/velato	upstream/velato	velato 0.13.0	lottie	port	83336b6519ac7289beea53fcc2ec1e9603f25124	6609863cf6b69d5ceb0d25760341e2178b0eac31
 tinyhtml5	https://github.com/CourtBouillon/tinyhtml5	upstream/tinyhtml5	tinyhtml5 2.1.0	html	port	2a933f5b7baaf1592aa2b3779c798575db82511f	2a933f5b7baaf1592aa2b3779c798575db82511f
 tinycss2	https://github.com/Kozea/tinycss2	upstream/tinycss2	tinycss2 1.5.1	tinycss2	port	2cab2705158e2b9131e0e8537b8c62b4fb5619f5	2cab2705158e2b9131e0e8537b8c62b4fb5619f5
 cssselect2	https://github.com/Kozea/cssselect2	upstream/cssselect2	cssselect2 0.10.1	cssselect2	port	fc22accd5fdba764d95263fa8e6c97ce24f75f3e	fc22accd5fdba764d95263fa8e6c97ce24f75f3e
-typesetting	https://github.com/go-text/typesetting	upstream/typesetting	github.com/go-text/typesetting v0.3.5	typesetting	copy	19482bd51f2338e34bacd8cfd3288a04bbadc598	135cb9ba52b976989be74b16733cee9af74c07d0
+typesetting	https://github.com/go-text/typesetting	upstream/typesetting	github.com/go-text/typesetting v0.3.5	typesetting	copy	19482bd51f2338e34bacd8cfd3288a04bbadc598	8e486eb17925d979a9014308219392b3a6b527bb
 krilla	https://github.com/LaurenzV/krilla	upstream/krilla	krilla 0.8.2, krilla-svg 0.8.1	pdf, pdfsvg	port	e3459d0650682441894feec76603d92487d8510b	f0c59ec0c48d33629cb548abde0ac824d83aaa37
-pdf-writer	https://github.com/typst/pdf-writer	upstream/pdf-writer	pdf-writer 0.15.0	internal/pdfwriter	subset	fdf090125f1e7209fa630c4ca1f5f29910c87c93	1aa52ae50f18a8a3d6b8b0048b7be4af07953cf1
+pdf-writer	https://github.com/typst/pdf-writer	upstream/pdf-writer	pdf-writer 0.15.0	internal/pdfwriter	subset	fdf090125f1e7209fa630c4ca1f5f29910c87c93	7177ebad8df558272cbd2c621012b7fe608ca415
 subsetter	https://github.com/typst/subsetter	upstream/subsetter	subsetter 0.2.6	internal/subsetter	port	c3f23c67bc0190587f639bda84dc0005ca3f54d5	e7db1a2de20f2b43213593be800bba39841c6002
 siphasher	https://github.com/jedisct1/rust-siphash	upstream/siphasher	siphasher 1.0.2	internal/siphasher	subset	db8172048a1c9bdef0dcec782d965c236161af13	
 write-fonts	https://github.com/googlefonts/fontations	upstream/write-fonts	write-fonts 0.56.0	internal/subsetter	subset	9af3f3188ab5522e23446a1fb98135cb3f7d96b6	2d0832d15971358d30f4dd61eec7e3408a3c5002
-xmp-writer	https://github.com/LaurenzV/xmp-writer	upstream/xmp-writer	xmp-writer 0.3.3	internal/xmpwriter	port	9498ae2b2ab874c11c22edb9e393470584e419c8	a7be4a596d1c43f032b27ca1ded958b33c8cc038
+xmp-writer	https://github.com/LaurenzV/xmp-writer	upstream/xmp-writer	xmp-writer 0.3.4	internal/xmpwriter	port	9498ae2b2ab874c11c22edb9e393470584e419c8	0cf5bae7520baddae7779e58f0fdff6e1cef199b
 go-tex-math	https://github.com/go-tex/math	upstream/go-tex-math	github.com/go-tex/math v0.50.0+11	texmath, texmath/stixtwomath, typesetting/font	port	6a6d2729f3b41117158da5b67fbaf3dbce2d84aa	88d2a065ae3095c8105e162d47015c5af89cf36c
-filtra	https://github.com/LaurenzV/filtra	upstream/filtra	filtra 0.1.0, filtra_types 0.1.0, filtra_core 0.1.0, filtra_kernels 0.1.0	filter	port	3ed2551c551a0e4aa8f36ca6e7d44e3d3ffbdf61	3ed2551c551a0e4aa8f36ca6e7d44e3d3ffbdf61
+filtra	https://github.com/LaurenzV/filtra	upstream/filtra	filtra 0.1.1, filtra_types 0.1.1, filtra_core 0.1.1, filtra_kernels 0.1.1	filter	port	3ed2551c551a0e4aa8f36ca6e7d44e3d3ffbdf61	5329a3a2b60088b61c7985c90cc4e1b05fe54b9b

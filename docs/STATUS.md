@@ -56,7 +56,7 @@ On 2026-11-29 each part of okage is in this state:
 The port starts from resvg `v0.49.0` and from the versions of the crates
 that it uses, such as tiny-skia `v0.12.0`. After each base port, okage
 follows each commit of the upstream. The column "Matched commit" names the
-last upstream commit that okage matches on 2026-12-14. A ledger in
+last upstream commit that okage matches on 2026-12-18. A ledger in
 [upstream/](upstream/) records what okage did with each commit after the
 base commit. [UPSTREAM.md](UPSTREAM.md) gives the rules.
 
@@ -68,18 +68,18 @@ base commit. [UPSTREAM.md](UPSTREAM.md) gives the rules.
 | [svgtypes](https://github.com/linebender/svgtypes) | svgtypes 0.16.2 | `internal/svgtypes` | `723dad9c` of 2026-11-13 |
 | [roxmltree](https://github.com/RazrFalcon/roxmltree) | roxmltree 0.21.3 | `roxmltree` | `0aa28fcc` of 2026-12-11 |
 | [simplecss](https://github.com/linebender/simplecss) | simplecss 0.2.2 | `internal/simplecss` | none yet, see the ledger |
-| [kurbo](https://github.com/linebender/kurbo) | kurbo 0.13.1 | `kurbo` | `cf49a7c2` of 2026-12-10 |
+| [kurbo](https://github.com/linebender/kurbo) | kurbo 0.13.2 | `kurbo` | `da6747a9` of 2026-12-17 |
 | [xmlwriter](https://github.com/RazrFalcon/xmlwriter) | xmlwriter 0.1.0 | `internal/xmlwriter` | none yet, see the ledger |
 | [velato](https://github.com/linebender/velato) | velato 0.13.0 | `lottie` | `6609863c` of 2026-12-06 |
 | [tinyhtml5](https://github.com/CourtBouillon/tinyhtml5) | tinyhtml5 2.1.0 | `html` | `2a933f5b` of 2026-10-25 |
 | [tinycss2](https://github.com/Kozea/tinycss2) | tinycss2 1.5.1 | `tinycss2` | `2cab2705` of 2026-10-25 |
 | [cssselect2](https://github.com/Kozea/cssselect2) | cssselect2 0.10.1 | `cssselect2` | `fc22accd` of 2026-10-25 |
-| [typesetting](https://github.com/go-text/typesetting) | github.com/go-text/typesetting v0.3.5 | `typesetting` | `135cb9ba` of 2026-12-13 |
+| [typesetting](https://github.com/go-text/typesetting) | github.com/go-text/typesetting v0.3.5 | `typesetting` | `8e486eb1` of 2026-12-16 |
 | [krilla](https://github.com/LaurenzV/krilla) | krilla 0.8.2, krilla-svg 0.8.1 | `pdf`, `pdfsvg` | `f0c59ec0` of 2026-12-11 |
-| [xmp-writer](https://github.com/LaurenzV/xmp-writer) | xmp-writer 0.3.3 at `9498ae2b` | `internal/xmpwriter` | `a7be4a59` of 2026-11-24, on the branch `pretty` of the fork (D109) |
-| [pdf-writer](https://github.com/typst/pdf-writer) | pdf-writer 0.15.0 | `internal/pdfwriter` | `1aa52ae5` of 2026-11-19 |
+| [xmp-writer](https://github.com/LaurenzV/xmp-writer) | xmp-writer 0.3.4 | `internal/xmpwriter` | `0cf5bae7` of 2026-12-14, on the branch `pretty` of the fork (D109, D119) |
+| [pdf-writer](https://github.com/typst/pdf-writer) | pdf-writer 0.15.0 | `internal/pdfwriter` | `7177ebad` of 2026-12-14 |
 | [subsetter](https://github.com/typst/subsetter) | subsetter 0.2.6 | `internal/subsetter` | `e7db1a2d` of 2026-12-07 |
 | [siphasher](https://github.com/jedisct1/rust-siphash) | siphasher 1.0.2 | `internal/siphasher` | none yet, see the ledger |
 | [write-fonts](https://github.com/googlefonts/fontations) | write-fonts 0.56.0 | `internal/subsetter` | `2d0832d1` of 2026-11-12 |
-| [filtra](https://github.com/LaurenzV/filtra) | filtra 0.1.0, filtra_types 0.1.0, filtra_core 0.1.0, filtra_kernels 0.1.0 | `filter` | `3ed2551c` of 2026-11-22 |
+| [filtra](https://github.com/LaurenzV/filtra) | filtra 0.1.1, filtra_types 0.1.1, filtra_core 0.1.1, filtra_kernels 0.1.1 | `filter` | `5329a3a2` of 2026-12-06 |
 | [go-tex-math](https://github.com/go-tex/math) | github.com/go-tex/math v0.50.0+11 | `texmath`, `texmath/stixtwomath`, `typesetting/font` | `88d2a065` of 2026-12-10 |

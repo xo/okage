@@ -1,1 +1,4 @@
 upstream	date	status	okage	note
+4e866f68c031d4380bab1a8ccaaaf21d05638bcd	2026-11-30	ported	d086f75	feConvolveMatrix: Don't scale `bias` by alpha twice when `preserve_alpha` is set (#56). Port: kernels_convolve_matrix.go. The changed reference image is drawn with vello_cpu and is not a gate. The scene convolve_matrix/bias_preserve_alpha of test/filtra checks the change
+c9b9bfafe647efbdbe0fe7ccea916a12e5dc1c1e	2026-12-06	ported	ea85cea	filtra: Add `Plan` to inspect the buffers of a filter before applying it (#58). Port: filtra_lib.go (Plan, NewPlan, BufferCount, BufferSize, Plan.Apply), filtra_cpu_executor.go, filtra_cpu_pixmap.go (size), filtra_plan.go (planSteps is Steps), filtra_plan_buffers.go (sizes) and the test reuses_buffers_along_a_chain
+5329a3a2b60088b61c7985c90cc4e1b05fe54b9b	2026-12-06	not-applicable		Prepare the 0.1.1 release (#59). It changes only the versions, Cargo.lock and the changelog

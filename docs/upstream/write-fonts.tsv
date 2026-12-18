@@ -994,7 +994,60 @@ d75d5c100f790242a7d19bf49958d8231f825d6b	2026-12-10	not-applicable		read-fonts: 
 6f44ed877737e52c3f5545ec0d2a249acbdc87a3	2026-12-10	not-applicable		keep stale DICT operands out of the CFF FontMatrix (#2484). It changes only read-fonts
 666f98648e3d5c4e748900a33a812c0bf54b2a4f	2026-12-11	not-applicable		Merge pull request #2527 from googlefonts/fixes_4. A merge commit. Each commit that it merges has a line of its own
 77992a52e023c23bba518df590b283b9a493be00	2026-12-11	not-applicable		ci: fix fontconfig check for cfg(freetype_pcf_long_family_names) (#2532). It changes only resources
+335b059b3e478edb6304913640c20a6ebd28a36b	2026-12-11	not-applicable		[read-fonts][skera] Reject Extension lookups with mixed subtable types. It changes only read-fonts, skera
+10070b14b674b26d1b7ab58379b915c49841caed	2026-12-11	not-applicable		[skera] Free released serializer object link buffers in Object::reset. It changes only skera
+f75b262baecbe79d285d282d91393e044f119475	2026-12-11	not-applicable		[skera] Bound MATH table walks with OpsBudget before closure and subsetting. It changes only skera
+363f6232c48e6d54663dc6f94f70e48a2b994025	2026-12-11	not-applicable		[skera] Reject truncated default UVS tables in copy_default_uvs. It changes only skera
+08369cb8f9e00d21f22ece10a51b573b73066947	2026-12-11	not-applicable		[skera] Use randomly seeded HashMap for post v2 glyph name deduplication. It changes only skera
+17300f620376f66876f3d705910545d1ee67618a	2026-12-11	not-applicable		[skera] Use map entry API to avoid double hashing on misses. It changes only skera
+8a8f97d779c00e651413237d64453f1a61f6d127	2026-12-11	not-applicable		[skera] Bound sbix strike glyph walks and copied glyph data. It changes only skera
+1f042098950f9e299a332c154a34d42c90e4f87e	2026-12-11	not-applicable		[skera] Reject glyph maps targeting gid 0 or exceeding maxp glyph limit. It changes only skera
 574db0daacad43f731387f0e4684f112c32d65aa	2026-12-11	not-applicable		ift: Add functions to FeatureSet. It changes only incremental-font-transfer
 0515dc4f520db1d74b6ebf08c386526d315074bf	2026-12-11	not-applicable		incremental-font-transfer: add non-breaking DesignSpace and SubsetDefinition API (#2534). It changes only incremental-font-transfer
 0b58458d6d8094dd668bf2c3d2a2705ffd98f8ad	2026-12-11	not-applicable		incremental-font-transfer: migrate callers and tests to FeatureSet/DesignSpace API (#2535). It changes only fuzz, incremental-font-transfer
 158e6ad06971bc55fc3283c867315117bd4d757f	2026-12-11	not-applicable		Release incremental-font-transfer 0.11.1 (#2537). It changes only incremental-font-transfer, the root
+8bd5aa143c0074e07fed438d67e6593bf8b9e921	2026-12-14	not-applicable		[read-fonts] Bound Charmap::codes at U+10FFFF. It changes only read-fonts
+501cdf1093b9c540f277eed9ae8b73d24d4a8818	2026-12-14	not-applicable		[skrifa] Validate one-based CINDEX and MINDEX stack indices. It changes only skrifa
+8faf7be69b093add2af0528bcd34cf2cc4090325	2026-12-14	not-applicable		[skera] Enforce uniform Extension lookup type in subsetting and repacker. It changes only skera
+3805449ab497e08e979ea0ba746149b4d5bf6840	2026-12-14	not-applicable		[skera] Preserve serializer error in ArrayOfOffsets<Strike>::subset. It changes only skera
+6c64c28a713a7efa20916ca725aaa7cccade5f91	2026-12-14	not-applicable		[read-fonts] Charge null subtables and extension scans in GSUB closure. It changes only read-fonts
+da8d18b3540018541d8da68304808cc728405889	2026-12-14	not-applicable		Merge pull request #2536 from googlefonts/fixes_5. A merge commit. Each commit that it merges has a line of its own
+56e119e5a129c5b09d981dbd86c79c753142b863	2026-12-14	not-applicable		[skera] Replace non-ordered CFF BTreeMap/BTreeSet uses with FastHashMap. It changes only skera
+bb8c32d3e0dd6c932d6b55421886569ea6301629	2026-12-14	not-applicable		[read-fonts] Charge null LigatureSet2 offsets in lookup closure. It changes only read-fonts
+74a8f09d0fb6c8e80be4e35018dc41435fb9e2ee	2026-12-14	not-applicable		ift: Attempt to fill out an AGENTS.md (#2556). It changes only incremental-font-transfer
+d047b2b67b42bb9031982a77ca37becdae9ec7d7	2026-12-15	not-applicable		[skrifa] Pop the operand of the obsolete TrueType AA instruction (#2545). It changes only skrifa
+9f6d85be183535b0f6920c57d5c7455824ac8496	2026-12-15	not-applicable		Merge pull request #2539 from googlefonts/bound-charmap-codes. A merge commit. Each commit that it merges has a line of its own
+1daf719cd20031bd0f69691722514ebd98070fa4	2026-12-15	not-applicable		ift: replace conjunctive_child_match bool with ChildMatchMode enum (#2559). It changes only incremental-font-transfer
+e1325e8aa5935b894daa0e125372f39776ec2ae1	2026-12-15	not-applicable		Merge pull request #2542 from googlefonts/tt-index-bounds. A merge commit. Each commit that it merges has a line of its own
+6edb38d88d592966a4440a9959b295266e1083d0	2026-12-15	not-applicable		[read-fonts][skera] Charge Coverage, ClassDef, and glyph-set copies in layout closures. It changes only read-fonts, skera
+a0f0f474534f40b3cafafbf7782ae574d0e3a921	2026-12-15	not-applicable		[read-fonts][skera] Batch wide IntSet inserts in layout/COLR closures. It changes only read-fonts, skera
+10705c4f03985aa52fccc3a4c691d56e4b8a8682	2026-12-15	not-applicable		[read-fonts] Drop emptied pages in U32Set::remove_range. It changes only read-fonts
+5e6797c1ff2bb9a63b0483277cce619cc09fcbd4	2026-12-15	not-applicable		Merge pull request #2555 from googlefonts/fixes_6. A merge commit. Each commit that it merges has a line of its own
+8e1bbf3a123b9f091259c9d2404c0cf74c390e25	2026-12-15	not-applicable		[skera] Follow only real offsets when finding subgraph sizes and roots. It changes only skera
+cef097f6b0fe70c68b714e4850dd899e6783dbee	2026-12-15	not-applicable		[skera] Preserve parent counts when promoting repeated subtable links. It changes only skera
+441ceafc131a54760f15b9d7f2b9cfaf35fea429	2026-12-15	not-applicable		[skera] Keep hinting for hint-reliant TrueType fonts. It changes only skera
+c8d12ae890de9c5cc71537cccb5835ebb5560b15	2026-12-15	not-applicable		[skera] Preserve glyph ids with retained unsubsettable glyph tables. It changes only skera
+899db11f58bfa25c8d4b12ac499f65298d963955	2026-12-15	not-applicable		[skera] Clamp implicit HVAR/VVAR advance indices above u16::MAX. It changes only skera
+e9f212f1ac2d3a0e48df95aff48f140b1b3928f6	2026-12-15	not-applicable		[skera] Reject truncated cvXX FeatureParams during subsetting. It changes only skera
+97f16169fbaac86191271540ffad2d4625302098	2026-12-15	not-applicable		[skera] Preserve COLRv1 sentinel-only var_index_map without var store. It changes only skera
+9e32a1ee114321fa7f7ca889c2a647eda4e2b9ce	2026-12-15	not-applicable		ift: add PatchIntersectionChecker (#2560). It changes only incremental-font-transfer
+588bd8ebfa224ced943134c6eec5c2951cf00c36	2026-12-16	not-applicable		ift: add FeatureSet::intersects (#2565). It changes only incremental-font-transfer
+06f7d979e43b585323b5073c92087acd1687a56b	2026-12-16	not-applicable		ift: add DesignSpace::intersects (#2566). It changes only incremental-font-transfer
+8609254478beee8adae1feffbcc204a5e759156f	2026-12-16	not-applicable		Merge pull request #2561 from googlefonts/fixes_7. A merge commit. Each commit that it merges has a line of its own
+9f3c0154858ccc36400fafdc6378139ef41cb532	2026-12-16	not-applicable		ift: promote disjunctive children of accept-all entries in PatchIntersectionChecker (#2562). It changes only incremental-font-transfer
+78c961700644a983cbcab27769b92b062348b296	2026-12-16	not-applicable		ift: Skip redundant entries that are covered by other entries (#2563). It changes only incremental-font-transfer
+6d1caf5074d0de94e63561f124d0a03e97d6b1bc	2026-12-16	not-applicable		ift: fold single-axis entries into unconditional sets in PatchIntersectionChecker (#2568). It changes only incremental-font-transfer
+42212cdd9e7542b58ac646ce5db2f4068e68588d	2026-12-17	not-applicable		[skera] Emit valid sharedTuplesOffset for empty gvar shared tuples. It changes only skera
+04f71f1d651dc0c8d0dc993c705cfdcb002ea1e8	2026-12-17	not-applicable		[skera] Clamp Vertex::modified_distance to i64::MAX >> 18. It changes only skera
+cd7ceabb915472a76f0cdaa9ebe3d0e68a8a8530	2026-12-17	not-applicable		[skera] Clamp try_subset retry to cap and add 1 MiB floor. It changes only skera
+690808023d318dc9b951e886c406cc8f1effb584	2026-12-17	not-applicable		[skera] Release empty pooled objects in Serializer::pop_pack. It changes only skera
+f2cc503059ad6e147fd094a349dec78ed869542a	2026-12-17	not-applicable		[skera] Drop CBLC/CBDT glyphs mapped past u16::MAX. It changes only skera
+80651b372ab9bdf06ab668f81db89097db06e366	2026-12-17	not-applicable		[skera] Reject unmapped composite glyph components in glyf. It changes only skera
+ef4aa22088a07660331c2e863e80735d56aacfe3	2026-12-17	not-applicable		[skera] Sort real_links in cloned LigatureSubst subtables. It changes only skera
+fed8f9d30cd8d631bec2fba40957441f27f3e5bf	2026-12-17	not-applicable		[skera] Emit idDelta for zero-delta cmap4 identity runs. It changes only skera
+66f46dbc406f15eac219cfd2aaa815c91afe4fd7	2026-12-17	not-applicable		[skera] Guard repacker graph math against overflow and underflow. It changes only skera
+edf3f89701d5d66427e558989e6c378786ad64cb	2026-12-17	not-applicable		[skera] Share identical retained CPAL color record blocks. It changes only skera
+660989044f5ea534f5f7088c9bb7a4cb167bb1d0	2026-12-17	not-applicable		[skera] Share identical CBDT subtable image blocks. It changes only skera
+d49b9038217a0ce803f864533b81de08f4fb43a7	2026-12-17	not-applicable		ift: Prune AGENTS.md (#2571). It changes only incremental-font-transfer
+a03c116fc556eee57feabde558aa245a66c4d7f1	2026-12-17	not-applicable		Merge pull request #2570 from googlefonts/fixes_8. A merge commit. Each commit that it merges has a line of its own
+7640476f1d98a52548eebd5e0dc253eb056ee229	2026-12-17	not-applicable		docs: Update README.md (#2572). It changes only fuzz, the root

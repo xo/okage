@@ -453,7 +453,8 @@ the port computes one pixel or one lane at a time, with the integer
 arithmetic and the order of the operations of `Fallback`. A private name
 that two files define takes the name of its module or its crate as a
 suffix, as D10 says, such as `horizontalBlur` and `horizontalMorphology`.
-The Rust oracle in `test/filtra` links filtra at the matched commit, at the
+The Rust oracle in `test/filtra` links filtra at the last commit that
+changes code, which is the matched commit or a commit before it, at the
 level `Fallback`, and compares each byte, as `test/filtra/doc.go` says.
 
 | Upstream path | okage path | Rule |
@@ -701,7 +702,7 @@ The rows of the commits that left it are deleted. A new commit with the
 same patch as a deleted row keeps the status and the okage commit of that
 row, and its note names the old hash (D119).
 
-On 2026-12-14 twenty ledgers exist:
+On 2026-12-18 twenty ledgers exist:
 
 1. `tiny-skia.tsv` holds the three commits after `v0.12.0`. `88c65f6e`
    renames a function in `examples/pattern.rs`, and it is `ported`, because
@@ -756,7 +757,12 @@ On 2026-12-14 twenty ledgers exist:
    10 pending commits of roxmltree and 2 more. `0aa28fcc` raises the
    version, so it is `not-applicable`. The column `matched` of roxmltree
    is `0aa28fcc`. On the same day each commit of kurbo is `ported` or
-   `not-applicable`, and the column `matched` of kurbo is `cf49a7c2`.
+   `not-applicable`, and the column `matched` of kurbo is `cf49a7c2`. On
+   2026-12-18 the ledger of kurbo holds 5 more commits, up to `da6747a9`,
+   the release 0.13.2. Each one is `not-applicable`, because
+   `MeasuredCurve` and the fix of the dashes in `stroke.rs` are outside
+   the subset. The column `matched` is `da6747a9`, and `kurbo/SUBSET.md`
+   names kurbo 0.13.2.
 5. `velato.tsv` starts at `83336b65`, the head of main on 2026-11-12
    (D41). On 2026-12-14 it holds 3 commits. They raise Vello to 0.12, release
    0.13.0 and fix the web demo, and the code of `lottie` does not change. So
@@ -794,7 +800,12 @@ On 2026-12-14 twenty ledgers exist:
    bound the table buffers and the parse of morx, parse the glyphs of glyf
    on demand, fix the direction of a line in the line wrapper, and fix two
    faults of the AAT shaper. The merge commit of #320 is `not-applicable`.
-   The column `matched` is `135cb9ba`.
+   The column `matched` is `135cb9ba`. On 2026-12-18 the ledger holds 24
+   more commits, up to `8e486eb1` of 2026-12-16. okage ported 23 of them,
+   and 1 changes only `fontscan`. They fix the baseline of sideways text,
+   key the font cache of the shaper on the face, scale with the whole
+   26.6 size, and fix letter spacing, trailing whitespace and vertical
+   advances in the line wrapper. The column `matched` is `8e486eb1`.
 8. `krilla.tsv`, `pdf-writer.tsv` and `subsetter.tsv` start at the base
    commits of D62. On 2026-11-18 krilla has no commit after `e3459d06`.
    On 2026-11-20 okage starts to port the commits of krilla after the base
@@ -815,7 +826,12 @@ On 2026-12-14 twenty ledgers exist:
    comment of the forms, which the base port leaves out, so it is
    `not-applicable`. `12549ecf` reserves the capacity of a stream in
    `object.rs`. On 2026-12-14 it is `ported`, and the column `matched` of
-   pdf-writer is `1aa52ae5`, the commit that krilla pins. On 2026-11-25 subsetter has six commits after `v0.2.6`, and each
+   pdf-writer is `1aa52ae5`, the commit that krilla pins. On 2026-12-18
+   the ledger holds 7 more commits, up to `7177ebad`, the version 0.16.0.
+   They change the CI, the Cargo files and the examples, so each one is
+   `not-applicable`, and the column `matched` is `7177ebad`. krilla still
+   pins `1aa52ae5`. On 2026-11-25 subsetter has six commits after
+   `v0.2.6`, and each
    one is `ported`. `b0adcc1c` sorts the tables of a font when it reads
    them. `8221117c` computes the bounds of the head table of an instance of
    a variable font. The other four change only `NOTICE`. The column
@@ -848,7 +864,9 @@ On 2026-12-14 twenty ledgers exist:
     and the glyphs of subsetter do not change. 9 are `not-applicable`.
     `35c20872` comes after `write-fonts-v0.56.0`, and it is `pending`.
     The port follows write-fonts 0.56.0, and the column `matched` is
-    `2d0832d1`.
+    `2d0832d1`. On 2026-12-18 the ledger holds 53 more commits. None of
+    them changes a file that the port follows, so each one is
+    `not-applicable`, and the column `matched` stays `2d0832d1`.
 11. `go-tex-math.tsv` starts at `6a6d2729`, the head of main of go-tex/math
     on 2026-11-18 (D78). On 2026-11-25 it holds the 2 commits after it.
     `6bf53a13` changes only the CI. `e33cf138` raises the version of
@@ -871,7 +889,23 @@ On 2026-12-14 twenty ledgers exist:
     `88d2a065`.
 12. `filtra.tsv` starts at `3ed2551c`, the head of main of filtra on
     2026-11-29 (D108). On 2026-11-29 it holds no commit, and the column
-    `matched` is `3ed2551c`.
+    `matched` is `3ed2551c`. On 2026-12-18 it holds 3 commits, up to
+    `5329a3a2`, the release 0.1.1. okage ported 2 of them: the fix of the
+    bias of feConvolveMatrix with preserveAlpha, and `Plan`, which tells
+    the buffers of a filter before `Apply`. The release commit is
+    `not-applicable`. The column `matched` is `5329a3a2`. The oracle of
+    `test/filtra` links filtra at `c9b9bfaf`, the last commit that changes
+    code, and `test/oracle` links filtra 0.1.1.
+13. `xmp-writer.tsv` starts at `9498ae2b` (D99). On 2026-11-29 it held
+    `a7be4a59`, the commit of the fork that krilla takes (D109). On
+    2026-12-14 the fork rebased its branch `pretty` on 3 new commits of
+    typst/xmp-writer main, so `a7be4a59` left the history. The ledger
+    follows the new branch (D119) and lists its 7 commits. `0cf5bae7` has
+    the patch of `a7be4a59`, so it is `ported` with `99d20d0`. 5 commits
+    are `ported`, and they add the API for qualifiers of xmp-writer 0.3.4.
+    `654e51af` changes only the CI. `dd701e9d` changes the compact output,
+    and it is `pending` until krilla moves to the new branch. The column
+    `matched` is `0cf5bae7`.
 
 ## A difference from upstream
 

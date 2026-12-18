@@ -138,3 +138,27 @@ eef3c48a9d16d0f13ae208f91a507b218c4e52ba	2026-12-08	ported	5bd3770	[font] parse 
 de58a83e69b0d683cafd7eb164b1559a06b05d83	2026-12-08	ported	82ec214	[font] cache glyf glyphs once parsed. It changes font
 72a3276dd134911bd9e55b9da260841c6df02165	2026-12-12	not-applicable		Merge pull request #320 from tomasweigenast/font-lazy-glyf. It is a merge commit, and the commits that it merges are in this ledger
 135cb9ba52b976989be74b16733cee9af74c07d0	2026-12-13	ported	b337b6c	[harfbuzz] fix an index out of range in deleteGlyphsInplace before positioning. It changes harfbuzz
+7fd7599c912007d4deb60dcfda4e441e09885876	2026-12-15	ported	953e648	Keep sideways text on a consistent baseline across lines (#324). It changes font and shaping
+17eb191c50bc2d637384a022f498e98faf730fa0	2026-12-15	ported	1c9e936	[shaping] remove unused cluster mapping implementations. It changes shaping
+408da54ebde87fd24a45a4dd5da1838c524750a3	2026-12-15	ported	d9cc4c7	[shaping] key the harfbuzz font cache on the Face. It changes shaping. Applied with 5e43694d, which changes the same cache
+5e43694ddfaf749a2e4b5310d5a981cff4a97af5	2026-12-15	ported	d9cc4c7	[shaping] enforce reduced font cache limits. It changes shaping
+bf18ad623000e6a5b916a9034ebe6ec0677cf651	2026-12-15	ported	1d292f5	[shaping] use the clamped run range for Runes and cluster counting. It changes shaping
+cf701d52968d64db082c65547f529367d06218c3	2026-12-15	ported	0161e6b	[shaping] scale with the full 26.6 Size instead of its ceiling. It changes shaping
+7e02049db148ba279eb7d9dd1c3b16835cc41d38	2026-12-15	ported	f76811f	[shaping] apply letter spacing boundaries in logical order. It changes shaping. Applied with 5e2e7f1b, which changes the same code
+5e2e7f1bb6836b2c1f5759031f1b7e39cc96e164	2026-12-15	ported	f76811f	[shaping] expand vertical text with positive spacing. It changes shaping
+dc3b8a3543a2ec4bc559982d3cd636c5951331ae	2026-12-15	ported	360e19b	[shaping] post-process the single run fast path like other lines. It changes shaping. Applied with 239efb1d, which changes the same code
+239efb1d68528cb8eb17e1599a241372f8a9a34a	2026-12-15	ported	360e19b	[shaping] do not panic when runs do not cover the paragraph. It changes shaping
+7aa48766f3fe23c3e785c670612402d3d90638c9	2026-12-15	ported	e97011b	[shaping] distinguish omitted extents from whitespace. It changes segmenter and shaping
+e2f6f55842bc051cb0d7c357c5ada70e1cdcd53d	2026-12-15	ported	6920684	[shaping] measure vertical advances when wrapping. It changes shaping
+b5e69a6b2985a9f6413229e82b2f94958d2c9e16	2026-12-15	ported	930b5ad	[shaping] ignore inherited faces when selecting fonts. It changes shaping. The split of Paragraph follows it (D72), and Paragraph gives the run of an empty text the face of the input (D77)
+e45874672df265c38dbea3f5649148b7e0eca5dc	2026-12-15	ported	861c3f2	[shaping] reset trailing whitespace to the paragraph level when wrapping. It changes shaping. Applied with 78235928, 5e35c3a6 and fbc45450, which change the same code
+78235928a685adbfd20234360d6d46ae180f3241	2026-12-15	ported	861c3f2	[shaping] simplify nested bidi wrapping test. It changes shaping
+5e35c3a632c3bf9f12841c5cf0dd36c29a3078e1	2026-12-15	ported	861c3f2	[shaping] explain where the split run is written. It changes shaping
+fbc454506d25e5cd37d6d360049419b70cb4ceda	2026-12-15	ported	861c3f2	[shaping] use slices to reverse glyphs. It changes shaping
+ad043dc7fd994774af48f20f45216b1d1c7c1601	2026-12-15	ported	9c727bf	[shaping] explain why splitByFace ignores the input face. It changes shaping
+714962acf580c61b8c23f1963d70f4153fc85f33	2026-12-15	ported	caf2666	[shaping] document that wrapping modifies the input runs. It changes shaping. Applied with 27ae3025, which changes the same documentation
+27ae3025f579b2b9f65007c4abd327b00ae36751	2026-12-15	ported	caf2666	[shaping] do not reuse runs across wrappings with PrepareSegmented. It changes shaping
+adc7be2b3df35a10177de50789f9a784c4adb580	2026-12-15	ported	4ccb5fb	[shaping] reverse trailing whitespace glyphs in place. It changes shaping
+9d1eda24c50d44eddb21733a618db27cbff9b89b	2026-12-15	ported	992d2d2	[shaping] remove the implementation map from BenchmarkMapping. It changes shaping
+20ef50aa8fa70da4a3efef20731ac0e811f7e6d7	2026-12-15	not-applicable		[fontscan] do not validate and rewrite an up to date index. It changes only fontscan, which okage does not copy
+8e486eb17925d979a9014308219392b3a6b527bb	2026-12-16	ported	1635216	[language] reuse tag prefixes in SimpleInheritance. It changes language

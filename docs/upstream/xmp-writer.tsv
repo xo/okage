@@ -1,2 +1,8 @@
 upstream	date	status	okage	note
-a7be4a596d1c43f032b27ca1ded958b33c8cc038	2026-11-24	ported	99d20d0	Add a pretty mode for human-readable output. Port: lib.rs and types.rs, with the test pretty_output. It is the open pull request typst/xmp-writer#12, on the branch pretty of the fork that krilla takes (D109)
+86f78a3081cd6c1ac9c5935e0687ba21d7972902	2026-12-14	ported	fdc5499	API to write qualifiers (#9). Port: types.rs, with the test test_qualified. It is a commit of typst/xmp-writer main, on which the fork rebased its branch pretty (D109)
+654e51af90520e873f388cf932d412f9e7b69783	2026-12-14	not-applicable		Maintain workflow (#13). It changes the CI only
+0030324750fbff853d14539e103b8b1dc4969a97	2026-12-14	ported	b75a3b4	Version bump (#14). Port: the example of the documentation of lib.rs, in doc.go
+0cf5bae7520baddae7779e58f0fdff6e1cef199b	2026-12-14	ported	99d20d0	Add a pretty mode for human-readable output. Port: lib.rs and types.rs, with the test pretty_output. It is a7be4a59 rebased with the same patch, which okage ported in 99d20d0. It is the open pull request typst/xmp-writer#12 (D109)
+dd701e9d2021968ffd4aff862288ef8b035ecec9	2026-12-14	pending		Write a single space between namespace declarations. It changes the compact output of Writer.Finish in lib.rs. krilla f0c59ec0 still takes a7be4a59, so the port would differ from krilla and from its snapshot metadata_full_with_xmp_pretty_false. It waits until krilla moves
+ed1cd32e9281c5312e7b1506075b58802f06106c	2026-12-14	ported	a6de70e	Make Settings non-exhaustive and add a builder method. Port: lib.rs
+7b03cea6504ec3c504e9bc78220a4112ae978f1e	2026-12-14	ported	3a825d4	Pretty-print qualified values. Port: lib.rs and types.rs, with the test pretty_output
