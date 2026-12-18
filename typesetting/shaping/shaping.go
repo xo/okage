@@ -43,6 +43,9 @@ func (t *HarfbuzzShaper) SetUnsafeToConcat(on bool) { t.concat = on }
 // It is safe to adjust the size after using the shaper, though shrinking
 // it may result in many evictions on the next shaping.
 func (h *HarfbuzzShaper) SetFontCacheSize(size int) {
+	if size < 0 {
+		size = 0
+	}
 	h.fonts.maxSizeOffset = size - defaultFontCacheSize
 }
 
@@ -114,10 +117,10 @@ func (t *HarfbuzzShaper) shape(input Input, skipExtents bool, buf []Glyph) Outpu
 	t.buf.Props.Script = input.Script
 
 	// reuse font when possible
-	font, ok := t.fonts.Get(input.Face.Font)
+	font, ok := t.fonts.Get(input.Face)
 	if !ok { // create a new font and cache it
 		font = harfbuzz.NewFont(input.Face)
-		t.fonts.Put(input.Face.Font, font)
+		t.fonts.Put(input.Face, font)
 	}
 	// adjust the user provided fields
 	font.XScale = int32(input.Size.Ceil()) << scaleShift
