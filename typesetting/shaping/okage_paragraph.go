@@ -186,7 +186,7 @@ func (p *Paragraph) Init(input Input, faces Fontmap, prepare func(*Input)) {
 	if p.ownSplit {
 		splits = p.splitRange(0, len(p.text))
 	} else {
-		splits = p.split.Split(input, faces)
+		splits = p.splitText(input)
 	}
 	for _, split := range splits {
 		item := p.prepared(split)
@@ -320,7 +320,7 @@ func (p *Paragraph) Line(start, end int) []Output {
 			p.lineRun(p.prepared(item), start, end)
 		}
 	default:
-		for _, item := range p.split.Split(in, p.faces) {
+		for _, item := range p.splitText(in) {
 			p.lineRun(p.prepared(item), start, end)
 		}
 	}
@@ -335,6 +335,25 @@ func (p *Paragraph) Line(start, end int) []Output {
 	return p.outs
 }
 
+// splitText returns the runs of [Segmenter.Split] for in and the faces of
+// p.
+//
+// okage: D77. Split does not keep the face of the input, so it gives an
+// empty text one run without a face, and the shaper needs a face. That run
+// takes the face of the input, so that Init and Line give one empty output
+// for an empty text.
+func (p *Paragraph) splitText(in Input) []Input {
+	splits := p.split.Split(in, p.faces)
+	if len(in.Text) == 0 {
+		for i := range splits {
+			if splits[i].Face == nil {
+				splits[i].Face = in.Face
+			}
+		}
+	}
+	return splits
+}
+
 // splitInRun returns the one run that [Segmenter.Split] gives for the
 // runes start to end, when it can tell it without the split: the runes are
 // in one run of the paragraph, and the run of the split of the runes alone
@@ -347,9 +366,9 @@ func (p *Paragraph) Line(start, end int) []Output {
 //     strong script. A paired punctuation only takes a script that the run
 //     already has.
 //  3. The faces gave the face of the run to each rune of the run that can
-//     change the face. The first rune of the split takes the face of the
-//     input when it cannot change the face, so the face of the run must be
-//     the face of the input, or the first rune must be able to change it.
+//     change the face. The split does not keep the face of the input. It
+//     gives the runes the face of the first rune that can change the face,
+//     so one of the runes must be able to change it.
 //
 // The faces must give the same face for a rune each time, as a Fontmap
 // that keeps the face of each rune does.
@@ -365,11 +384,22 @@ func (p *Paragraph) splitInRun(start, end int) (Input, bool) {
 	if item.Script != language.Common && !hasScript(p.text[start:end], item.Script) {
 		return Input{}, false
 	}
-	if item.Face != p.input.Face && ignoreFaceChange(p.text[start]) {
+	if !canChangeFace(p.text[start:end]) {
 		return Input{}, false
 	}
 	item.Text, item.RunStart, item.RunEnd = p.text[start:end], 0, end-start
 	return item, true
+}
+
+// canChangeFace reports whether a rune of text can change the face, as
+// ignoreFaceChange tells.
+func canChangeFace(text []rune) bool {
+	for _, r := range text {
+		if !ignoreFaceChange(r) {
+			return true
+		}
+	}
+	return false
 }
 
 // hasScript reports whether the first rune of text with a strong script

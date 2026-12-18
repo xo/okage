@@ -256,6 +256,8 @@ func (p *Paragraph) splitRange(start, end int) []Input {
 //
 // okage: D72.
 func (p *Paragraph) splitRunByFace(input Input, start int, isLast bool) {
+	// The run does not keep the face of the input, as in splitByFace.
+	input.Face = nil
 	current := input
 	// okage: D87. When synced is true, current has the face of the last
 	// rune that can change the face, and that face is not nil. So the runes

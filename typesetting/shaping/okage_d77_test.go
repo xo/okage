@@ -119,6 +119,11 @@ func freshLine(shaper *HarfbuzzShaper, seg *Segmenter, c *paragraphCase, start, 
 	in.Text, in.RunStart, in.RunEnd = c.input.Text[start:end], 0, end-start
 	var outs []Output
 	for _, item := range seg.Split(in, c.faces) {
+		// Split gives an empty text a run without a face. Paragraph gives
+		// it the face of the input.
+		if item.Face == nil && start == end {
+			item.Face = in.Face
+		}
 		if c.prepare != nil {
 			c.prepare(&item)
 		}
