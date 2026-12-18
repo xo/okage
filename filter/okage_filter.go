@@ -5,7 +5,10 @@
 
 // Package filter is the port of filtra, which applies the filter effects of
 // SVG and CSS to pixmaps (D108). Apply runs a graph of filter primitives,
-// a Filter, on the premultiplied RGBA8 pixels of a PixmapMut.
+// a Filter, on the premultiplied RGBA8 pixels of a PixmapMut. NewPlan plans
+// a filter without applying it. The methods BufferCount and BufferSize of
+// the Plan tell how many buffers for intermediate images its steps need,
+// and how large the largest one is.
 //
 // The package also holds the functions of D88, which apply one primitive
 // alone on an okage.Mask, an okage.Pixmap or an image.NRGBA: the Gaussian

@@ -1,12 +1,12 @@
 // Package filtra compares the package filter with filtra, the Rust oracle in
 // the folder rust (D108).
 //
-// The oracle links filtra at 4e866f68, the last commit of the ledger
+// The oracle links filtra at c9b9bfaf, the last commit of the ledger
 // docs/upstream/filtra.tsv that okage ports. The tests unpack that commit
 // from the checkout upstream/filtra into .cache/filtra/upstream in the root
-// of the repository with git archive, so the checkout must be there. Before the
-// build, they change two files of the copy, so that each kernel runs at the
-// scalar level Fallback of fearless_simd, which the port follows:
+// of the repository with git archive, so the checkout must be there. Before
+// the build, they change two files of the copy, so that each kernel runs at
+// the scalar level Fallback of fearless_simd, which the port follows:
 //
 //  1. filtra_kernels/src/dispatch.rs: the macro dispatch takes the token of
 //     Fallback, in place of the level that Level::new detects.

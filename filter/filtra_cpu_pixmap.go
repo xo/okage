@@ -5,8 +5,6 @@
 
 package filter
 
-import "math"
-
 // This file ports filtra src/cpu/pixmap.rs.
 
 // PixmapMut is PixmapMut in filtra src/cpu/pixmap.rs: premultiplied RGBA8
@@ -30,9 +28,10 @@ func NewPixmapMut(data []byte, width, height uint32) PixmapMut {
 	return PixmapMut{width: width, height: height, data: data}
 }
 
-// bounds is PixmapMut::bounds in filtra src/cpu/pixmap.rs.
-func (p PixmapMut) bounds() IntRect {
-	return NewIntRect(0, 0, int32(min(p.width, math.MaxInt32)), int32(min(p.height, math.MaxInt32)))
+// size is PixmapMut::size in filtra src/cpu/pixmap.rs. It returns the width
+// and the height of p.
+func (p PixmapMut) size() (uint32, uint32) {
+	return p.width, p.height
 }
 
 // source is PixmapMut::source in filtra src/cpu/pixmap.rs.

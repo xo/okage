@@ -416,9 +416,9 @@ okage also adds APIs that upstream does not have:
     a kernel computes with floats. `filter` takes the weights of a Gaussian blur from a
     correctly rounded exp, where filtra calls the exp of the C library. The
     two give the same weights on each test of `test/filtra` (D108, D16).
-26. `filter` keeps the kernels of filtra unexported. `Apply`, the types of
-    `filtra_types`, `IntRect`, `Transform`, `PixmapMut` and `BufferPool` are
-    public. A Rust enum with data, such as `Primitive`, `LightSource` and
+26. `filter` keeps the kernels of filtra unexported. `Apply`, `Plan`, the
+    types of `filtra_types`, `IntRect`, `Transform`, `PixmapMut` and
+    `BufferPool` are public. A Rust enum with data, such as `Primitive`, `LightSource` and
     `FilterFunction`, is an interface or a struct with a kind (D27). The
     zero `ColorMatrix` stands for the default of filtra, the identity
     matrix (D88).

@@ -1,5 +1,5 @@
 # The Rust oracle of the port of filtra (D108). It links filtra at the last
-# commit that okage ports, 4e866f68, which the Go test unpacks from the
+# commit that okage ports, c9b9bfaf, which the Go test unpacks from the
 # checkout upstream/filtra into .cache/filtra/upstream in the root of the
 # repository, with the dispatch of its kernels fixed to the level Fallback
 # of fearless_simd. It parses the SVG files of the tests of filtra with the

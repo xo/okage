@@ -11,9 +11,9 @@ package filter
 // Every step writes all pixels of its destination image. Pixels outside of a source image are
 // transparent black.
 
-// planSteps is Plan in filtra src/plan/mod.rs: the steps that evaluate a
-// filter. It takes the suffix Steps, because the function plan has its name
-// (D10).
+// planSteps is Steps in filtra src/plan/mod.rs: the steps that evaluate a
+// filter. It takes the prefix plan, because steps is the name of its field
+// and of many variables (D10).
 type planSteps struct {
 	// steps holds the steps in the order that they run.
 	steps []step

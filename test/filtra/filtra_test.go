@@ -27,7 +27,7 @@ var (
 const root = "../.."
 
 // portedCommit is the last commit of filtra that the package filter ports.
-const portedCommit = "4e866f68c031d4380bab1a8ccaaaf21d05638bcd"
+const portedCommit = "c9b9bfafe647efbdbe0fe7ccea916a12e5dc1c1e"
 
 // oraclePath is the path of the oracle program, and upstreamDir the copy of
 // filtra at the ported commit. skipReason is set when the oracle cannot be

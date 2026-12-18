@@ -5,7 +5,10 @@
 
 package filter
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // This file ports the tests of filtra src/plan/buffers.rs.
 
@@ -19,8 +22,8 @@ func TestReusesBuffersAlongAChain(t *testing.T) {
 	}
 
 	b := checkedAssign(t, steps, rects(11), 10)
-	if b.count != 2 {
-		t.Errorf("count %d, want 2", b.count)
+	if !slices.Equal(b.sizes, []uint64{100, 100}) {
+		t.Errorf("sizes %v, want [100 100]", b.sizes)
 	}
 	if b.images[0].Valid {
 		t.Errorf("image 0 has buffer %d", b.images[0].Value)
@@ -68,7 +71,7 @@ func rects(n int) []IntRect {
 func checkedAssign(t *testing.T, steps []step, rects []IntRect, output imageID) buffers {
 	t.Helper()
 	b := assignBuffers(steps, rects, output)
-	held := make([]Optional[imageID], b.count)
+	held := make([]Optional[imageID], len(b.sizes))
 
 	for _, s := range steps {
 		dst := b.images[s.writes()].Value

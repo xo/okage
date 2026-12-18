@@ -69,14 +69,14 @@ func assignBuffers(steps []step, rects []IntRect, output imageID) buffers {
 		}
 	}
 
-	return buffers{count: len(pool.sizes), images: assigned}
+	return buffers{sizes: pool.sizes, images: assigned}
 }
 
 // buffers is Buffers in filtra src/plan/buffers.rs: the buffers that hold
 // the images of a list of steps.
 type buffers struct {
-	// count is the number of buffers.
-	count int
+	// sizes holds the largest number of pixels that each buffer holds.
+	sizes []uint64
 	// images holds the buffer of each image that a step writes, indexed by
 	// imageID.
 	images []Optional[int]

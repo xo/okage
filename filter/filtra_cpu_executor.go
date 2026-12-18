@@ -7,11 +7,12 @@ package filter
 
 // This file ports filtra src/cpu/executor.rs.
 
-// execute is BufferPool::execute in filtra src/cpu/executor.rs.
-func (p *BufferPool) execute(plan *planSteps, pixmap PixmapMut, renderImage func(node int, rect IntRect, data []byte)) {
-	assignment := assignBuffers(plan.steps, plan.rects, plan.output)
-	images := make([]storedImage, len(plan.rects))
-	for i, rect := range plan.rects {
+// execute is BufferPool::execute in filtra src/cpu/executor.rs. A Go method
+// has no type parameters, so it takes the steps and the buffers of a Plan,
+// which are all that it reads, in place of the Plan.
+func (p *BufferPool) execute(steps *planSteps, assignment *buffers, pixmap PixmapMut, renderImage func(node int, rect IntRect, data []byte)) {
+	images := make([]storedImage, len(steps.rects))
+	for i, rect := range steps.rects {
 		images[i] = storedImage{location: locationSource, rect: rect}
 		if b := assignment.images[i]; b.Valid {
 			images[i] = storedImage{location: locationBuffer, buffer: b.Value, rect: rect}
@@ -19,11 +20,11 @@ func (p *BufferPool) execute(plan *planSteps, pixmap PixmapMut, renderImage func
 	}
 
 	inPlace := false
-	if n := len(plan.steps); n > 0 {
-		last := plan.steps[n-1]
+	if n := len(steps.steps); n > 0 {
+		last := steps.steps[n-1]
 		_, isImage := last.(stepImage)
 		// `render_image` needs the rows of the image to be contiguous.
-		inPlace = last.writes() == plan.output && !isImage
+		inPlace = last.writes() == steps.output && !isImage
 		for _, read := range last.reads(nil) {
 			if !assignment.images[read].Valid {
 				inPlace = false
@@ -32,23 +33,23 @@ func (p *BufferPool) execute(plan *planSteps, pixmap PixmapMut, renderImage func
 	}
 
 	if inPlace {
-		images[plan.output].location = locationOutput
+		images[steps.output].location = locationOutput
 	}
 
 	s := &store{
 		pixmap:  pixmap,
 		images:  images,
-		buffers: p.take(assignment.count),
+		buffers: p.take(len(assignment.sizes)),
 	}
 
-	for _, st := range plan.steps {
+	for _, st := range steps.steps {
 		executeStep(st, s, renderImage)
 	}
 
 	if !inPlace {
-		rect := s.images[plan.output].rect
+		rect := s.images[steps.output].rect
 		s.writePixmap(rect, func(inputs inputImages, target kernelTarget) {
-			offset(inputs.read(plan.output), target, [2]int64{0, 0})
+			offset(inputs.read(steps.output), target, [2]int64{0, 0})
 		})
 	}
 
