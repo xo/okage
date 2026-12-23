@@ -7,6 +7,8 @@
 package okage
 
 import (
+	"log/slog"
+
 	"github.com/xo/okage/internal/wide"
 	"github.com/xo/okage/path"
 )
@@ -86,12 +88,12 @@ type Paint struct {
 	// Default: false
 	ForceHQPipeline bool
 
-	// Coverage is the grid of samples from which an antialiased fill
-	// computes the coverage of a pixel. It applies to FillPath, and to a
+	// Coverage is how an antialiased fill computes the coverage of a pixel:
+	// from a grid of samples, or from the exact area. It applies to FillPath, and to a
 	// stroke that StrokePath fills. It does not apply to FillRect, to a
 	// hairline or to a Mask.
 	//
-	// Port (D54): upstream has no such field, and always takes 4 by 4
+	// Port (D54, D121): upstream has no such field, and always takes 4 by 4
 	// samples.
 	//
 	// Default: Coverage4x4
@@ -111,8 +113,9 @@ type Paint struct {
 	StrokeAdjust bool
 }
 
-// Coverage is the grid of samples from which an antialiased fill computes
-// the coverage of a pixel. It ports no upstream type (D54).
+// Coverage is the grid of samples, or the exact area, from which an
+// antialiased fill computes the coverage of a pixel. It ports no upstream
+// type (D54, D121).
 type Coverage uint8
 
 const (
@@ -125,6 +128,11 @@ const (
 	// to the edges that FreeType and Cairo draw. A fill whose area on the
 	// pixmap is wider or higher than 4095 pixels takes 4 by 4 samples.
 	Coverage8x8
+	// CoverageExact takes the area of the path in each pixel, with no grid of
+	// samples. The ink of a stroke, the sum of its coverage, is then its
+	// width times its length at each angle. StrokePath fills each stroke
+	// with it, and draws a hairline only for a width of 0 (D121).
+	CoverageExact
 )
 
 // String satisfies the fmt.Stringer interface.
@@ -134,6 +142,8 @@ func (c Coverage) String() string {
 		return "Coverage4x4"
 	case Coverage8x8:
 		return "Coverage8x8"
+	case CoverageExact:
+		return "CoverageExact"
 	}
 	return "Coverage(?)"
 }
@@ -385,7 +395,7 @@ func (m *PixmapMut) FillPath(
 				// when rendering a tile that does not have a path on it.
 				// Which is not an error in this case.
 				if paint.AntiAlias {
-					fillPathPathAA(p, fillRule, &clipRect, blitter, paint.Coverage.shift(), m.logger)
+					fillPathCoverage(p, fillRule, &clipRect, blitter, paint.Coverage, m.logger)
 				} else {
 					fillPathPath(p, fillRule, &clipRect, blitter, m.logger)
 				}
@@ -407,7 +417,7 @@ func (m *PixmapMut) FillPath(
 			}
 
 			if paint.AntiAlias {
-				fillPathPathAA(p, fillRule, &clipRect, blitter, paint.Coverage.shift(), m.logger)
+				fillPathCoverage(p, fillRule, &clipRect, blitter, paint.Coverage, m.logger)
 			} else {
 				fillPathPath(p, fillRule, &clipRect, blitter, m.logger)
 			}
@@ -424,6 +434,16 @@ func (m *PixmapMut) FillPath(
 
 		m.FillPath(p, &paint, fillRule, path.IdentityTransform(), mask)
 	}
+}
+
+// fillPathCoverage fills p with antialiasing at the coverage c. It ports no
+// upstream function.
+func fillPathCoverage(p *Path, fillRule FillRule, clip *screenIntRect, b blitter, c Coverage, logger *slog.Logger) {
+	if c == CoverageExact {
+		fillPathExact(p, fillRule, clip, b, logger)
+		return
+	}
+	fillPathPathAA(p, fillRule, clip, b, c.shift(), logger)
 }
 
 // StrokePath is PixmapMut::stroke_path in tiny-skia src/painter.rs. It
@@ -474,7 +494,10 @@ func (m *PixmapMut) StrokePath(
 		return
 	}
 
-	if coverage, ok := treatAsHairline(paint, stroke, transform); ok {
+	// Port (D121): a stroke with CoverageExact is filled, because the coverage
+	// of a hairline is not exact at an angle.
+	exact := paint.AntiAlias && paint.Coverage == CoverageExact && stroke.Width > 0
+	if coverage, ok := treatAsHairline(paint, stroke, transform); ok && !exact {
 		paint := *paint
 		if coverage == 1.0 {
 			// No changes to the `paint`.

@@ -37,7 +37,7 @@ func TestFillPathHugeQuad(t *testing.T) {
 	for _, tt := range []struct {
 		aa       bool
 		coverage okage.Coverage
-	}{{true, okage.Coverage4x4}, {true, okage.Coverage8x8}, {false, okage.Coverage4x4}} {
+	}{{true, okage.Coverage4x4}, {true, okage.Coverage8x8}, {true, okage.CoverageExact}, {false, okage.Coverage4x4}} {
 		paint := okage.DefaultPaint()
 		paint.SetColorRGBA8(50, 127, 150, 255)
 		paint.AntiAlias = tt.aa
@@ -166,12 +166,15 @@ func FuzzFillPathHuge(f *testing.F) {
 		paint.AntiAlias = mode&4 == 0
 		ts := okage.TransformFromScale(scale, scale)
 		pixmap := must(okage.NewPixmap(uint32(mode>>3)%64+1, uint32(mode>>3)%37+1))
-		pixmap.FillPath(p, &paint, okage.FillRuleEvenOdd, ts, nil)
 		stroke := okage.DefaultStroke()
 		if !(width >= 0 && width < 1e30) {
 			width = 1
 		}
 		stroke.Width = width
-		pixmap.StrokePath(p, &paint, &stroke, ts, nil)
+		for _, c := range []okage.Coverage{okage.Coverage4x4, okage.CoverageExact} {
+			paint.Coverage = c
+			pixmap.FillPath(p, &paint, okage.FillRuleEvenOdd, ts, nil)
+			pixmap.StrokePath(p, &paint, &stroke, ts, nil)
+		}
 	})
 }

@@ -289,6 +289,8 @@ okage also adds APIs that upstream does not have:
 8. `Paint.Coverage` fills a path with 8 by 8 samples in each pixel, in place
    of the 4 by 4 of tiny-skia, and `Paint.StrokeAdjust` moves a thin stroke
    onto the pixel grid, as stroke adjustment does in PDF (D54).
+   `CoverageExact` takes the exact area of the path in each pixel, so the ink
+   of a thin stroke is its width times its length at each angle (D121).
 9. `MeshGradient`, which `NewMeshGradient` makes, fills a mesh of triangles
    with a color at each corner, for the shadings of the types 4 to 7 of PDF
    and PostScript. `SpreadModeDecal` makes a gradient transparent before its

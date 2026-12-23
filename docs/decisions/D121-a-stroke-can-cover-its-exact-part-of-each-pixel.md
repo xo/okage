@@ -50,8 +50,10 @@ known, because the code of ivy was not available for this work.
 1. `Coverage` gets a third value, `CoverageExact`. `StrokePath` with it does
    not use a hairline, unless the width is 0. It fills the outline of the
    stroke, and the coverage of a pixel is the area of the outline in it.
-2. This needs a new rasterizer that computes areas. The grid of 8 by 8
-   samples has errors of up to 11 percent for a thin stroke.
+2. A new rasterizer computes the areas, because the grid of 8 by 8 samples
+   has errors of up to 11 percent for a thin stroke. `FillPath` with
+   `CoverageExact` uses it too. `FillRect`, a hairline and a `Mask` do not
+   change.
 3. `StrokeAdjust` keeps its rule. A program that wants the exact ink does not
    set it.
 4. The default does not change, so the renderer still gives the bytes of
@@ -59,10 +61,47 @@ known, because the code of ivy was not available for this work.
 
 On 2026-12-23 the maintainers answered question 45 with answer 1, this
 decision. The other answers were to change nothing in okage, and to remove
-the rounding from `StrokeAdjust`. `CoverageExact` is not written yet, and
-[`BACKLOG.md`](../BACKLOG.md) holds the work. Until then, a program that does
-not set `StrokeAdjust` gets the exact ink for each horizontal or vertical
-stroke.
+the rounding from `StrokeAdjust`.
 
-`TestStrokeInk` in `stroke_ink_test.go` holds the ink of the default,
-with the light hairlines at an angle.
+## The rasterizer
+
+`scan_path_exact.go` holds the rasterizer. It ports no upstream code.
+
+1. The path becomes lines. A curve is at most 1/128 of a pixel from its
+   lines.
+2. Each row of pixels is cut into bands. No line starts, ends or crosses
+   another line inside a band. The winding rule gives the filled parts of a
+   band, and each one is a trapezoid with an area that has a closed form. So
+   a part that the outline of a stroke covers twice, such as at a join,
+   counts once.
+3. The bands end on a grid of 1024 steps in a pixel. After 64 crossings in a
+   row, a crossing ends a band on a grid of 64 steps only. This puts a bound
+   on the time of a path with many crossings. A path of 2000 random lines on
+   100 by 100 pixels takes about 0.2 seconds.
+4. The filler clips a path itself when each coordinate is within 65536
+   pixels. A larger path goes through the edge clipper of upstream, and a
+   curve that enters the clip there can be off by a few percent in a pixel at
+   the side.
+5. The arithmetic is in float64, with an explicit conversion of each product.
+   The bytes are the same in each build (D16).
+
+With `CoverageExact`, the ink of the strokes of the table is 0.998 to 1.005
+times the exact ink at 0, 17, 30 and 45 degrees. The rest is the rounding of
+each pixel to a step of 1/255. A thinner stroke has a larger part of it.
+
+These are times of the benchmarks of `bench_coverage_test.go` on one machine,
+in the scalar build:
+
+| Benchmark | Before | `CoverageExact` |
+| --- | --- | --- |
+| A large path, against `Coverage8x8` | 1.28 ms | 1.45 ms |
+| 800 small glyphs, against `Coverage8x8` | 13.2 ms | 20.4 ms |
+| 200 thin lines, against hairlines | 37.0 ms | 33.8 ms |
+
+## Tests
+
+`TestStrokeInk` in `stroke_ink_test.go` holds the ink of the default, with
+the light hairlines at an angle. `TestStrokeInkExact` holds the exact ink at
+24 angles. `coverage_exact_test.go` compares 300 random polygons that cross
+themselves with a grid of 64 by 64 samples, for both winding rules. It also
+tests curves, the clip, the tiles, hostile paths and the bytes.

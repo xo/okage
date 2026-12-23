@@ -9,11 +9,17 @@ import (
 	"github.com/xo/okage"
 )
 
-// BenchmarkFillPathAA8x8 is BenchmarkFillPathAA with Coverage8x8.
-func BenchmarkFillPathAA8x8(b *testing.B) {
+// BenchmarkFillPathAA8x8 is BenchmarkFillPathAA with Coverage8x8, and
+// BenchmarkFillPathAAExact with CoverageExact.
+func BenchmarkFillPathAA8x8(b *testing.B)   { fillPathCoverage(b, okage.Coverage8x8) }
+func BenchmarkFillPathAAExact(b *testing.B) { fillPathCoverage(b, okage.CoverageExact) }
+
+// fillPathCoverage fills the path of BenchmarkFillPathAA with the coverage c.
+func fillPathCoverage(b *testing.B, c okage.Coverage) {
+	b.Helper()
 	paint := okage.DefaultPaint()
 	paint.SetColorRGBA8(50, 127, 150, 200)
-	paint.Coverage = okage.Coverage8x8
+	paint.Coverage = c
 
 	pb := okage.NewPathBuilder()
 	pb.MoveTo(500, 20)
@@ -61,8 +67,37 @@ func fillGlyphs(b *testing.B, c okage.Coverage) {
 	}
 }
 
-func BenchmarkFillGlyphs4x4(b *testing.B) { fillGlyphs(b, okage.Coverage4x4) }
-func BenchmarkFillGlyphs8x8(b *testing.B) { fillGlyphs(b, okage.Coverage8x8) }
+func BenchmarkFillGlyphs4x4(b *testing.B)   { fillGlyphs(b, okage.Coverage4x4) }
+func BenchmarkFillGlyphs8x8(b *testing.B)   { fillGlyphs(b, okage.Coverage8x8) }
+func BenchmarkFillGlyphsExact(b *testing.B) { fillGlyphs(b, okage.CoverageExact) }
+
+// BenchmarkStrokeThin strokes the grid of thin lines of a plan with a
+// hairline, and with CoverageExact.
+func BenchmarkStrokeThin(b *testing.B)      { strokeThin(b, okage.Coverage4x4) }
+func BenchmarkStrokeThinExact(b *testing.B) { strokeThin(b, okage.CoverageExact) }
+
+// strokeThin strokes 200 thin lines, half of them at an angle, with the
+// coverage c.
+func strokeThin(b *testing.B, c okage.Coverage) {
+	b.Helper()
+	paint := okage.DefaultPaint()
+	paint.Coverage = c
+	pb := okage.NewPathBuilder()
+	for i := range 100 {
+		v := float32(i)*9.7 + 0.3
+		pb.MoveTo(10, v)
+		pb.LineTo(990, v)
+		pb.MoveTo(v, 10)
+		pb.LineTo(v+30, 990)
+	}
+	path := must(pb.Finish())
+	stroke := okage.DefaultStroke()
+	stroke.Width = 0.7
+	pixmap := must(okage.NewPixmap(1000, 1000))
+	for b.Loop() {
+		pixmap.StrokePath(path, &paint, &stroke, okage.IdentityTransform(), nil)
+	}
+}
 
 // BenchmarkStrokeAdjust strokes the grid of thin lines of a plan, with
 // stroke adjustment.
