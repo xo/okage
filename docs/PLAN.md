@@ -1120,8 +1120,9 @@ question 38 with answer 1, and D90 answers question 41 with answer 1, on
 answer 1, which D88 and D89 record, and question 42 with answer 1, which
 D98 records. On 2026-12-14 the maintainers answered question 43 with answer
 2, which D116 records. On the same day they answered question 44 with answer
-1, and D118 is decided. No question is open. The next question is question
-45.
+1, and D118 is decided. On 2026-12-23 they answered question 45
+with answer 1, which D121 records. No question is open. The next question is
+question 46.
 
 The maintainers answered questions 1 to 18 by 2026-11-10, and the decisions
 record the answers. D31 answers question 16, how two images are compared

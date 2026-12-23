@@ -1840,6 +1840,10 @@ func bl(p float64) float64 { return float64(1.2 * p) }
 // of several lines: 3pt at 10pt, which aligned and gathered of amsmath use.
 func jot(p float64) float64 { return float64(0.3 * p) }
 
+// lineskip is \lineskip of LaTeX, \normallineskip: 1pt at 10pt. It is the
+// space between two rows of a display that are taller than \baselineskip.
+func lineskip(p float64) float64 { return float64(0.1 * p) }
+
 // finishEnv lays out the rows of an environment by its kind. cst is the
 // style of the cells, and st the style in force where the environment
 // opens.
@@ -1864,13 +1868,14 @@ func (l *layout) finishEnv(n *Array, rows [][]*box, cst, st Style) *box {
 			skips: skips, skipInDepth: true})
 	// aligned and gathered take the same grid and \jot: \openup\jot of
 	// amsmath opens each row of a display by \jot. Measured with tectonic,
-	// both have one row of 12pt, the plain strut, and a pitch of 15pt.
+	// both have one row of 12pt, the plain strut, and a pitch of 15pt. A row
+	// that is taller than its strut has \lineskip more (D120).
 	case ArrayAligned:
 		return l.gridLayout(rows, gridOpts{aligns: alignedAligns(ncol), gaps: alignedGaps(ncol, p),
-			colGap: float64(p * 0.5), lead: strutLeading{baselineskip: bl(p), jot: jot(p)}, axisPx: outer, skips: skips})
+			colGap: float64(p * 0.5), lead: jotLeading{baselineskip: bl(p), lineskip: lineskip(p), jot: jot(p)}, axisPx: outer, skips: skips})
 	case ArrayGathered:
 		return l.gridLayout(rows, gridOpts{colGap: float64(p * 0.6),
-			lead: strutLeading{baselineskip: bl(p), jot: jot(p)}, axisPx: outer, skips: skips})
+			lead: jotLeading{baselineskip: bl(p), lineskip: lineskip(p), jot: jot(p)}, axisPx: outer, skips: skips})
 	// smallmatrix has no strut: it sets its own leading in \ex@ and takes the
 	// glue of §679 (amsmath.sty:1045-1047, \baselineskip6\ex@
 	// \lineskip1.5\ex@ \lineskiplimit\lineskip). \ex@ is computed at the size

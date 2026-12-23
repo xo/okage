@@ -1,6 +1,6 @@
 # D54. `Paint` takes a finer coverage and stroke adjustment
 
-Status: Decided, amends D16.
+Status: Decided, amends D16, amended by D121.
 
 ivy draws the pages of PDF, Office and ebook files with okage. A visual
 review of ivy against Cairo, MuPDF and Poppler on 2026-11-17 found three

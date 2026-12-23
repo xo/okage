@@ -171,6 +171,11 @@
 //     character before its scripts, as math_group of TeX says. So {x}^2 is
 //     x^2.
 //
+// On 2026-12-23 ivy asked for the heights of split and multline of pdfLaTeX
+// (D120). Two rows of aligned, split or gathered have \lineskip plus \jot
+// between them when one is taller than its strut, and \jot in any other
+// case. The source puts \jot between all rows.
+//
 // Later commits of go-tex/math are ported too:
 //
 //   - The \big family takes the first variant that reaches 99% of its

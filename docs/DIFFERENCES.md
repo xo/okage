@@ -200,7 +200,10 @@ okage differs from upstream only where a decision says so:
     its nominal size, `\\[length]` adds space below a row of an
     environment, `texmath.WithScriptSizes` gives the sizes of the
     scripts, as `Sizes` of the source does, and `\boldsymbol` sets the
-    Greek letters of the table of symbols in bold.
+    Greek letters of the table of symbols in bold. On 2026-12-23, D120 put
+    `\lineskip` plus `\jot` between two rows of `aligned`, `split` and
+    `gathered` when one is taller than its strut, as amsmath does. The
+    source puts `\jot` there.
 25. A glyph of a TrueType CID font of `pdf` whose text differs from the
     text of its first use takes a second CID, with its own entry in the
     ToUnicode map, where krilla marks the use with ActualText. A

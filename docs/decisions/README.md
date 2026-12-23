@@ -73,7 +73,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D51 | [webfont is a public package](D051-webfont-is-a-public-package.md) | Decided, amends D5 and D45 |
 | D52 | [typesetting is a public copy of go-text](D052-typesetting-is-a-public-copy-of-go-text.md) | Decided, amends D5, D6, D7, D9, D12 and D13, amended by D63 |
 | D53 | [Huge paths fill, and aligned images skip the pipeline](D053-huge-paths-fill-and-aligned-images-skip-the-pipeline.md) | Decided |
-| D54 | [`Paint` takes a finer coverage and stroke adjustment](D054-paint-takes-a-finer-coverage-and-stroke-adjustment.md) | Decided, amends D16 |
+| D54 | [`Paint` takes a finer coverage and stroke adjustment](D054-paint-takes-a-finer-coverage-and-stroke-adjustment.md) | Decided, amends D16, amended by D121 |
 | D55 | [Mesh gradients and the decal spread mode](D055-mesh-gradients-and-the-decal-spread-mode.md) | Decided |
 | D56 | [okage composites the transparency groups of PDF](D056-okage-composites-the-transparency-groups-of-pdf.md) | Decided |
 | D57 | [`svg` gives the faces, the clusters and the color glyphs of text](D057-svg-gives-the-faces-the-clusters-and-the-color-glyphs-of-text.md) | Decided, amends D37, amended by D118 |
@@ -97,7 +97,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D75 | [lottie draws image assets in the pixmap sink](D075-lottie-draws-image-assets-in-the-pixmap-sink.md) | Decided, amends D41, amended by D82 |
 | D76 | [The test fonts of go-text are a module of their own](D076-the-test-fonts-of-go-text-are-a-module-of-their-own.md) | Decided, amends D63 |
 | D77 | [shaping shapes a paragraph once for its lines](D077-shaping-shapes-a-paragraph-once-for-its-lines.md) | Decided, amends D70, amended by D93 |
-| D78 | [`texmath` lays out math, as a port of go-tex/math](D078-texmath-lays-out-math-as-a-port-of-go-tex-math.md) | Decided, amends D5, D7, D9 and D13, amended by D95, D113, D114, D115 and D117 |
+| D78 | [`texmath` lays out math, as a port of go-tex/math](D078-texmath-lays-out-math-as-a-port-of-go-tex-math.md) | Decided, amends D5, D7, D9 and D13, amended by D95, D113, D114, D115, D117 and D120 |
 | D79 | [lottie draws text layers, blurs and drop shadows](D079-lottie-draws-text-layers-blurs-and-drop-shadows.md) | Decided, amends D41, amended by D82, D85, D88, D94 and D108 |
 | D80 | [pdf draws a font as paths when its subset fails](D080-pdf-draws-a-font-as-paths-when-its-subset-fails.md) | Decided, amends D62 |
 | D81 | [typesetting skips repeated work in the shaper](D081-typesetting-skips-repeated-work-in-the-shaper.md) | Decided, amends D72, amended by D83 and D90 |
@@ -122,7 +122,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D100 | [svg follows the font model of read-fonts 0.46](D100-svg-follows-the-font-model-of-read-fonts-0-46.md) | Decided, amends D32, amended by D101 |
 | D101 | [typesetting normalizes as skrifa, reads long deltas and the null offsets of trak](D101-typesetting-normalizes-as-skrifa-reads-long-deltas-and-null-offsets-of-trak.md) | Decided, amends D84 and D100 |
 | D102 | [`pdf` gives a glyph a second CID for a second text](D102-pdf-gives-a-glyph-a-second-cid-for-a-second-text.md) | Decided, amends D62 |
-| D103 | [texmath sets dots, primes, accent scripts and aligned cells as TeX](D103-texmath-sets-dots-primes-accent-scripts-and-aligned-cells-as-tex.md) | Decided, amends D78, amended by D117 |
+| D103 | [texmath sets dots, primes, accent scripts and aligned cells as TeX](D103-texmath-sets-dots-primes-accent-scripts-and-aligned-cells-as-tex.md) | Decided, amends D78, amended by D117 and D120 |
 | D104 | [`pdf` links to a named destination by its name alone](D104-pdf-links-to-a-named-destination-by-its-name-alone.md) | Decided, amends D62 |
 | D105 | [roxmltree and cssselect2 allocate less for a large document](D105-roxmltree-and-cssselect2-allocate-less-for-a-large-document.md) | Decided, amends D47 and D50 |
 | D106 | [`pdf` draws glyphs as invisible text](D106-pdf-draws-glyphs-as-invisible-text.md) | Decided, amends D68 |
@@ -139,3 +139,5 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D117 | [texmath has an option for the script metrics of TeX](D117-texmath-has-an-option-for-the-script-metrics-of-tex.md) | Decided, amends D78 and D103 |
 | D118 | [`svg` ports the font resolver of usvg with the font database as its resolver](D118-svg-ports-the-font-resolver-of-usvg-with-the-font-database-as-its-resolver.md) | Decided, amends D36, D37 and D57 |
 | D119 | [A ledger follows an upstream that rewrites its history](D119-a-ledger-follows-an-upstream-that-rewrites-its-history.md) | Decided, amends D12 and D109 |
+| D120 | [texmath puts `\lineskip` between the tall rows of a display](D120-texmath-puts-lineskip-between-the-tall-rows-of-a-display.md) | Decided, amends D78 and D103 |
+| D121 | [A stroke can cover its exact part of each pixel](D121-a-stroke-can-cover-its-exact-part-of-each-pixel.md) | Decided, amends D54 |
