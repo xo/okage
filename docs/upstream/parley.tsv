@@ -1,0 +1,32 @@
+upstream	date	status	okage	note
+3725ef3f976d71d31a75c14dd2825983333f8441	2026-12-02	not-applicable		Remove some commented-out code (#1009). It removes a comment of atom.rs
+13148e365b340290e9382c5436d1df6b7e20807e	2026-12-02	pending		Make shape options be per-run instead of per-item (#998). It gives the shape options to each run, not to each item. It changes itemize.rs, shaper.rs and shaped_text.rs. It waits until resvg raises its version of parley_engine
+73daf897047c0e2fcc8bafac91f334af021c19d2	2026-12-02	not-applicable		Remove superfluous range clamp from breaker (#1010). It changes no file of parley_engine
+186d94b72d5a825042cecc2c16e4abbdfb936641	2026-12-03	not-applicable		Don't suppress optional ligatures for cursive scripts with letter spacing (#1012). It changes no file of parley_engine
+e4fb6d7c96999bb2c625a71533d5ea655fa3e1bb	2026-12-04	not-applicable		Add missing hyperlink (#1003). It changes no file of parley_engine
+8131d1b3b64cce756b3f25d95b1b42f418930aad	2026-12-04	not-applicable		Simplify line text range bookkeeping (#1008). It changes no file of parley_engine
+d07563b3713daab1a426d5de22cbe095d751020c	2026-12-04	not-applicable		Drop unnecessary guard in the breaker (#1014). It changes no file of parley_engine
+94ba5deb65b1a5206a92c45e4a9b2ab56f4741b1	2026-12-04	not-applicable		Add performance note to `Atom` (#1017). It changes a comment of atom.rs that the port does not hold
+c2accef95575ba41f80e0698c4eb07ad3b70c879	2026-12-04	not-applicable		Mention reshaping in `parley_engine`'s crate-level docs (#1015). It changes the documentation of the reshaping
+167ffa4f01819691cdf7d93c331f23ab18e1e0d0	2026-12-07	not-applicable		Remove `set_line_max_height` and `MaxHeightExceeded` yield (#1019). It changes no file of parley_engine
+25f092510ed54846bdb301f27e9431fcca1ff255	2026-12-08	not-applicable		Fully implement removed whitespace (#983). It changes no file of parley_engine
+d7ca21374b94fc404d9ea0725dcd311d9a1a7d12	2026-12-08	pending		Parley Engine: Allow features to specify a range within the run (#1013). It gives a feature a range inside a run. It changes shaper.rs and shaped_text.rs. It waits until resvg raises its version of parley_engine
+57e51ffebf4ceb457f40539b9941f769deab7673	2026-12-09	pending		Use slices for shaping boundaries, and reset grapheme segmentation in analysis (#1018). It takes the boundaries of the shaping as slices, and starts the grapheme clusters again at given places. It changes analysis.rs, itemize.rs and shaper.rs. It waits until resvg raises its version of parley_engine
+9d4e42e95c57f0d1c7afba540d38b49e2a3c60a7	2026-12-10	not-applicable		Determine shaping/segment boundaries by exact equality (#1021). It changes no file of parley_engine
+84650c77e97f5f3c8df29734f42eebac0d426072	2026-12-10	not-applicable		Compare style overrides by exact equality (#1022). It changes no file of parley_engine
+e148e35ec2ec8ee58938bbeeda6e2c799c740bdb	2026-12-10	not-applicable		perf: Speed up `Cluster::visual_offset` (#974). It changes no file of parley_engine
+5a15ec0e70c9bf94a2c515877554f06dd625d80a	2026-12-10	not-applicable		Fix comment from #974 (#1025). It changes no file of parley_engine
+2e328bbc4cba080d4bf0593ab9536149788dccbe	2026-12-16	not-applicable		fontique: give each font a unique `FontId`, trimmed version (#969). It changes no file of parley_engine
+656824d48d9d48f3cb15791a8d01c1be16612d9f	2026-12-16	not-applicable		Allow Fontique to drive external font loading (#967). It changes no file of parley_engine
+6f25de64d71c1fd9ee46dccdde0d4cec5fcc25f0	2026-12-16	pending		Don't require font coverage for default ignorable characters (#1030). It counts default ignorable characters as covered, which fontSelection.covers of svg does until then. It changes analysis.rs, cluster.rs and shaped_text.rs. It waits until resvg raises its version of parley_engine
+ba986b02d18705c198b38841a2c231a6c64024f0	2026-12-16	pending		Count characters as covered by their HarfRust-substitutes (#1031). It counts the characters that harfrust replaces as covered. It changes cluster.rs. It waits until resvg raises its version of parley_engine
+6d94d55a1ef913b5f0f1168b8cee401895d68e9e	2026-12-18	not-applicable		Implement `text-spacing-trim: trim-adjacent` for CJK (#1033). It adds a property of CJK punctuation to analysis.rs, which usvg does not read
+72c81852240145492b47a1e3e26d4717bc616920	2026-12-18	pending		perf: Promote spanning features to global (#1038). It follows d7ca213 and makes a feature that spans a run global. It changes shaper.rs. It waits until resvg raises its version of parley_engine
+7ba31ccbad73a2183ee7dd2af19b9959ccc12c24	2026-12-22	not-applicable		Remove `TextSpacingTrim::default` (#1041). It changes parlance and parley only
+c9953903745ac0b645ae1e87db9c51bb15454057	2026-12-22	not-applicable		Track point_size through reshaping (#1037). It keeps the point size for the reshaping, which usvg does not call
+c756e103ed5b96c59dcce48dd177b634dd02a332	2026-12-23	not-applicable		Move our feature names to snake_case (#1011). It renames the features of the crates
+622866969e0fb0c7725b13e75aa066dbe607a959	2026-12-23	not-applicable		Make `FamilyId::new` private (#1044). It changes no file of parley_engine
+89c8a555d1e18b9192122db3d4e24e0c1fd7127e	2026-12-23	not-applicable		fontique: Share source between fonts of a `.ttc` (#1043). It changes no file of parley_engine
+675249ecf978508b9096b0897fd2f82a5ad01f97	2026-12-23	not-applicable		Allow changing OpenType features in reshaping (#1045). It changes the reshaping, which usvg does not call
+92502dd6f556d0c370eac0e2d1006e8903948ff7	2026-12-24	not-applicable		Fix isolate pairing with PDIs inside bidi overrides (#1051). It changes bidi.rs. typesetting/bidi does its work
+6cdc8da7b7c3fb43fd90235575e3db1d8cc23a02	2026-12-24	not-applicable		Fix bidi FSI quadratic scan (#1052). It changes bidi.rs. typesetting/bidi does its work

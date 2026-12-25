@@ -23,16 +23,12 @@ okage differs from upstream only where a decision says so:
    (D30).
 6. The gamma stages give one result for every NaN. Upstream reads the bits
    of a NaN there, and they differ between x86 and ARM (D34).
-7. The fallback of text skips a character that no font draws, and goes on
-   with the characters after it. Upstream stops at that character, so the
-   characters after it get no fallback (D39). The fallback also replaces
-   whole clusters, where upstream copies glyphs one by one, so an emoji
-   sequence such as a flag falls back with the text around it (D39).
-8. The fallback of text also goes on for an emoji that the font does not
-   draw as an emoji: a character with U+FE0F without a color glyph, such as
-   "©️" in a text font, and an emoji sequence that the font draws as several
-   glyphs. Upstream falls back only for a missing glyph (D40).
-
+7. An emoji sequence takes the first font that draws it as one emoji. For
+   example, "©️" takes an emoji font, although the text font has ©. Upstream
+   takes a font that has each character of the sequence (D40, D123).
+8. For an emoji sequence, `FontResolver.SelectFallback` can get more than one
+   call for the same character, with a longer list `used` each time. Upstream
+   calls it once for each font and character (D123).
 9. `lottie` draws as ThorVG where velato differs: the opacity, the opacity
    stops, the radius and the highlight of gradients, solid layers, time
    remap, easing, spatial positions, the closing of animated shapes, the
@@ -227,7 +223,7 @@ okage differs from upstream only where a decision says so:
     `WithFontDatabaseLogger` (D118).
 
 When upstream changes the code of a difference, okage removes its own code
-and ports the change of upstream. D40 gives the steps for items 7 and 8, and
+and ports the change of upstream. D123 gives the steps for items 7 and 8, and
 D42 and D43 give them for item 9.
 
 ## Additions

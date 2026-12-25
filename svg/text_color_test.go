@@ -202,3 +202,30 @@ func TestShapeTextPresentationNoEmojiFont(t *testing.T) {
 		t.Error("HasColorGlyphs is true")
 	}
 }
+
+// TestShapeTextPresentationEmojiFont checks that a character with U+FE0F
+// takes the font that draws it with color, although the first font has the
+// character, and that the same character alone keeps the first font (D40).
+func TestShapeTextPresentationEmojiFont(t *testing.T) {
+	// The font has the letters A and B, and one of them has a bitmap.
+	const selector = "\uFE0F"
+	opts := colorFontOptions(t, "CFF-and-SBIX.otf")
+	for _, c := range []struct {
+		text  string
+		color bool
+	}{
+		{"xAx", false},
+		{"xA" + selector + "x", true},
+	} {
+		run, err := ShapeText(c.text, TextStyle{Size: 20}, opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := run.HasColorGlyphs(); got != c.color {
+			t.Errorf("%+q: HasColorGlyphs is %v, want %v", c.text, got, c.color)
+		}
+		if ids := glyphIDs(run); ids["x"] == 0 {
+			t.Errorf("%+q: x has no glyph in %v", c.text, ids)
+		}
+	}
+}

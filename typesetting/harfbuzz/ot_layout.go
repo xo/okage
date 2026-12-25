@@ -434,5 +434,8 @@ func clearSubstitutionFlags(_ *otShapePlan, _ *Font, buffer *Buffer) bool {
 func reverseGraphemes(b *Buffer) {
 	// MONOTONE_GRAPHEMES was already applied and is taken care of by _hb_grapheme_group_func.
 	// So we just check for MONOTONE_CHARACTERS here.
-	b.reverseGroups(func(_, gi2 *GlyphInfo) bool { return gi2.isContinuation() }, b.ClusterLevel == MonotoneGraphemes)
+	//
+	// okage: D123. go-text tests MonotoneGraphemes here, and HarfBuzz tests
+	// MONOTONE_CHARACTERS, as the comment says.
+	b.reverseGroups(func(_, gi2 *GlyphInfo) bool { return gi2.isContinuation() }, b.ClusterLevel == MonotoneCharacters)
 }

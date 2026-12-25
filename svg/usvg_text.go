@@ -80,10 +80,15 @@ type FontResolver interface {
 	// SelectFallback selects a face to fall back to for c, which none of the
 	// faces in used supports.
 	//
-	// used lists the faces already tried, starting with the face selected
-	// for font. The returned face should support c and match the style of
-	// that first face as closely as possible. Returning false or a face from
-	// used ends the fallback for the remaining characters.
+	// used contains the face that SelectFont returned for font. The returned
+	// face should support c and match the style of that face as closely as
+	// possible. Returning false or a face from used leaves c without a
+	// fallback.
+	//
+	// This is called at most once per font and c for each parsed tree.
+	//
+	// Port: an emoji sequence that no face so far draws as one emoji asks
+	// again, with the faces already tried in used (D40).
 	SelectFallback(c rune, font *Font, used []FontKey) (FontKey, bool)
 
 	// Load returns the data of a face returned by one of the selection
@@ -102,7 +107,7 @@ type FontResolver interface {
 //     as decoration spans).
 //  2. We convert all of the positioned glyphs into outlines.
 func convertText(text *Text, resolver FontResolver, cache *converterCache) bool {
-	textFragments, bbox, ok := layoutText(text, resolver, cache.fonts, cache.opt)
+	textFragments, bbox, ok := layoutText(text, resolver, cache.fonts, &cache.shaping, cache.opt)
 	if !ok {
 		return false
 	}

@@ -18,8 +18,9 @@ On 2026-11-29 each part of okage is in this state:
 2. The package `svg` is the port of usvg and resvg. It parses and renders
    each test file of resvg. A file without text and without a raster image
    gives the same pixels as resvg. A file with text or an image is within
-   the tolerance of D31. `svg` follows resvg up to `d08bae06` of
-   2026-12-13, with the font resolver of usvg 0.51 (D118). resvg draws the
+   the tolerance of D31. `svg` follows resvg up to `41e156d1` of
+   2026-12-24, with the font resolver of usvg 0.51 (D118) and the shaping of
+   parley_engine (D123). resvg draws the
    filters with filtra since `d950e16b`. The filter tree of `svg`
    takes the types of `filter`, and it draws each filter with `filter.Apply` (D108). The Rust
    oracle in `test/oracle` runs the kernels of filtra at the level
@@ -64,7 +65,7 @@ base commit. [UPSTREAM.md](UPSTREAM.md) gives the rules.
 | --- | --- | --- | --- |
 | [tiny-skia](https://github.com/linebender/tiny-skia) | tiny-skia 0.12.0, tiny-skia-path 0.12.0 | the root package, `path` | `3f723f61` of 2026-12-13 |
 | [strict-num](https://github.com/RazrFalcon/strict-num) | strict-num 0.1.1 | `path` | `76d36feb` of 2024-04-25 |
-| [resvg](https://github.com/linebender/resvg) | usvg 0.51.0, resvg 0.51.0 | `svg` | `d08bae06` of 2026-12-13 |
+| [resvg](https://github.com/linebender/resvg) | usvg 0.51.0, resvg 0.51.0 | `svg` | `41e156d1` of 2026-12-24 |
 | [svgtypes](https://github.com/linebender/svgtypes) | svgtypes 0.16.2 | `internal/svgtypes` | `723dad9c` of 2026-11-13 |
 | [roxmltree](https://github.com/RazrFalcon/roxmltree) | roxmltree 0.21.3 | `roxmltree` | `0aa28fcc` of 2026-12-11 |
 | [simplecss](https://github.com/linebender/simplecss) | simplecss 0.2.2 | `internal/simplecss` | none yet, see the ledger |
@@ -83,3 +84,4 @@ base commit. [UPSTREAM.md](UPSTREAM.md) gives the rules.
 | [write-fonts](https://github.com/googlefonts/fontations) | write-fonts 0.56.0 | `internal/subsetter` | `2d0832d1` of 2026-11-12 |
 | [filtra](https://github.com/LaurenzV/filtra) | filtra 0.1.1, filtra_types 0.1.1, filtra_core 0.1.1, filtra_kernels 0.1.1 | `filter` | `5329a3a2` of 2026-12-06 |
 | [go-tex-math](https://github.com/go-tex/math) | github.com/go-tex/math v0.50.0+11 | `texmath`, `texmath/stixtwomath`, `typesetting/font` | `88d2a065` of 2026-12-10 |
+| [parley](https://github.com/linebender/parley) | parley_engine 0.14.0 | `internal/parley` | `3725ef3f` of 2026-12-02 |

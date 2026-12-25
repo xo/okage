@@ -1,6 +1,9 @@
 # D39. Text falls back past a missing character, and `ShapeText` draws color glyphs
 
-Status: Decided, amends D37, amended by D40.
+Status: Decided, amends D37, amended by D40 and D123.
+
+On 2026-12-25 D123 replaced items 1 to 3 with the code of resvg `41e156d1`,
+which gives a font to each grapheme cluster. Items 4 to 7 still apply.
 
 zuzu draws text with `Renderer.ShapeText` (D37), and it wants color emoji from
 a fallback font. Two faults blocked that:

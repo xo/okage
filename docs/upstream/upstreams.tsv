@@ -20,3 +20,4 @@ write-fonts	https://github.com/googlefonts/fontations	upstream/write-fonts	write
 xmp-writer	https://github.com/LaurenzV/xmp-writer	upstream/xmp-writer	xmp-writer 0.3.4	internal/xmpwriter	port	9498ae2b2ab874c11c22edb9e393470584e419c8	0cf5bae7520baddae7779e58f0fdff6e1cef199b
 go-tex-math	https://github.com/go-tex/math	upstream/go-tex-math	github.com/go-tex/math v0.50.0+11	texmath, texmath/stixtwomath, typesetting/font	port	6a6d2729f3b41117158da5b67fbaf3dbce2d84aa	88d2a065ae3095c8105e162d47015c5af89cf36c
 filtra	https://github.com/LaurenzV/filtra	upstream/filtra	filtra 0.1.1, filtra_types 0.1.1, filtra_core 0.1.1, filtra_kernels 0.1.1	filter	port	3ed2551c551a0e4aa8f36ca6e7d44e3d3ffbdf61	5329a3a2b60088b61c7985c90cc4e1b05fe54b9b
+parley	https://github.com/linebender/parley	upstream/parley	parley_engine 0.14.0	internal/parley	subset	030e8f77d21a23591412c9b77d22d2c48cf65e40	3725ef3f976d71d31a75c14dd2825983333f8441

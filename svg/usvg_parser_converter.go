@@ -76,7 +76,8 @@ func (s *converterState) clone() *converterState {
 
 // converterCache is Cache in usvg src/parser/converter.rs.
 type converterCache struct {
-	fonts *fontCache
+	fonts   *fontCache
+	shaping shapingContext
 
 	clipPaths map[string]*ClipPath
 	masks     map[string]*Mask

@@ -26,8 +26,8 @@ integration tests of upstream pass, and the Rust oracle gives the same bytes
 on each random scene with no cubic curve. okage has no speed target, and work
 that makes it faster is always welcome (D35, D96). `svg` holds the port of
 usvg and resvg, with the layout of text on go-text (D9), up to the commit
-`d08bae06` of resvg of 2026-12-13. The maintainers accepted the decisions D1
-to D122. The package `html` parses
+`41e156d1` of resvg of 2026-12-24. The maintainers accepted the decisions D1
+to D123. The package `html` parses
 and lays out the HTML-like labels of Graphviz, with `dot` as its oracle
 (D38). It also parses HTML documents, as
 a port of tinyhtml5 (D49). The package `lottie` is the port of
@@ -77,7 +77,7 @@ every other agent read the same rules. Edit this file, not `CLAUDE.md`.
 | writing arithmetic on a `float32` or a `float64` anywhere | "The same bytes in every build" in [docs/PLAN.md](docs/PLAN.md), then D16 and D71 |
 | writing code that a user imports, with TinyGo in mind | D25, and "TinyGo" in [docs/PLAN.md](docs/PLAN.md) |
 | adding an outside package | D6 |
-| working on images, text or fonts in `svg` | D7, D9, D32, D36, D37, D39, D40, D45, D46, D57, D61, D100, D101 and D118 |
+| working on images, text or fonts in `svg` | D7, D9, D32, D36, D37, D39, D40, D45, D46, D57, D61, D100, D101, D118 and D123 |
 | working on the HTML-like labels of Graphviz in `html` | D38 |
 | working on the parser of HTML documents in `html` | D49, then D38 |
 | working on the CSS parser of `tinycss2` or the selectors of `cssselect2` | D50, D61 and D105 |
@@ -114,7 +114,7 @@ A bare number, such as D3, names a decision of this repository, in
 `docs/decisions/`. A decision of another repository names that repository,
 such as dbmeta D110 or transit D30. An open question has a number, and it is
 at the end of `docs/PLAN.md` until the maintainers answer it. The numbers do
-not repeat. Question 46 is open, and the next question is question 47.
+not repeat. No question is open, and the next question is question 47.
 
 ## Hard rules
 
@@ -238,8 +238,8 @@ D5 sets the layout of the code. The repository holds these files:
 | `docs/images/` | the images of the examples of `README.md`, which `test/readme` draws |
 | `docs/decisions/` | the decisions, one file each, with an index |
 | `docs/upstream/upstreams.tsv` | the list of upstream repositories, with the base commit and the matched commit of each (D12) |
-| `docs/upstream/<repository>.tsv` | the ledger of the commits of one upstream after its base commit (D12). Each upstream of `upstreams.tsv` has one, such as `tiny-skia.tsv`, `resvg.tsv`, `tinyhtml5.tsv`, `tinycss2.tsv`, `cssselect2.tsv`, `typesetting.tsv`, `krilla.tsv`, `pdf-writer.tsv`, `subsetter.tsv`, `siphasher.tsv`, `write-fonts.tsv`, `xmp-writer.tsv`, `go-tex-math.tsv` and `filtra.tsv` |
-| `upstream/<repository>/` | the upstream checkouts, which git ignores (D11). For example, `upstream/tiny-skia/`, `upstream/resvg/`, `upstream/tinyhtml5/`, `upstream/tinycss2/`, `upstream/cssselect2/`, `upstream/typesetting/`, `upstream/krilla/`, `upstream/pdf-writer/`, `upstream/subsetter/`, `upstream/siphasher/`, `upstream/write-fonts/`, `upstream/xmp-writer/`, `upstream/go-tex-math/` and `upstream/filtra/` (D49, D50, D52, D62, D78, D99, D108) |
+| `docs/upstream/<repository>.tsv` | the ledger of the commits of one upstream after its base commit (D12). Each upstream of `upstreams.tsv` has one, such as `tiny-skia.tsv`, `resvg.tsv`, `tinyhtml5.tsv`, `tinycss2.tsv`, `cssselect2.tsv`, `typesetting.tsv`, `krilla.tsv`, `pdf-writer.tsv`, `subsetter.tsv`, `siphasher.tsv`, `write-fonts.tsv`, `xmp-writer.tsv`, `go-tex-math.tsv`, `filtra.tsv` and `parley.tsv` |
+| `upstream/<repository>/` | the upstream checkouts, which git ignores (D11). For example, `upstream/tiny-skia/`, `upstream/resvg/`, `upstream/tinyhtml5/`, `upstream/tinycss2/`, `upstream/cssselect2/`, `upstream/typesetting/`, `upstream/krilla/`, `upstream/pdf-writer/`, `upstream/subsetter/`, `upstream/siphasher/`, `upstream/write-fonts/`, `upstream/xmp-writer/`, `upstream/go-tex-math/`, `upstream/filtra/` and `upstream/parley/` (D49, D50, D52, D62, D78, D99, D108, D123) |
 
 When code exists, the code goes here:
 

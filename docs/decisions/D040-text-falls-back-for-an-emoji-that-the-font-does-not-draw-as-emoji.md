@@ -1,6 +1,10 @@
 # D40. Text falls back for an emoji that the font does not draw as an emoji
 
-Status: Decided, amends D39.
+Status: Decided, amends D39, amended by D123.
+
+On 2026-12-25 D123 replaced the ranks of items 1 and 4 to 6 with one rule in
+the font selection of resvg `41e156d1`. Items 2, 3 and 7 still apply, and
+D123 holds the steps for the next change of upstream.
 
 After D39, a grapheme cluster falls back only when the font has a missing
 glyph for it. A grapheme cluster is what a reader sees as one character, such

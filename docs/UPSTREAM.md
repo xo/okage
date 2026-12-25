@@ -60,6 +60,10 @@ filters of `filter` (D108). Its row covers the four crates of its
 workspace. Its base commit is `3ed2551c`, the head of main on 2026-11-29.
 The base port was done on 2026-11-29, so its column `matched` holds the
 same commit.
+parley came on 2026-12-25, for the shaping of text of `svg` (D123). Its base
+commit is `030e8f77`, the tag `v0.14.0`, which is the version that resvg
+takes. The base port is done, and the column `matched` holds the last commit
+before the first `pending` one.
 
 ## The checkouts
 
@@ -381,6 +385,30 @@ on 2026-11-18.
 | `Cargo.toml`, `COPYING`, `LICENSE-*` | none | Review |
 | everything else | none | Not applicable |
 
+### parley
+
+The port is in `internal/parley`, and it holds only the part of parley_engine
+that usvg calls (D123). `typesetting` takes the place of the crates under
+parley_engine and of its module `bidi`. The repository also holds the crates
+parley and fontique, which usvg does not call.
+
+| Upstream path | okage path | Rule |
+| --- | --- | --- |
+| `parley_engine/src/analysis.rs`, `parley_engine/src/analyzer.rs` | `internal/parley/analysis.go` | Port, for the properties that the shaper reads |
+| `parley_engine/src/itemize.rs` | `internal/parley/itemize.go` | Port |
+| `parley_engine/src/shape/cluster.rs` | `internal/parley/cluster.go` | Port, without the kinds of whitespace |
+| `parley_engine/src/shape/shaper.rs` | `internal/parley/shaper.go` | Port |
+| `parley_engine/src/glyph.rs`, `parley_engine/src/shape/shaped_text.rs`, `parley_engine/src/shape/data.rs`, `parley_engine/src/shape/atom.rs` | `internal/parley/shaped_text.go` | Port, for the parts that usvg reads |
+| the tests in these files | `internal/parley/parley_test.go` | Port, for the code that the package holds |
+| `parley_engine/src/lib.rs`, `parley_engine/README.md` | `internal/parley/doc.go` | Review |
+| `parley_engine/src/bidi.rs` | none | Not applicable. `typesetting/bidi` does the work |
+| `parley_engine/src/shape/reshape.rs` | none | Not applicable. usvg does not break lines |
+| `parley_data/**`, `parley_emoji/**`, `parlance/**` | none | Not applicable. `typesetting` holds the data of Unicode |
+| everything else | none | Not applicable |
+
+A commit that changes a file with the rule Port stays `pending` until resvg
+raises its version of parley_engine.
+
 ### xmp-writer
 
 The port is in `internal/xmpwriter`, and it holds the whole crate, with
@@ -607,9 +635,8 @@ new commit as it arrives, as "The ledger" below says.
    A deliberate difference from upstream replaces some Rust code, and its
    Go code has a comment that starts with "Port:" and names its decision. If
    the diff changes such code, read the section "When upstream changes" of
-   that decision, and follow it. For example, D40 says that okage removes the
-   fallback of D39 and D40 when upstream changes the fallback of
-   `shape_text`.
+   that decision, and follow it. For example, D123 says when okage removes
+   its rule for the font of an emoji sequence.
 
 9. Run every test, as "Before you stage" in [`AGENTS.md`](../AGENTS.md) says,
    in the scalar build and in the SIMD build. Every test must pass.
@@ -702,7 +729,7 @@ The rows of the commits that left it are deleted. A new commit with the
 same patch as a deleted row keeps the status and the okage commit of that
 row, and its note names the old hash (D119).
 
-On 2026-12-25 twenty ledgers exist:
+On 2026-12-25 twenty-one ledgers exist:
 
 1. `tiny-skia.tsv` holds the three commits after `v0.12.0`. `88c65f6e`
    renames a function in `examples/pattern.rs`, and it is `ported`, because
@@ -739,11 +766,10 @@ On 2026-12-25 twenty ledgers exist:
    without text, so they are `not-applicable`. `f0a35db1` replaces fontdb
    with the trait `FontResolver`, and `65db651c` changes that trait. The
    maintainers chose to port both and to drop the old font API of `svg`, and
-   okage ported them in one commit (D118). The column `matched` is
-   `d08bae06`, and the Rust oracle links resvg at `d08bae06`. On 2026-12-25
+   okage ported them in one commit (D118). On 2026-12-25
    the ledger holds `41e156d1` of 2026-12-24 too, which shapes text with the
-   crate parley_engine. It is `pending` until the maintainers answer question
-   46 of `PLAN.md`, so the column `matched` stays `d08bae06`.
+   crate parley_engine. It is `ported` (D123). The column `matched` is
+   `41e156d1`, and the Rust oracle links resvg at `41e156d1`.
 3. `strict-num.tsv` holds the 7 commits after the base commit. None of them
    changes code that okage ports, so each one is `not-applicable`, and the
    column `matched` is `76d36feb`.
@@ -918,6 +944,11 @@ On 2026-12-25 twenty ledgers exist:
     `654e51af` changes only the CI. `dd701e9d` changes the compact output,
     and it is `pending` until krilla moves to the new branch. The column
     `matched` is `0cf5bae7`.
+14. `parley.tsv` starts at the tag `v0.14.0`, which is `030e8f77` (D123).
+    On 2026-12-25 it holds the 31 commits after it, up to `6cdc8da7` of
+    2026-12-24. 6 change code that `internal/parley` holds, so they are
+    `pending` until resvg raises its version of parley_engine. The other 25
+    are `not-applicable`. The column `matched` is `3725ef3f`.
 
 ## A difference from upstream
 
@@ -929,4 +960,4 @@ it.
 When upstream later implements the same thing, okage follows upstream. It
 removes its own code and ports the commit of upstream, as step 8 of the
 steps above says. A decision for a difference that upstream can fix has a
-section "When upstream changes" with the steps, as D40 has.
+section "When upstream changes" with the steps, as D123 has.

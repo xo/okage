@@ -36,12 +36,27 @@ import (
 // Port: opt holds the logger (D20).
 type fontCache struct {
 	resolved fontsCache
+	// fallbacks holds the fallback of each character for each Font, by
+	// Font.key. A nil value is None.
+	fallbacks map[string]map[rune]*resolvedFont
+	// emojis holds the font that draws an emoji sequence for a Font. A nil
+	// value is None.
+	//
+	// Port: usvg has no such field. The fallback of D40 uses it.
+	emojis map[emojiKey]*resolvedFont
 	// `None` marks faces that failed to load, so they are not requested again.
 	//
 	// Port: a nil value is None.
 	loaded map[FontKey]*loadedFont
 	used   map[FontKey]struct{}
 	opt    *options
+}
+
+// emojiKey is the key of fontCache.emojis: the Font.key of the text, and an
+// emoji sequence.
+type emojiKey struct {
+	font string
+	text string
 }
 
 // loadedFont is LoadedFont in usvg src/text/cache.rs.
@@ -96,10 +111,12 @@ type bitmapImage struct {
 // src/text/cache.rs.
 func newFontCache(opt *options) *fontCache {
 	return &fontCache{
-		resolved: fontsCache{},
-		loaded:   map[FontKey]*loadedFont{},
-		used:     map[FontKey]struct{}{},
-		opt:      opt,
+		resolved:  fontsCache{},
+		fallbacks: map[string]map[rune]*resolvedFont{},
+		emojis:    map[emojiKey]*resolvedFont{},
+		loaded:    map[FontKey]*loadedFont{},
+		used:      map[FontKey]struct{}{},
+		opt:       opt,
 	}
 }
 
@@ -251,6 +268,13 @@ func newLoadedFont(data FontData) (*loadedFont, bool) {
 		svg:         map[GlyphID]Node{},
 		raster:      map[GlyphID]*bitmapImage{},
 	}, true
+}
+
+// covers is LoadedFont::covers in usvg src/text/cache.rs. It reports if the
+// font maps c to a glyph.
+func (l *loadedFont) covers(c rune) bool {
+	_, ok := l.pf.font.NominalGlyph(c)
+	return ok
 }
 
 // instance is LoadedFont::instance in usvg src/text/cache.rs.

@@ -1,6 +1,6 @@
 # D7. Each crate has a policy: port, subset, replace or none
 
-Status: Decided, amended by D41, D45, D48, D52, D62 and D78.
+Status: Decided, amended by D41, D45, D48, D52, D62, D78 and D123.
 
 Each crate that tiny-skia, usvg and resvg use has one policy:
 
@@ -50,3 +50,6 @@ replace on 2026-11-09.
 
 D52 adds a fifth policy, copy, and replaces the crates of text with
 `typesetting`, the copy of go-text in okage.
+
+D123 adds the crate `parley_engine` of usvg with the policy subset, in
+`internal/parley`. usvg no longer uses `harfrust` and `unicode-bidi` itself.

@@ -8,10 +8,8 @@ package svg
 import (
 	"encoding/binary"
 	"fmt"
-	"iter"
 	"math"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -22,6 +20,7 @@ import (
 	"github.com/xo/okage/typesetting/harfbuzz"
 	"github.com/xo/okage/typesetting/language"
 
+	"github.com/xo/okage/internal/parley"
 	"github.com/xo/okage/internal/wide"
 	"github.com/xo/okage/kurbo"
 	"github.com/xo/okage/path"
@@ -29,11 +28,10 @@ import (
 
 // This file ports usvg src/text/layout.rs.
 //
-// Port: go-text takes the place of the crates of text (D9). The package
-// harfbuzz of go-text is
-// harfrust, the package bidi of go-text is unicode-bidi, the package language
-// of go-text is unicode-script, and the table of usvg_text_orientation.go is
-// unicode-vo. The metrics of skrifa are read from the tables of the font,
+// Port: internal/parley takes the place of the crate parley_engine (D123).
+// go-text takes the place of the other crates of text (D9). The package
+// language of go-text is unicode-script, and the table of
+// usvg_text_orientation.go is unicode-vo. The metrics of skrifa are read from the tables of the font,
 // which go-text loads, by the rules of skrifa.
 
 // PositionedGlyph is PositionedGlyph in usvg src/text/layout.rs. It is a
@@ -77,8 +75,8 @@ func (g *PositionedGlyph) Transform() Transform {
 
 	return g.spanTs.
 		PreConcat(g.clusterTs).
-		PreConcat(path.TransformFromScale(sx, sx)).
-		PreConcat(g.glyphTs)
+		PreConcat(g.glyphTs).
+		PreConcat(path.TransformFromScale(sx, sx))
 }
 
 // OutlineTransform is PositionedGlyph::outline_transform in usvg
@@ -220,8 +218,13 @@ func clonePath(p *Path) *Path {
 }
 
 // glyphCluster is GlyphCluster in usvg src/text/layout.rs.
+//
+// Port: byteIdx is the byte of the text at which the cluster starts. Only
+// TextRun.Clusters reads it (D57).
 type glyphCluster struct {
-	byteIdx           byteIndex
+	charIdx           int
+	spanIdx           int
+	byteIdx           int
 	codepoint         rune
 	width             float32
 	advance           float32
@@ -260,6 +263,7 @@ func layoutText(
 	textNode *Text,
 	resolver FontResolver,
 	fonts *fontCache,
+	shaping *shapingContext,
 	opt *options,
 ) ([]Span, NonZeroRect, bool) {
 	for i := range textNode.chunks {
@@ -310,7 +314,7 @@ func layoutText(
 			x, y = 0.0, 0.0
 		}
 
-		clusters := processChunk(chunk, resolver, fonts, opt)
+		clusters := processChunk(chunk, resolver, fonts, shaping, opt)
 		if len(clusters) == 0 {
 			charOffset += utf8.RuneCountInString(chunk.text)
 			continue
@@ -344,7 +348,7 @@ func layoutText(
 				continue
 			}
 
-			decorationSpans := collectDecorationSpans(span, clusters)
+			decorationSpans := collectDecorationSpans(j, clusters)
 
 			spanTs := textTs
 			spanTs = spanTs.PreTranslate(x, y)
@@ -420,7 +424,7 @@ func layoutText(
 				fill.rule = FillRuleNonZero
 			}
 
-			if spanFragments, spanBBox, ok := convertSpan(span, clusters, spanTs); ok {
+			if spanFragments, spanBBox, ok := convertSpan(j, clusters, spanTs); ok {
 				bbox = bbox.expand(bboxFromNonZeroRect(spanBBox))
 
 				var positionedGlyphs []PositionedGlyph
@@ -478,7 +482,7 @@ func layoutText(
 
 // convertSpan is convert_span in usvg src/text/layout.rs.
 func convertSpan(
-	span *TextSpan,
+	spanIdx int,
 	clusters []glyphCluster,
 	textTs Transform,
 ) ([]glyphCluster, NonZeroRect, bool) {
@@ -487,7 +491,7 @@ func convertSpan(
 
 	for i := range clusters {
 		cluster := &clusters[i]
-		if !cluster.visible || !spanContains(span, cluster.byteIdx) {
+		if !cluster.visible || cluster.spanIdx != spanIdx {
 			continue
 		}
 
@@ -528,7 +532,7 @@ func convertSpan(
 
 // collectDecorationSpans is collect_decoration_spans in usvg
 // src/text/layout.rs.
-func collectDecorationSpans(span *TextSpan, clusters []glyphCluster) []decorationSpan {
+func collectDecorationSpans(spanIdx int, clusters []glyphCluster) []decorationSpan {
 	var spans []decorationSpan
 
 	started := false
@@ -537,7 +541,7 @@ func collectDecorationSpans(span *TextSpan, clusters []glyphCluster) []decoratio
 
 	for i := range clusters {
 		cluster := &clusters[i]
-		if spanContains(span, cluster.byteIdx) {
+		if cluster.spanIdx == spanIdx {
 			if started && cluster.hasRelativeShift {
 				started = false
 				spans = append(spans, decorationSpan{width, transform})
@@ -676,7 +680,6 @@ type shiftXY struct {
 // src/text/layout.rs.
 func resolveRelativeShifts(
 	text *Text,
-	chunk *TextChunk,
 	offset int,
 	clusters []glyphCluster,
 ) ([]shiftXY, []int) {
@@ -687,13 +690,13 @@ func resolveRelativeShifts(
 		logicalOrder[i] = i
 	}
 	slices.SortStableFunc(logicalOrder, func(a, b int) int {
-		return clusters[a].byteIdx.value() - clusters[b].byteIdx.value()
+		return clusters[a].charIdx - clusters[b].charIdx
 	})
 
 	shifts := make([]shiftXY, len(clusters))
 	var shiftX, shiftY float32
 	for _, i := range logicalOrder {
-		cp := offset + clusters[i].byteIdx.codePointAt(chunk.text)
+		cp := offset + clusters[i].charIdx
 		shiftX += f32At(text.dx, cp)
 		shiftY += f32At(text.dy, cp)
 		shifts[i] = shiftXY{shiftX, shiftY}
@@ -719,7 +722,7 @@ func resolveClustersPositionsHorizontal(
 	writingMode WritingMode,
 	clusters []glyphCluster,
 ) (float32, float32) {
-	shifts, logicalOrder := resolveRelativeShifts(text, chunk, offset, clusters)
+	shifts, logicalOrder := resolveRelativeShifts(text, offset, clusters)
 	first := logicalOrder[0]
 	last := logicalOrder[len(logicalOrder)-1]
 
@@ -752,7 +755,7 @@ func resolveClustersPositionsHorizontal(
 
 	for i := range clusters {
 		cluster := &clusters[i]
-		cp := offset + cluster.byteIdx.codePointAt(chunk.text)
+		cp := offset + cluster.charIdx
 
 		cluster.transform = cluster.transform.PreTranslate(x+shifts[i].x, shifts[i].y)
 
@@ -829,7 +832,7 @@ func resolveClustersPositionsPath(
 	var lastX float32
 	var lastY float32
 
-	shifts, _ := resolveRelativeShifts(text, chunk, charOffset, clusters)
+	shifts, _ := resolveRelativeShifts(text, charOffset, clusters)
 
 	// In the text path mode, chunk's x/y coordinates provide an additional offset along the path.
 	// The X coordinate is used in a horizontal mode, and Y in vertical.
@@ -870,13 +873,12 @@ func resolveClustersPositionsPath(
 		cluster.transform = cluster.transform.PreTranslate(x-halfWidth, y)
 		cluster.transform = cluster.transform.PreRotateAt(angle, halfWidth, 0.0)
 
-		cp := charOffset + cluster.byteIdx.codePointAt(chunk.text)
+		cp := charOffset + cluster.charIdx
 
 		var baselineShift float32
-		if span, ok := chunkSpanAt(chunk, cluster.byteIdx); ok {
-			if font, ok := fontsCache[span.font.key()]; ok {
-				baselineShift = -resolveBaseline(span, font, writingMode)
-			}
+		span := &chunk.spans[cluster.spanIdx]
+		if font, ok := fontsCache[span.font.key()]; ok {
+			baselineShift = -resolveBaseline(span, font, writingMode)
 		}
 
 		// Shift only by `dy` since we already applied `dx`
@@ -1065,144 +1067,493 @@ func collectNormals(
 	return normals
 }
 
+// shapingContext is ShapingContext in usvg src/text/layout.rs. It holds the
+// memory that the shaping of each chunk uses again.
+type shapingContext struct {
+	analyzer parley.Analyzer
+	analysis parley.Analysis
+	shaper   parley.Shaper
+	shaped   parley.ShapedText
+}
+
+// spanShapeOptions is SpanShapeOptions in usvg src/text/layout.rs. Spans with
+// equal options are shaped together.
+//
+// Port: language is the language of ShapeText, which upstream does not have
+// (D57).
+type spanShapeOptions struct {
+	fontSize   float32
+	features   []harfbuzz.Feature
+	variations []FontVariation
+	language   string
+}
+
+// newSpanShapeOptions is SpanShapeOptions::new in usvg src/text/layout.rs.
+func newSpanShapeOptions(span *TextSpan) spanShapeOptions {
+	feature := func(tag [4]byte, value uint32) harfbuzz.Feature {
+		return harfbuzz.Feature{
+			Tag: ot.NewTag(tag[0], tag[1], tag[2], tag[3]), Value: value,
+			Start: harfbuzz.FeatureGlobalStart, End: harfbuzz.FeatureGlobalEnd,
+		}
+	}
+
+	var features []harfbuzz.Feature
+	if span.smallCaps {
+		features = append(features, feature([4]byte{'s', 'm', 'c', 'p'}, 1))
+	}
+	if !span.applyKerning {
+		features = append(features, feature([4]byte{'k', 'e', 'r', 'n'}, 0))
+	}
+	for _, f := range span.fontFeatures {
+		features = append(features, feature(f.Tag, min(f.Value, math.MaxUint16)))
+	}
+
+	fontSize := span.fontSize.Get()
+	return spanShapeOptions{
+		fontSize:   fontSize,
+		features:   features,
+		variations: withOpticalSizing(span.font.variations, span.fontOpticalSizing, fontSize),
+		language:   span.language,
+	}
+}
+
+// equal is the derived PartialEq for SpanShapeOptions in usvg
+// src/text/layout.rs.
+func (o *spanShapeOptions) equal(p *spanShapeOptions) bool {
+	return o.fontSize == p.fontSize && o.language == p.language &&
+		slices.Equal(o.features, p.features) && slices.Equal(o.variations, p.variations)
+}
+
+// shapeOptions is SpanShapeOptions::shape_options in usvg
+// src/text/layout.rs.
+func (o *spanShapeOptions) shapeOptions() parley.ShapeOptions {
+	opts := parley.ShapeOptions{FontSize: o.fontSize, PointSize: o.fontSize, Features: o.features}
+	if o.language != "" {
+		opts.Language = language.NewLanguage(o.language)
+	}
+	return opts
+}
+
+// chunkAtom is an atom of the text of a chunk: its run, and the bidi level
+// that orders it.
+type chunkAtom struct {
+	run   *parley.ShapedRun
+	font  *resolvedFont
+	atom  parley.Atom
+	level bidi.Level
+}
+
 // processChunk is process_chunk in usvg src/text/layout.rs. It converts a
-// text chunk into a list of outlined clusters.
+// text chunk into a list of clusters in visual order, each at the position
+// 0x0.
 //
-// This function will do the BIDI reordering, text shaping and glyphs outlining,
-// but not the text layouting. So all clusters are in the 0x0 position.
-//
-//nolint:dupword // the comments of upstream
+// Port: opt holds the logger (D20).
 func processChunk(
 	chunk *TextChunk,
 	resolver FontResolver,
 	fonts *fontCache,
+	ctx *shapingContext,
 	opt *options,
 ) []glyphCluster {
-	// The way this function works is a bit tricky.
-	//
-	// The first problem is BIDI reordering.
-	// We cannot shape text span-by-span, because glyph clusters are not guarantee to be continuous.
-	//
-	// For example:
-	// <text>Hel<tspan fill="url(#lg1)">lo של</tspan>ום.</text>
-	//
-	// Would be shaped as:
-	// H e l l o   ש ל  ו  ם .   (characters)
-	// 0 1 2 3 4 5 12 10 8 6 14  (cluster indices in UTF-8)
-	//       ---         ---     (green span)
-	//
-	// As you can see, our continuous `lo של` span was split into two separated one.
-	// So our 3 spans: black - green - black, become 5 spans: black - green - black - green - black.
-	// If we shape `Hel`, then `lo של` an then `ום` separately - we would get an incorrect output.
-	// To properly handle this we simply shape the whole chunk.
-	//
-	// But this introduces another issue - what to do when we have multiple fonts?
-	// The easy solution would be to simply shape text with each font,
-	// where the first font output is used as a base one and all others overwrite it.
-	// This way in case of:
-	// <text font-family="Arial">Hello <tspan font-family="Helvetica">world</tspan></text>
-	// we would replace Arial glyphs for `world` with Helvetica one. Pretty simple.
-	//
-	// Well, it would work most of the time, but not always.
-	// This is because different fonts can produce different amount of glyphs for the same text.
-	// The most common example are ligatures. Some fonts can shape `fi` as two glyphs `f` and `i`,
-	// but some can use `ﬁ` (U+FB01) instead.
-	// Meaning that during merging we have to overwrite not individual glyphs, but clusters.
+	text := chunk.text
+	if text == "" {
+		return nil
+	}
 
-	// Glyph splitting assigns distinct glyphs to the same index in the original text, we need to
-	// store previously used indices to make sure we do not re-use the same index while overwriting
-	// span glyphs.
-	positions := map[int]struct{}{}
-
-	var glyphs []glyph
+	spanOptions := make([]spanShapeOptions, len(chunk.spans))
+	styles := make([]fontStyle, len(chunk.spans))
+	var defaultFont *resolvedFont
 	for i := range chunk.spans {
 		span := &chunk.spans[i]
-		font, ok := fonts.resolved[span.font.key()]
-		if !ok {
+		spanOptions[i] = newSpanShapeOptions(span)
+		key := span.font.key()
+		styles[i] = fontStyle{
+			font:     &span.font,
+			fontKey:  key,
+			options:  &spanOptions[i],
+			resolved: fonts.resolved[key],
+		}
+		if defaultFont == nil {
+			defaultFont = styles[i].resolved
+		}
+	}
+	if defaultFont == nil {
+		return nil
+	}
+
+	styleIndices := make([]uint16, 0, len(text))
+	var items []parley.Item
+	var itemOptions *spanShapeOptions
+	for i := range chunk.spans {
+		span := &chunk.spans[i]
+		// Port: the shaper of upstream panics on an empty item.
+		if span.start == span.end {
 			continue
 		}
-
-		tmpGlyphs := shapeText(
-			chunk.text,
-			font,
-			span.smallCaps,
-			span.applyKerning,
-			span.fontFeatures,
-			span.language,
-			&span.font,
-			span.fontSize.Get(),
-			span.fontOpticalSizing,
-			resolver,
-			fonts,
-			opt,
-		)
-
-		// Do nothing with the first run.
-		if len(glyphs) == 0 {
-			glyphs = tmpGlyphs
-			continue
+		if i > math.MaxUint16 {
+			opt.warnf("Text chunks with more than 65536 spans are not supported.")
+			return nil
+		}
+		for range text[span.start:span.end] {
+			styleIndices = append(styleIndices, uint16(i))
 		}
 
-		clear(positions)
-
-		// Overwrite span's glyphs.
-		for next := 0; next < len(tmpGlyphs); {
-			newGlyph := tmpGlyphs[next]
-			next++
-			if !spanContains(span, newGlyph.byteIdx) {
-				continue
-			}
-
-			idx := slices.IndexFunc(glyphs, func(g glyph) bool { return g.byteIdx == newGlyph.byteIdx })
-			if idx < 0 {
-				continue
-			}
-			if _, used := positions[idx]; used {
-				continue
-			}
-
-			positions[idx] = struct{}{}
-
-			prevClusterLen := glyphs[idx].clusterLen
-			if prevClusterLen < newGlyph.clusterLen {
-				// If the new font represents the same cluster with fewer glyphs
-				// then remove remaining glyphs.
-				for range newGlyph.clusterLen - 1 {
-					// Port: Vec::remove panics on an index out of bounds.
-					if idx+1 >= len(glyphs) {
-						panic(fmt.Sprintf("removal index (is %d) should be < len (is %d)", idx+1, len(glyphs)))
-					}
-					glyphs = slices.Delete(glyphs, idx+1, idx+2)
-				}
-			} else if prevClusterLen > newGlyph.clusterLen {
-				// If the new font represents the same cluster with more glyphs
-				// then insert them after the current one.
-				for j := 1; j < prevClusterLen; j++ {
-					if next < len(tmpGlyphs) {
-						g := tmpGlyphs[next]
-						next++
-						glyphs = slices.Insert(glyphs, idx+j, g)
-					}
-				}
-			}
-
-			glyphs[idx] = newGlyph
+		charEnd := len(styleIndices)
+		if len(items) != 0 && itemOptions.equal(&spanOptions[i]) {
+			items[len(items)-1].CharEnd = charEnd
+		} else {
+			itemOptions = &spanOptions[i]
+			items = append(items, parley.Item{CharEnd: charEnd, Options: itemOptions.shapeOptions()})
 		}
 	}
 
-	// Convert glyphs to clusters.
-	var clusters []glyphCluster
-	for rng, byteIdx := range glyphClusters(glyphs) {
-		if span, ok := chunkSpanAt(chunk, byteIdx); ok {
-			clusters = append(clusters, formGlyphClusters(
-				glyphs[rng[0]:rng[1]],
-				chunk.text,
-				span.fontSize.Get(),
-			))
+	ctx.analyzer.Analyze(text, &ctx.analysis)
+
+	selection := fontSelection{
+		styles:      styles,
+		defaultFont: defaultFont,
+		resolver:    resolver,
+		fonts:       fonts,
+	}
+	shaped := &ctx.shaped
+	ctx.shaper.ShapeText(&ctx.analysis, styleIndices, items, &selection, shaped)
+
+	var atoms []chunkAtom
+	runs := shaped.Runs()
+	for i := range runs {
+		run := &runs[i]
+		font := selection.chosenFont(shaped.StyleIndex(run.Start), run.Font)
+		for _, atom := range shaped.Atoms(run) {
+			atoms = append(atoms, chunkAtom{run: run, font: font, atom: atom, level: run.Level})
 		}
+	}
+
+	// UAX #9 L1: whitespace at the end of a line takes the paragraph level.
+	for i := len(atoms) - 1; i >= 0; i-- {
+		if !shaped.IsBidiResetAtLineEnd(atoms[i].atom.Start, atoms[i].atom.End) {
+			break
+		}
+		atoms[i].level = 0
+	}
+	reorderVisually(atoms)
+
+	clusters := make([]glyphCluster, 0, len(atoms))
+	var glyphs []clusterGlyph
+	for i := range atoms {
+		atom := &atoms[i].atom
+		if atoms[i].font == nil {
+			continue
+		}
+
+		glyphs = glyphs[:0]
+		for n := range atom.ClusterEnd - atom.ClusterStart {
+			idx := atom.ClusterStart + n
+			if atoms[i].run.IsRTL() {
+				idx = atom.ClusterEnd - 1 - n
+			}
+			cluster := shaped.Cluster(idx)
+			start, end := shaped.ByteRange(cluster.Start, cluster.End)
+			for j, glyph := range shaped.Glyphs(cluster) {
+				// For multi-glyph shaped clusters, we let the first glyph carry the text.
+				glyphText := ""
+				if j == 0 {
+					glyphText = text[start:end]
+				}
+				glyphs = append(glyphs, clusterGlyph{glyph, glyphText})
+			}
+		}
+		if len(glyphs) == 0 {
+			continue
+		}
+
+		spanIdx := shaped.StyleIndex(atom.Start)
+		start, end := shaped.ByteRange(atom.Start, atom.End)
+		cluster := formGlyphCluster(
+			glyphs,
+			atoms[i].font,
+			atom.Start,
+			spanIdx,
+			text[start:end],
+			chunk.spans[spanIdx].fontSize.Get(),
+			opt,
+		)
+		cluster.byteIdx = start
+		clusters = append(clusters, cluster)
 	}
 
 	return clusters
+}
+
+// reorderVisually is reorder_visually in usvg src/text/layout.rs.
+//
+// UAX #9 L2: https://www.unicode.org/reports/tr9/#L2
+func reorderVisually(items []chunkAtom) {
+	var highest bidi.Level
+	lowestOdd := bidi.Level(math.MaxInt8)
+	for i := range items {
+		highest = max(highest, items[i].level)
+		if items[i].level%2 == 1 {
+			lowestOdd = min(lowestOdd, items[i].level)
+		}
+	}
+
+	for minLevel := highest; minLevel >= lowestOdd; minLevel-- {
+		for i := 0; i < len(items); {
+			if items[i].level < minLevel {
+				i++
+				continue
+			}
+
+			start := i
+			for i < len(items) && items[i].level >= minLevel {
+				i++
+			}
+			slices.Reverse(items[start:i])
+		}
+	}
+}
+
+// fontStyle is FontStyle in usvg src/text/layout.rs. It holds the fonts of a
+// span.
+//
+// Port: fontKey is font.key(). options holds the variations, which the shaper
+// of upstream applies.
+type fontStyle struct {
+	font     *Font
+	fontKey  string
+	options  *spanShapeOptions
+	resolved *resolvedFont
+	chosen   []chosenFont
+}
+
+// chosenFont is a font that the text of a span takes, with its instance for
+// the shaper.
+type chosenFont struct {
+	font     *resolvedFont
+	instance parley.FontInstance
+}
+
+// fontSelection is FontSelection in usvg src/text/layout.rs. It selects the
+// font of each grapheme cluster.
+//
+// Port: upstream holds the default ignorable characters of the text. okage
+// calls parley.IsDefaultIgnorable for each character.
+type fontSelection struct {
+	styles      []fontStyle
+	defaultFont *resolvedFont
+	resolver    FontResolver
+	fonts       *fontCache
+}
+
+// covers is FontSelection::covers in usvg src/text/layout.rs.
+//
+// TODO: remove the test for ignorable characters after updating to a Parley
+// Engine version that includes
+// <https://github.com/linebender/parley/pull/1030>.
+func (s *fontSelection) covers(font *resolvedFont, c rune) bool {
+	if parley.IsDefaultIgnorable(c) {
+		return true
+	}
+	l, ok := s.fonts.get(font.key)
+	return ok && l.covers(c)
+}
+
+// coverage is FontSelection::coverage in usvg src/text/layout.rs.
+func (s *fontSelection) coverage(font *resolvedFont, cluster *parley.CharCluster) parley.Coverage {
+	return cluster.CalculateCoverage(func(c rune) bool { return s.covers(font, c) })
+}
+
+// choose is FontSelection::choose in usvg src/text/layout.rs.
+//
+// Port: upstream takes the font with the best coverage. okage also looks for
+// a font that draws an emoji sequence as one emoji (D40).
+func (s *fontSelection) choose(style *fontStyle, cluster *parley.CharCluster) *resolvedFont {
+	primary := style.resolved
+	if primary == nil {
+		// Text whose font failed to resolve is not rendered and only contributes advances.
+		return s.defaultFont
+	}
+
+	best := primary
+	bestCoverage := s.coverage(primary, cluster)
+	if !bestCoverage.IsComplete() {
+		for _, c := range cluster.Chars() {
+			if !c.ContributesToShaping || s.covers(primary, c.Ch) {
+				continue
+			}
+			fallback := s.fallback(style, c.Ch)
+			if fallback == nil {
+				continue
+			}
+			if coverage := s.coverage(fallback, cluster); coverage.Compare(bestCoverage) > 0 {
+				best = fallback
+				bestCoverage = coverage
+				if bestCoverage.IsComplete() {
+					break
+				}
+			}
+		}
+	}
+
+	if isEmojiSequence(cluster.Chars()) {
+		if emoji := s.emojiFont(style, cluster, best); emoji != nil {
+			return emoji
+		}
+	}
+	return best
+}
+
+// fallback is FontSelection::fallback in usvg src/text/layout.rs. A nil
+// result is None.
+func (s *fontSelection) fallback(style *fontStyle, c rune) *resolvedFont {
+	fallbacks := s.fonts.fallbacks[style.fontKey]
+	if fallback, ok := fallbacks[c]; ok {
+		return fallback
+	}
+
+	var fallback *resolvedFont
+	primary := style.resolved.key
+	if key, ok := s.resolver.SelectFallback(c, style.font, []FontKey{primary}); ok && key != primary {
+		fallback, _ = resolveFont(key, style.font.variations, s.resolver, s.fonts)
+	}
+	if fallbacks == nil {
+		fallbacks = map[rune]*resolvedFont{}
+		s.fonts.fallbacks[style.fontKey] = fallbacks
+	}
+	fallbacks[c] = fallback
+	return fallback
+}
+
+// emojiFont returns the font that draws the emoji sequence cluster as one
+// emoji: best, or else the first font of the fallback that does so. It
+// returns nil when no font does.
+//
+// Port: usvg has no such function (D40). It takes a font that has each
+// character of the sequence. For example, a text font then draws "©️" as a
+// black ©.
+func (s *fontSelection) emojiFont(style *fontStyle, cluster *parley.CharCluster, best *resolvedFont) *resolvedFont {
+	chars := cluster.Chars()
+	runes := make([]rune, len(chars))
+	for i, c := range chars {
+		runes[i] = c.Ch
+	}
+	key := emojiKey{style.fontKey, string(runes)}
+	if font, ok := s.fonts.emojis[key]; ok {
+		return font
+	}
+
+	var font *resolvedFont
+	if s.drawsEmoji(style, best, runes) {
+		font = best
+	} else {
+		used := []FontKey{style.resolved.key}
+		for font == nil {
+			key, ok := s.resolver.SelectFallback(runes[0], style.font, used)
+			if !ok || slices.Contains(used, key) {
+				break
+			}
+			used = append(used, key)
+			f, ok := resolveFont(key, style.font.variations, s.resolver, s.fonts)
+			if ok && s.coverage(f, cluster).IsComplete() && s.drawsEmoji(style, f, runes) {
+				font = f
+			}
+		}
+	}
+	s.fonts.emojis[key] = font
+	return font
+}
+
+// drawsEmoji reports if font draws the emoji sequence runes as one emoji. It
+// does not when it has no glyph for a character, or when it gives more than
+// one glyph with an advance. It also does not when the sequence holds U+FE0F,
+// the selector of the emoji presentation, and no glyph is a color glyph.
+//
+// Port: usvg has no such function (D40).
+func (s *fontSelection) drawsEmoji(style *fontStyle, font *resolvedFont, runes []rune) bool {
+	instance, ok := s.instance(style, font)
+	if !ok {
+		return false
+	}
+	buffer := instance.Buffer
+	buffer.Clear()
+	buffer.AddRunes(runes, 0, -1)
+	buffer.Props.Direction = harfbuzz.LeftToRight
+	buffer.Props.Script = language.Common
+	buffer.Shape(instance.Font, style.options.features)
+
+	advancing, color := 0, false
+	for i := range buffer.Info {
+		id := GlyphID(buffer.Info[i].Glyph)
+		if id == 0 {
+			return false
+		}
+		if buffer.Pos[i].XAdvance != 0 {
+			advancing++
+		}
+		color = color || s.fonts.hasColorGlyph(font.key, id)
+	}
+	return advancing <= 1 && (color || !slices.Contains(runes, 0xFE0F))
+}
+
+// isEmojiSequence reports if chars, one cluster, is an emoji sequence: more
+// than one character, with a character that only an emoji sequence holds.
+// These are U+FE0F, the combining keycap U+20E3, a tag from U+E0020 to
+// U+E007F, and a character from U+1F000 to U+1FAFF, which holds the
+// regional indicators, the skin tones and most emoji. A cluster of a script,
+// such as a conjunct of Devanagari with U+200D, holds none of them.
+//
+// Port: usvg has no such test (D40). The test uses ranges of characters, not
+// the property Extended_Pictographic, because go-text keeps its emoji data in
+// an internal package.
+func isEmojiSequence(chars []parley.Char) bool {
+	if len(chars) < 2 {
+		return false
+	}
+	return slices.ContainsFunc(chars, func(char parley.Char) bool {
+		c := char.Ch
+		return c == 0xFE0F || c == 0x20E3 ||
+			(c >= 0xE0020 && c <= 0xE007F) ||
+			(c >= 0x1F000 && c <= 0x1FAFF)
+	})
+}
+
+// instance is LoadedFont::shaping_font in usvg src/text/cache.rs. It returns
+// the instance of font that shapes the text of style.
+func (s *fontSelection) instance(style *fontStyle, font *resolvedFont) (parley.FontInstance, bool) {
+	l, ok := s.fonts.get(font.key)
+	if !ok {
+		return parley.FontInstance{}, false
+	}
+	hbFont, buffer := l.instance(style.options.variations).shaper()
+	return parley.FontInstance{ID: font.key, Font: hbFont, Buffer: buffer}, true
+}
+
+// chosenFont is FontSelection::chosen_font in usvg src/text/layout.rs. A nil
+// result is None.
+func (s *fontSelection) chosenFont(styleIdx int, instance parley.FontInstance) *resolvedFont {
+	for _, c := range s.styles[styleIdx].chosen {
+		if c.font.key == instance.ID {
+			return c.font
+		}
+	}
+	return nil
+}
+
+// SelectFont is the impl parley_engine::FontSelector for FontSelection in
+// usvg src/text/layout.rs.
+func (s *fontSelection) SelectFont(cluster *parley.CharCluster) (parley.FontInstance, bool) {
+	style := &s.styles[cluster.StyleIndex()]
+	font := s.choose(style, cluster)
+	for _, c := range style.chosen {
+		if c.font == font {
+			return c.instance, true
+		}
+	}
+	instance, ok := s.instance(style, font)
+	if ok {
+		style.chosen = append(style.chosen, chosenFont{font, instance})
+	}
+	return instance, ok
 }
 
 // applyLengthAdjust is apply_length_adjust in usvg src/text/layout.rs.
@@ -1218,14 +1569,11 @@ func applyLengthAdjust(chunk *TextChunk, clusters []glyphCluster) {
 
 		var width float32
 		var clusterIndexes []int
-		for i := span.start; i < span.end; i++ {
-			if index := slices.IndexFunc(clusters, func(c glyphCluster) bool { return c.byteIdx.value() == i }); index >= 0 {
-				clusterIndexes = append(clusterIndexes, index)
+		for j := range clusters {
+			if clusters[j].spanIdx == i {
+				clusterIndexes = append(clusterIndexes, j)
 			}
 		}
-		// Complex scripts can have multi-codepoint clusters therefore we have to remove duplicates.
-		slices.Sort(clusterIndexes)
-		clusterIndexes = slices.Compact(clusterIndexes)
 
 		for _, i := range clusterIndexes {
 			// Use the original cluster `width` and not `advance`.
@@ -1324,20 +1672,18 @@ func applyLetterSpacing(chunk *TextChunk, clusters *[]glyphCluster) {
 		// https://www.w3.org/TR/css-text-3/#cursive-tracking
 		script := language.LookupScript(cluster.codepoint)
 		if scriptSupportsLetterSpacing(script) {
-			if span, ok := chunkSpanAt(chunk, cluster.byteIdx); ok {
-				// A space after the last cluster should be ignored,
-				// since it affects the bbox and text alignment.
-				if i != numClusters-1 {
-					cluster.advance += span.letterSpacing
-				}
+			// A space after the last cluster should be ignored,
+			// since it affects the bbox and text alignment.
+			if i != numClusters-1 {
+				cluster.advance += chunk.spans[cluster.spanIdx].letterSpacing
+			}
 
-				// If the cluster advance became negative - clear it.
-				// This is an UB so we can do whatever we want, and we mimic Chrome's behavior.
-				if !isValidLength32(cluster.advance) {
-					cluster.width = 0.0
-					cluster.advance = 0.0
-					cluster.glyphs = nil
-				}
+			// If the cluster advance became negative - clear it.
+			// This is an UB so we can do whatever we want, and we mimic Chrome's behavior.
+			if !isValidLength32(cluster.advance) {
+				cluster.width = 0.0
+				cluster.advance = 0.0
+				cluster.glyphs = nil
 			}
 		}
 	}
@@ -1358,65 +1704,72 @@ func applyWordSpacing(chunk *TextChunk, clusters []glyphCluster) {
 	for i := range clusters {
 		cluster := &clusters[i]
 		if isWordSeparatorCharacters(cluster.codepoint) {
-			if span, ok := chunkSpanAt(chunk, cluster.byteIdx); ok {
-				// Technically, word spacing 'should be applied half on each
-				// side of the character', but it doesn't affect us in any way,
-				// so we are ignoring this.
-				cluster.advance += span.wordSpacing
+			// Technically, word spacing 'should be applied half on each
+			// side of the character', but it doesn't affect us in any way,
+			// so we are ignoring this.
+			cluster.advance += chunk.spans[cluster.spanIdx].wordSpacing
 
-				// After word spacing, `advance` can be negative.
-			}
+			// After word spacing, `advance` can be negative.
 		}
 	}
 }
 
-// formGlyphClusters is form_glyph_clusters in usvg src/text/layout.rs.
-func formGlyphClusters(glyphs []glyph, text string, fontSize float32) glyphCluster {
+// clusterGlyph is a glyph of the shaper with its text, as the tuple
+// (parley_engine::Glyph, &str) of upstream.
+type clusterGlyph struct {
+	glyph parley.Glyph
+	text  string
+}
+
+// formGlyphCluster is form_glyph_cluster in usvg src/text/layout.rs.
+//
+// Port: opt holds the logger (D20).
+func formGlyphCluster(
+	glyphs []clusterGlyph,
+	font *resolvedFont,
+	charIdx int,
+	spanIdx int,
+	text string,
+	fontSize float32,
+	opt *options,
+) glyphCluster {
 	var x float32
 	var width float32
 	var advance float32
 
 	positionedGlyphs := make([]PositionedGlyph, 0, len(glyphs))
 
+	if slices.ContainsFunc(glyphs, func(g clusterGlyph) bool { return g.glyph.ID == 0 }) {
+		opt.warnf("No fonts with glyphs for '%s' were found.", text)
+	}
+
 	for i := range glyphs {
-		glyph := &glyphs[i]
-		sx := glyph.font.scale(fontSize)
-
-		// Apply offset.
-		//
-		// The first glyph in the cluster will have an offset from 0x0,
-		// but the later one will have an offset from the "current position".
-		// So we have to keep an advance.
-		// TODO: should be done only inside a single text span
-		ts := path.TransformFromTranslate(x+float32(glyph.dx), -float32(glyph.dy))
-
+		glyph := &glyphs[i].glyph
 		positionedGlyphs = append(positionedGlyphs, PositionedGlyph{
-			glyphTs: ts,
+			glyphTs: path.TransformFromTranslate(x+glyph.X, glyph.Y),
 			// Will be set later.
 			clusterTs: path.DefaultTransform(),
 			// Will be set later.
 			spanTs:     path.DefaultTransform(),
-			unitsPerEm: glyph.font.unitsPerEm,
+			unitsPerEm: font.unitsPerEm,
 			fontSize:   fontSize,
-			Font:       glyph.font.key,
-			Text:       glyph.text,
-			ID:         glyph.id,
+			Font:       font.key,
+			Text:       glyphs[i].text,
+			ID:         GlyphID(glyph.ID),
 		})
 
-		x += float32(glyph.width)
-
-		glyphWidth := float32(float32(glyph.width) * sx)
-		advance += glyphWidth
-		if glyphWidth > width {
-			width = glyphWidth
+		x += glyph.Advance
+		advance += glyph.Advance
+		if glyph.Advance > width {
+			width = glyph.Advance
 		}
 	}
 
-	byteIdx := glyphs[0].byteIdx
-	font := glyphs[0].font
+	codepoint, _ := utf8.DecodeRuneInString(text)
 	return glyphCluster{
-		byteIdx:           byteIdx,
-		codepoint:         byteIdx.charFrom(text),
+		charIdx:           charIdx,
+		spanIdx:           spanIdx,
+		codepoint:         codepoint,
 		width:             width,
 		advance:           advance,
 		textLengthSpacing: 0.0,
@@ -1871,538 +2224,6 @@ func asI16(x float32) int16 {
 	return int16(x)
 }
 
-// shapeText is shape_text in usvg src/text/layout.rs. It does the text
-// shaping with font fallback.
-//
-// Port: opt holds the logger (D20). The fallback differs from upstream (D39,
-// D40). When upstream changes its fallback, remove the code of D39 and D40
-// and port the change, as "When upstream changes" in D40 says. lang is the
-// language of ShapeText, which upstream does not have (D57). The parser
-// gives none. features are font_features of upstream, and ShapeText can set
-// them too.
-func shapeText(
-	text string,
-	font *resolvedFont,
-	smallCaps bool,
-	applyKerning bool,
-	features []FontFeature,
-	lang string,
-	spanFont *Font,
-	fontSize float32,
-	fontOpticalSizing FontOpticalSizing,
-	resolver FontResolver,
-	fonts *fontCache,
-	opt *options,
-) []glyph {
-	variations := spanFont.variations
-	shapingVariations := withOpticalSizing(variations, fontOpticalSizing, fontSize)
-
-	glyphs := shapeTextWithFont(
-		text,
-		font,
-		smallCaps,
-		applyKerning,
-		features,
-		lang,
-		shapingVariations,
-		fonts,
-	)
-
-	// Remember all fonts used for shaping.
-	usedFonts := []FontKey{font.key}
-
-	// Port: upstream stops at the first missing character that no fallback
-	// font draws, so the characters after it get no fallback. okage skips such
-	// a character and goes on with the next missing one (D39). unresolved
-	// holds the characters that it skips.
-	var unresolved []rune
-
-	// Port: upstream falls back only for a missing glyph. okage also falls
-	// back for an emoji cluster that the font does not draw as one emoji
-	// (D40). ranks holds the fallbackRank of each glyph.
-	ranks := fallbackRanks(text, glyphs, fonts)
-
-	// Loop until all glyphs become resolved or until no more fonts are left.
-outer:
-	for {
-		var missing rune
-		hasMissing := false
-		for i := range glyphs {
-			if ranks[i] == rankDrawn {
-				continue
-			}
-			c := glyphs[i].byteIdx.charFrom(text)
-			if slices.Contains(unresolved, c) {
-				continue
-			}
-			missing = c
-			hasMissing = true
-			break
-		}
-
-		if !hasMissing {
-			break outer
-		}
-
-		key, ok := resolver.SelectFallback(missing, spanFont, usedFonts)
-		if !ok || slices.Contains(usedFonts, key) {
-			unresolved = append(unresolved, missing)
-			continue
-		}
-		fallbackFont, ok := resolveFont(key, variations, resolver, fonts)
-		if !ok {
-			unresolved = append(unresolved, missing)
-			continue
-		}
-
-		// Shape again, using a new font.
-		fallbackGlyphs := shapeTextWithFont(
-			text,
-			fallbackFont,
-			smallCaps,
-			applyKerning,
-			features,
-			lang,
-			shapingVariations,
-			fonts,
-		)
-		newRanks := fallbackRanks(text, fallbackGlyphs, fonts)
-
-		// Port: upstream replaces all glyphs when the fallback font has no
-		// missing glyph. okage does so only when the fallback font also draws
-		// each emoji cluster as one emoji, and the first font has a missing
-		// glyph (D40). Else a run that only has an emoji cluster to fix moves
-		// to the emoji font as a whole.
-		allMatched := !slices.ContainsFunc(newRanks, func(r fallbackRank) bool { return r != rankDrawn }) &&
-			slices.Contains(ranks, rankMissing)
-		if allMatched {
-			// Replace all glyphs when all of them were matched.
-			glyphs = fallbackGlyphs
-			break outer
-		}
-
-		// Port: upstream copies the glyphs one by one, and only when both fonts
-		// give the same number of glyphs, with "TODO: Replace clusters and not
-		// glyphs". okage replaces clusters, so that an emoji sequence that is
-		// one glyph in the fallback font replaces the glyphs of the first font
-		// (D39).
-		glyphs, ranks = replaceMissingClusters(glyphs, ranks, fallbackGlyphs, newRanks)
-
-		// Remember this font.
-		usedFonts = append(usedFonts, fallbackFont.key)
-	}
-
-	// Warn about missing glyphs.
-	for i := range glyphs {
-		if glyphs[i].isMissing() {
-			c := glyphs[i].byteIdx.charFrom(text)
-			// TODO: print a full grapheme
-			opt.warnf("No fonts with a %c/U+%s character were found.", c, strings.ToUpper(strconv.FormatUint(uint64(c), 16)))
-		}
-	}
-
-	return glyphs
-}
-
-// replaceMissingClusters returns glyphs and their ranks, where each segment
-// whose worst rank in fallback is better than its worst rank in glyphs has
-// the glyphs of fallback. A segment starts at each byte index where both
-// glyphs and fallback start a cluster, so it holds whole clusters of both.
-// Both have the glyphs of each visual run in visual order, and each visual
-// run starts a segment, so the glyphs of a segment are together in both.
-//
-// Port: this replaces the copy of the glyphs one by one in shape_text of
-// usvg (D39). Without the ranks of D40, a missing glyph has the rank
-// rankMissing and each other glyph has the rank rankDrawn.
-func replaceMissingClusters(glyphs []glyph, ranks []fallbackRank, fallback []glyph, fallbackRanks []fallbackRank) ([]glyph, []fallbackRank) {
-	starts := make(map[byteIndex]bool, len(glyphs))
-	for _, g := range glyphs {
-		starts[g.byteIdx] = true
-	}
-	var bounds []int
-	for _, g := range fallback {
-		if starts[g.byteIdx] {
-			bounds = append(bounds, g.byteIdx.value())
-			delete(starts, g.byteIdx)
-		}
-	}
-	slices.Sort(bounds)
-	segment := func(g glyph) int {
-		i, found := slices.BinarySearch(bounds, g.byteIdx.value())
-		if !found {
-			i--
-		}
-		return i
-	}
-
-	// The range of each segment of fallback.
-	fallbackSegments := map[int][2]int{}
-	for i := 0; i < len(fallback); {
-		seg, j := segment(fallback[i]), i+1
-		for j < len(fallback) && segment(fallback[j]) == seg {
-			j++
-		}
-		fallbackSegments[seg] = [2]int{i, j}
-		i = j
-	}
-
-	outGlyphs := make([]glyph, 0, len(glyphs))
-	outRanks := make([]fallbackRank, 0, len(glyphs))
-	for i := 0; i < len(glyphs); {
-		seg, j := segment(glyphs[i]), i+1
-		for j < len(glyphs) && segment(glyphs[j]) == seg {
-			j++
-		}
-		r, ok := fallbackSegments[seg]
-		if ok && slices.Max(fallbackRanks[r[0]:r[1]]) < slices.Max(ranks[i:j]) {
-			outGlyphs = append(outGlyphs, fallback[r[0]:r[1]]...)
-			outRanks = append(outRanks, fallbackRanks[r[0]:r[1]]...)
-		} else {
-			outGlyphs = append(outGlyphs, glyphs[i:j]...)
-			outRanks = append(outRanks, ranks[i:j]...)
-		}
-		i = j
-	}
-	return outGlyphs, outRanks
-}
-
-// fallbackRank tells how well a font draws the cluster of a glyph. A lower
-// rank is better.
-//
-// Port: usvg has no ranks. It falls back only for a missing glyph (D40).
-type fallbackRank uint8
-
-const (
-	// rankDrawn is a cluster that the font draws.
-	rankDrawn fallbackRank = iota
-	// rankNotEmoji is an emoji cluster that the font draws, but not as one
-	// emoji (D40).
-	rankNotEmoji
-	// rankMissing is a cluster with a missing glyph.
-	rankMissing
-)
-
-// fallbackRanks returns the fallbackRank of each glyph of glyphs. All glyphs
-// of one cluster have the same rank.
-//
-// Port: usvg has no ranks (D40). A cluster has the rank rankNotEmoji in two
-// cases:
-//
-//   - It holds U+FE0F, the selector of the emoji presentation, and no glyph
-//     of the cluster is a color glyph. For example, a text font draws "©️"
-//     as a black ©.
-//   - It is an emoji sequence, and the font gives more than one glyph with an
-//     advance for it. For example, a font without the ligature of a ZWJ
-//     sequence draws its emoji side by side.
-func fallbackRanks(text string, glyphs []glyph, fonts *fontCache) []fallbackRank {
-	ranks := make([]fallbackRank, len(glyphs))
-	for r, idx := range glyphClusters(glyphs) {
-		cluster := glyphs[r[0]:r[1]]
-		end := idx.value()
-		for _, g := range cluster {
-			end = max(end, idx.value()+g.clusterLen)
-		}
-		clusterText := text[idx.value():min(end, len(text))]
-
-		rank := rankDrawn
-		switch {
-		case slices.ContainsFunc(cluster, func(g glyph) bool { return g.isMissing() }):
-			rank = rankMissing
-		case strings.ContainsRune(clusterText, 0xFE0F) &&
-			!slices.ContainsFunc(cluster, func(g glyph) bool { return fonts.hasColorGlyph(g.font.key, g.id) }):
-			rank = rankNotEmoji
-		case isEmojiSequence(clusterText) && advancingGlyphs(cluster) > 1:
-			rank = rankNotEmoji
-		}
-		for i := r[0]; i < r[1]; i++ {
-			ranks[i] = rank
-		}
-	}
-	return ranks
-}
-
-// advancingGlyphs returns the number of glyphs of cluster with an advance.
-//
-// Port: usvg has no such function. The fallback of D40 uses it.
-func advancingGlyphs(cluster []glyph) int {
-	n := 0
-	for _, g := range cluster {
-		if g.width != 0 {
-			n++
-		}
-	}
-	return n
-}
-
-// isEmojiSequence reports if text, one cluster, is an emoji sequence: more
-// than one character, with a character that only an emoji sequence holds.
-// These are U+FE0F, the combining keycap U+20E3, a tag from U+E0020 to
-// U+E007F, and a character from U+1F000 to U+1FAFF, which holds the
-// regional indicators, the skin tones and most emoji. A cluster of a script,
-// such as a conjunct of Devanagari with U+200D, holds none of them.
-//
-// Port: usvg has no such test (D40). The test uses ranges of characters, not
-// the property Extended_Pictographic, because go-text keeps its emoji data in
-// an internal package.
-func isEmojiSequence(text string) bool {
-	if utf8.RuneCountInString(text) < 2 {
-		return false
-	}
-	return strings.ContainsFunc(text, func(c rune) bool {
-		return c == 0xFE0F || c == 0x20E3 ||
-			(c >= 0xE0020 && c <= 0xE007F) ||
-			(c >= 0x1F000 && c <= 0x1FAFF)
-	})
-}
-
-// bidiRun is a run of text of one embedding level, as BidiInfo::visual_runs
-// of unicode-bidi gives it: a range of bytes and its level.
-type bidiRun struct {
-	start int
-	end   int
-	level bidi.Level
-}
-
-// visualRuns is BidiInfo::new(text, Some(Level::ltr())) and
-// BidiInfo::visual_runs of the first paragraph of unicode-bidi, which usvg
-// calls. It returns the runs of the first paragraph of text in visual order.
-//
-// Port: the package bidi of go-text resolves the levels of the first
-// paragraph, with rule L1. It gives runs of one direction, and the level of
-// the first character of each run, where unicode-bidi splits the runs at each
-// change of level. The runs are then reordered by rule L2, as unicode-bidi
-// does. The two differ only where explicit embeddings nest two levels of one
-// direction.
-func visualRuns(text string) []bidiRun {
-	runeOffsets := make([]int, 0, len(text)+1)
-	for i := range text {
-		runeOffsets = append(runeOffsets, i)
-	}
-	runeOffsets = append(runeOffsets, len(text))
-
-	var p bidi.Paragraph
-	segmented := p.SegmentString(text, bidi.LeftToRight)
-	runs := make([]bidiRun, 0, segmented.NumRuns())
-	for i := range segmented.NumRuns() {
-		r := segmented.Run(i)
-		runs = append(runs, bidiRun{start: runeOffsets[r.Start], end: runeOffsets[r.End], level: r.Level})
-	}
-	if len(runs) == 0 {
-		return runs
-	}
-
-	// Re-order the odd runs.
-	// Stop at the lowest *odd* level.
-	maxLevel, minLevel := runs[0].level, runs[0].level
-	for _, r := range runs {
-		maxLevel = max(maxLevel, r.level)
-		minLevel = min(minLevel, r.level)
-	}
-	if minLevel%2 == 0 {
-		minLevel++
-	}
-	for maxLevel >= minLevel {
-		// Look for the start of a sequence of consecutive runs of max_level or higher.
-		seqStart := 0
-		for seqStart < len(runs) {
-			if runs[seqStart].level < maxLevel {
-				seqStart++
-				continue
-			}
-
-			// Found the start of a sequence. Now find the end.
-			seqEnd := seqStart + 1
-			for seqEnd < len(runs) {
-				if runs[seqEnd].level < maxLevel {
-					break
-				}
-				seqEnd++
-			}
-
-			// Reverse the runs within this sequence.
-			slices.Reverse(runs[seqStart:seqEnd])
-
-			seqStart = seqEnd
-		}
-
-		maxLevel--
-	}
-
-	return runs
-}
-
-// guessScript is the part of UnicodeBuffer::guess_segment_properties of
-// harfrust that guesses the script: the script of the first character that
-// is not Common, Inherited or Unknown.
-//
-// Port: the method of go-text also sets the language from the environment,
-// where harfrust leaves it unset, so the buffer takes only this script.
-func guessScript(runes []rune) language.Script {
-	for _, r := range runes {
-		switch s := language.LookupScript(r); s {
-		case language.Common, language.Inherited, language.Unknown:
-		default:
-			return s
-		}
-	}
-	return 0
-}
-
-// shapeTextWithFont is shape_text_with_font in usvg src/text/layout.rs. It
-// converts a text into a list of glyph IDs.
-//
-// This function will do the BIDI reordering and text shaping.
-//
-// Port: upstream returns None when the font does not load, or when
-// harfrust::shape fails, which each caller takes as no glyphs, so Go returns
-// nil. harfrust becomes the package harfbuzz of go-text, with the face of
-// the font instance, whose coordinates are the variations, and unicode-bidi
-// becomes visualRuns. The shaping of go-text does not fail. lang comes from
-// ShapeText, and upstream does not have it (D57).
-func shapeTextWithFont(
-	text string,
-	font *resolvedFont,
-	smallCaps bool,
-	applyKerning bool,
-	fontFeatures []FontFeature,
-	lang string,
-	variations []FontVariation,
-	fonts *fontCache,
-) []glyph {
-	l, ok := fonts.get(font.key)
-	if !ok {
-		return nil
-	}
-	hbFont, plans := l.instance(variations).shaper()
-
-	var glyphs []glyph
-
-	var features []harfbuzz.Feature
-	if smallCaps {
-		features = append(features, harfbuzz.Feature{
-			Tag: ot.MustNewTag("smcp"), Value: 1,
-			Start: harfbuzz.FeatureGlobalStart, End: harfbuzz.FeatureGlobalEnd,
-		})
-	}
-	if !applyKerning {
-		features = append(features, harfbuzz.Feature{
-			Tag: ot.MustNewTag("kern"), Value: 0,
-			Start: harfbuzz.FeatureGlobalStart, End: harfbuzz.FeatureGlobalEnd,
-		})
-	}
-	for _, f := range fontFeatures {
-		features = append(features, harfbuzz.Feature{
-			Tag: ot.NewTag(f.Tag[0], f.Tag[1], f.Tag[2], f.Tag[3]), Value: f.Value,
-			Start: harfbuzz.FeatureGlobalStart, End: harfbuzz.FeatureGlobalEnd,
-		})
-	}
-
-	for _, run := range visualRuns(text) {
-		subText := text[run.start:run.end]
-		if subText == "" {
-			continue
-		}
-
-		ltr := run.level%2 == 0
-		direction := harfbuzz.LeftToRight
-		if !ltr {
-			direction = harfbuzz.RightToLeft
-		}
-
-		// Port: harfrust takes the byte offset of each character as its
-		// cluster. go-text takes the index of the rune, which byteOffsets
-		// maps back.
-		runes := []rune(subText)
-		byteOffsets := make([]int, 0, len(runes))
-		for i := range subText {
-			byteOffsets = append(byteOffsets, i)
-		}
-
-		buffer := plans
-		buffer.Clear()
-		buffer.AddRunes(runes, 0, -1)
-		buffer.Props.Direction = direction
-
-		// TODO: explicitly set language?
-		buffer.Props.Script = guessScript(runes)
-		// Port: upstream sets no language. ShapeText can set one (D57).
-		if lang != "" {
-			buffer.Props.Language = language.NewLanguage(lang)
-		}
-
-		buffer.Shape(hbFont, features)
-
-		positions := buffer.Pos
-		infos := buffer.Info
-		clusterAt := func(i int) int { return byteOffsets[infos[i].Cluster] }
-
-		for i := range infos {
-			pos := positions[i]
-			info := infos[i]
-			idx := run.start + clusterAt(i)
-
-			start := clusterAt(i)
-
-			last := i + 1
-			if !ltr {
-				last = i - 1
-			}
-			end := len(subText)
-			if last >= 0 && last < len(infos) {
-				end = clusterAt(last)
-			}
-
-			clusterLen := 0 // TODO: can fail?
-			glyphText := ""
-			if end >= start {
-				clusterLen = end - start
-				glyphText = subText[start:end]
-			}
-
-			glyphs = append(glyphs, glyph{
-				byteIdx:    newByteIndex(idx),
-				clusterLen: clusterLen,
-				text:       glyphText,
-				id:         GlyphID(info.Glyph),
-				dx:         pos.XOffset,
-				dy:         pos.YOffset,
-				width:      pos.XAdvance,
-				font:       font,
-			})
-		}
-	}
-
-	return glyphs
-}
-
-// glyphClusters is GlyphClusters in usvg src/text/layout.rs. It is an
-// iterator over glyph clusters.
-//
-// Input:  0 2 2 2 3 4 4 5 5
-// Result: 0 1     4 5   7
-//
-// Port: the iterator yields the range of each cluster, with its byte index.
-func glyphClusters(data []glyph) iter.Seq2[[2]int, byteIndex] {
-	return func(yield func([2]int, byteIndex) bool) {
-		idx := 0
-		for idx != len(data) {
-			start := idx
-			cluster := data[idx].byteIdx
-			for _, g := range data[idx:] {
-				if g.byteIdx != cluster {
-					break
-				}
-
-				idx++
-			}
-
-			if !yield([2]int{start, idx}, cluster) {
-				return
-			}
-		}
-	}
-}
-
 // scriptSupportsLetterSpacing is script_supports_letter_spacing in usvg
 // src/text/layout.rs. It checks that selected script supports letter
 // spacing.
@@ -2436,44 +2257,6 @@ func scriptSupportsLetterSpacing(script language.Script) bool {
 	return true
 }
 
-// glyph is Glyph in usvg src/text/layout.rs. It is a glyph.
-//
-// Basically, a glyph ID and it's metrics.
-type glyph struct {
-	// The glyph ID in the font.
-	id GlyphID
-
-	// Position in bytes in the original string.
-	//
-	// We use it to match a glyph with a character in the text chunk and therefore with the style.
-	byteIdx byteIndex
-
-	// The length of the cluster in bytes.
-	clusterLen int
-
-	// The text from the original string that corresponds to that glyph.
-	text string
-
-	// The glyph offset in font units.
-	dx int32
-
-	// The glyph offset in font units.
-	dy int32
-
-	// The glyph width / X-advance in font units.
-	width int32
-
-	// Reference to the source font.
-	//
-	// Each glyph can have it's own source font.
-	font *resolvedFont
-}
-
-// isMissing is Glyph::is_missing in usvg src/text/layout.rs.
-func (g *glyph) isMissing() bool {
-	return g.id == 0
-}
-
 // resolvedFont is ResolvedFont in usvg src/text/layout.rs.
 //
 //nolint:dupword // the comments of upstream
@@ -2497,21 +2280,6 @@ type resolvedFont struct {
 
 	subscriptOffset   int16
 	superscriptOffset int16
-}
-
-// chunkSpanAt is chunk_span_at in usvg src/text/layout.rs.
-func chunkSpanAt(chunk *TextChunk, byteOffset byteIndex) (*TextSpan, bool) {
-	for i := range chunk.spans {
-		if spanContains(&chunk.spans[i], byteOffset) {
-			return &chunk.spans[i], true
-		}
-	}
-	return nil, false
-}
-
-// spanContains is span_contains in usvg src/text/layout.rs.
-func spanContains(span *TextSpan, byteOffset byteIndex) bool {
-	return byteOffset.value() >= span.start && byteOffset.value() < span.end
 }
 
 // isWordSeparatorCharacters is is_word_separator_characters in usvg
@@ -2692,40 +2460,4 @@ func (f *Font) key() string {
 		fmt.Fprintf(&b, "%q=%08x,", v.Tag[:], math.Float32bits(v.Value))
 	}
 	return b.String()
-}
-
-// byteIndex is ByteIndex in usvg src/text/layout.rs. It is a read-only text
-// index in bytes.
-//
-// Guarantee to be on a char boundary and in text bounds.
-type byteIndex int
-
-// newByteIndex is ByteIndex::new in usvg src/text/layout.rs.
-func newByteIndex(i int) byteIndex {
-	return byteIndex(i)
-}
-
-// value is ByteIndex::value in usvg src/text/layout.rs.
-func (i byteIndex) value() int {
-	return int(i)
-}
-
-// codePointAt is ByteIndex::code_point_at in usvg src/text/layout.rs. It
-// converts byte position into a code point position.
-func (i byteIndex) codePointAt(text string) int {
-	n := 0
-	for j := range text {
-		if j == int(i) {
-			break
-		}
-		n++
-	}
-	return n
-}
-
-// charFrom is ByteIndex::char_from in usvg src/text/layout.rs. It converts
-// byte position into a character.
-func (i byteIndex) charFrom(text string) rune {
-	r, _ := utf8.DecodeRuneInString(text[i:])
-	return r
 }

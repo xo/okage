@@ -868,6 +868,14 @@ func (b *Buffer) reverseRange(start, end int) {
 		return
 	}
 	info := b.Info[start:end]
+	// okage: D123. The substitution can add glyphs, and Pos gets their number
+	// only after it. Before that the positions hold nothing, and HarfBuzz
+	// tests have_positions here. go-text panics for a dotted circle that the
+	// Indic shaper adds before two left matras.
+	if end > len(b.Pos) {
+		slices.Reverse(info)
+		return
+	}
 	pos := b.Pos[start:end]
 	L := len(info)
 	_ = pos[L-1] // BCE

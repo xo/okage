@@ -200,7 +200,7 @@ func shapeTextRun(text string, style TextStyle, opt *options) (*TextRun, error) 
 	}
 
 	fonts := newFontCache(opt)
-	layouted, bbox, ok := layoutText(t, opt.fontResolver, fonts, opt)
+	layouted, bbox, ok := layoutText(t, opt.fontResolver, fonts, &shapingContext{}, opt)
 	if !ok {
 		return nil, okage.ErrSVGTextNoFont
 	}
@@ -240,7 +240,7 @@ func stretchFromPercent(p float32) FontStretch {
 func newTextCluster(gc *glyphCluster, spanTs Transform) TextCluster {
 	ts := spanTs.PreConcat(gc.fullTransform())
 	c := TextCluster{
-		Start:   gc.byteIdx.value(),
+		Start:   gc.byteIdx,
 		X:       ts.TX,
 		Advance: gc.advance,
 		Glyphs:  gc.glyphs,
@@ -286,7 +286,8 @@ func (r *TextRun) Bounds() Rect {
 
 // Clusters returns the clusters of the run in the order of the text, with the
 // range of bytes, the position, the advance and the glyphs of each one. The
-// caller must not change them. An empty run has no clusters.
+// caller must not change them. An empty run has no clusters. A newline has no
+// glyph and no cluster: its byte is in the range of the cluster before it.
 func (r *TextRun) Clusters() []TextCluster {
 	return r.clusters
 }
