@@ -10,3 +10,4 @@ ed028f01a16205b0819fa83b0cdc052e2d5ac3b7	2026-09-25	not-applicable		Bump to 1.0.
 e8130b79b7c8dfb9a0add4f0ec14b43c6b5d1fc8	2026-11-26	not-applicable		update for rust-current. It removes the homepage from Cargo.toml only
 6005cb050e2382cf50cd5524890dab8484c4c3ec	2026-12-10	not-applicable		Add cargo include files. It changes Cargo.toml only
 83bbc84706053027065cc464de8fd4e17d20637a	2026-12-10	not-applicable		Bump to 1.0.5. It changes the version in Cargo.toml only
+d03763fe8a45a5e7653df673398376174a2ffe5f	2026-12-24	not-applicable		Clarify what is endian-specific. It changes only the comments of sip128.rs. The port reads and writes little-endian on every machine

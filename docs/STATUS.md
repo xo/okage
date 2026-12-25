@@ -75,7 +75,7 @@ base commit. [UPSTREAM.md](UPSTREAM.md) gives the rules.
 | [tinycss2](https://github.com/Kozea/tinycss2) | tinycss2 1.5.1 | `tinycss2` | `2cab2705` of 2026-10-25 |
 | [cssselect2](https://github.com/Kozea/cssselect2) | cssselect2 0.10.1 | `cssselect2` | `fc22accd` of 2026-10-25 |
 | [typesetting](https://github.com/go-text/typesetting) | github.com/go-text/typesetting v0.3.5 | `typesetting` | `8e486eb1` of 2026-12-16 |
-| [krilla](https://github.com/LaurenzV/krilla) | krilla 0.8.2, krilla-svg 0.8.1 | `pdf`, `pdfsvg` | `f0c59ec0` of 2026-12-11 |
+| [krilla](https://github.com/LaurenzV/krilla) | krilla 0.8.2, krilla-svg 0.8.1 | `pdf`, `pdfsvg` | `8b288fdb` of 2026-12-21 |
 | [xmp-writer](https://github.com/LaurenzV/xmp-writer) | xmp-writer 0.3.4 | `internal/xmpwriter` | `0cf5bae7` of 2026-12-14, on the branch `pretty` of the fork (D109, D119) |
 | [pdf-writer](https://github.com/typst/pdf-writer) | pdf-writer 0.15.0 | `internal/pdfwriter` | `7177ebad` of 2026-12-14 |
 | [subsetter](https://github.com/typst/subsetter) | subsetter 0.2.6 | `internal/subsetter` | `e7db1a2d` of 2026-12-07 |

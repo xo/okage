@@ -69,3 +69,4 @@ de68471f106dcd5a872f9b40a232ecdba30614ec	2026-12-12	ported	9e27f31	Bump roxmltre
 488f4497da6e8dec38595bb6f2f3d40ab238723b	2026-12-13	ported	6f25d04	Percent-decode image hrefs (#1259). Port: usvg parser/image.rs, svgtypes src/url.rs and tests
 8dd99d3b81ff4aa46c087f14565d45a47fadca94	2026-12-13	ported	33a7e9d	Support `font-feature-settings` and `font-variant-numeric` (#1277). Port: usvg parser, text/layout.rs, tree/text.rs, writer.rs, svgtypes src/font.rs, tests/write.rs and tests
 d08bae066591076d8a77abf5b834ad19b91ea9c2	2026-12-13	ported	9741b6a	Compute a text span's bounding box from its own glyphs (#1293). Port: usvg text/layout.rs and tests
+41e156d176b75d011ee501fadce87c985097aa38	2026-12-24	pending		Shape text with `parley_engine` (#1294). It changes usvg text/layout.rs, text/cache.rs, text/mod.rs, parser/converter.rs and the reference images. It waits for the answer to question 46

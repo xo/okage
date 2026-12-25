@@ -879,6 +879,7 @@ e60344d2c80de0f8a0aaef98a230ce210c8fe6d9	2026-11-19	not-applicable		[skera] Boun
 eabe8cb06ce3da3315a2fd10757284ac2d3712dd	2026-11-19	not-applicable		[skera] Don't panic on a cmap that maps past the glyph count. It changes only skera
 f9e95c6a3e1e4d01b5b67959ebf340fae55cacdb	2026-11-19	not-applicable		[read-fonts] Bound the GSUB closure by the sanitizer's budget too. It changes only read-fonts
 4733d8f26b50ae1cfcf980dfaa5d51a3279e6159	2026-11-19	not-applicable		[skera] Bound the MAXP glyph count by the size of the font. It changes only skera
+6a7806653621fafcfd90ce44e6e2f3aabebfe28f	2026-11-20	not-applicable		ignore avar tables with an unknown major version. It changes only read-fonts
 1cf96a60b5800b6a460a01fa3c2712304dfb508d	2026-11-23	not-applicable		Merge pull request #2476 from googlefonts/fix_oss_scanner_issues_3. A merge commit. Each commit that it merges has a line of its own
 4f115482ebf24d1989e2c4446bf877d4812a268b	2026-11-23	not-applicable		Merge pull request #2477 from googlefonts/fixes_1. A merge commit. Each commit that it merges has a line of its own
 aa2492788758644f7904ce5e5df3dedd27bfb19e	2026-11-23	not-applicable		[skera] Stop the glyph-set walk at a broken Coverage table. It changes only skera
@@ -1008,6 +1009,10 @@ f75b262baecbe79d285d282d91393e044f119475	2026-12-11	not-applicable		[skera] Boun
 158e6ad06971bc55fc3283c867315117bd4d757f	2026-12-11	not-applicable		Release incremental-font-transfer 0.11.1 (#2537). It changes only incremental-font-transfer, the root
 8bd5aa143c0074e07fed438d67e6593bf8b9e921	2026-12-14	not-applicable		[read-fonts] Bound Charmap::codes at U+10FFFF. It changes only read-fonts
 501cdf1093b9c540f277eed9ae8b73d24d4a8818	2026-12-14	not-applicable		[skrifa] Validate one-based CINDEX and MINDEX stack indices. It changes only skrifa
+ad4322f5e026003b3a993a7bfb8bab17c4c310b4	2026-12-14	not-applicable		[skrifa] Widen TrueType super-rounding intermediates. It changes only skrifa
+d68c4a714089478a094c1c82c1ae93ef8382b7de	2026-12-14	not-applicable		[skrifa] Initialize MSIRP twilight points from the reference original. It changes only skrifa
+a1fc5644d4f8a512c190756e6f6ed81945a98ae7	2026-12-14	not-applicable		[skrifa] Honor pedantic hinting for DELTAP and DELTAC operands. It changes only skrifa
+d44858df2da9e7102e7aa0d8ea59c16bb8b9ba06	2026-12-14	not-applicable		[skrifa] Bound SHZ by the zone point count. It changes only skrifa
 8faf7be69b093add2af0528bcd34cf2cc4090325	2026-12-14	not-applicable		[skera] Enforce uniform Extension lookup type in subsetting and repacker. It changes only skera
 3805449ab497e08e979ea0ba746149b4d5bf6840	2026-12-14	not-applicable		[skera] Preserve serializer error in ArrayOfOffsets<Strike>::subset. It changes only skera
 6c64c28a713a7efa20916ca725aaa7cccade5f91	2026-12-14	not-applicable		[read-fonts] Charge null subtables and extension scans in GSUB closure. It changes only read-fonts
@@ -1051,3 +1056,25 @@ edf3f89701d5d66427e558989e6c378786ad64cb	2026-12-17	not-applicable		[skera] Shar
 d49b9038217a0ce803f864533b81de08f4fb43a7	2026-12-17	not-applicable		ift: Prune AGENTS.md (#2571). It changes only incremental-font-transfer
 a03c116fc556eee57feabde558aa245a66c4d7f1	2026-12-17	not-applicable		Merge pull request #2570 from googlefonts/fixes_8. A merge commit. Each commit that it merges has a line of its own
 7640476f1d98a52548eebd5e0dc253eb056ee229	2026-12-17	not-applicable		docs: Update README.md (#2572). It changes only fuzz, the root
+735f666bf68192ca84d98ab61851c6b4fe3417cf	2026-12-18	not-applicable		Merge pull request #2479 from metsw24-max/avar-unknown-version. A merge commit. Each commit that it merges has a line of its own
+ba47df928fe4060ab4dd9fc2ca90353d4bbb3e8d	2026-12-18	not-applicable		Merge pull request #2549 from googlefonts/tt-shz-point-limit. A merge commit. Each commit that it merges has a line of its own
+b4364ebd13b639a9fa7c7f601abacb11cbd4e019	2026-12-18	not-applicable		Merge pull request #2543 from googlefonts/tt-round-overflow. A merge commit. Each commit that it merges has a line of its own
+ee716afa5fe4c8bc33045c0477531bc972416c0b	2026-12-18	not-applicable		Merge pull request #2547 from googlefonts/tt-delta-operands. A merge commit. Each commit that it merges has a line of its own
+512ed2476e83ab45c5a9a4f6ec1be96c44cf5b60	2026-12-18	not-applicable		Merge pull request #2546 from googlefonts/tt-msirp-twilight. A merge commit. Each commit that it merges has a line of its own
+6ece0a0b206bfbd9d0f790aa5ba7ab314d69f3e2	2026-12-18	not-applicable		ift-refactor: Encapsulate optimizations into a struct (#2574). It changes only incremental-font-transfer
+3782d4f2445f4fdd37414e697c48e28b21ce5a55	2026-12-19	not-applicable		ift: Flatten tables into a single entries Vec in PatchIntersectionChecker (#2575). It changes only incremental-font-transfer
+4dac8812f919519647f64e08f92fc5baa9f1ea00	2026-12-21	not-applicable		[skera] Fix BASE empty-record handling and BaseCoordFormat2 offset. It changes only skera
+ada3c9ce34a94a1364eac0db91e19f3f33735725	2026-12-21	not-applicable		[skera] Use zero byte for gvar short-offset padding. It changes only skera
+d5903e67fd584fc666343d3ac538d3107011fc19	2026-12-21	not-applicable		[skera] Bound ItemVariationData and VariationRegionList counts. It changes only skera
+84e2be1e3583a738cccef634e37573ee1ede0553	2026-12-21	not-applicable		[skera] Gate CompositeGlyphFlags::GID_IS_24_BIT to GLYF. It changes only skera
+03236b85241f07809e22253fbbcd540236916de2	2026-12-21	not-applicable		[skera] Respect drop_tables when selecting GLYF/glyf and MAXP. It changes only skera
+45c977d190867f44a0539bc8b48fc6f9c40f3677	2026-12-21	not-applicable		[skera] Lower GLYF 24-bit composite component IDs when fitting in u16. It changes only skera
+d23c143c31a630b3354e4f3b250440f2f4be7c8e	2026-12-21	not-applicable		[read-fonts] Saturate variation size and offset multiplies. It changes only read-fonts
+146c9d1db11e30185591a9b8df99405f993425ec	2026-12-21	not-applicable		[skera] Guard 32-bit overflow in variation serialization. It changes only skera
+827302b154c0470d019d467d59ec7b9ddb84d0d6	2026-12-21	not-applicable		[skera] Reject ItemVariationData wordDeltaCount above 0x7FFF. It changes only skera
+910c9a8e66d120d1afcac96187c046ca10b96760	2026-12-21	not-applicable		ci: Add chromium import! and safe_conversions (#2582). It changes only resources
+cf0a9e0771c66c493bde736192cb694e593ec8f5	2026-12-22	not-applicable		Merge pull request #2581 from googlefonts/fixes_9. A merge commit. Each commit that it merges has a line of its own
+6cd0f9072f219b7a79b8409393e25ec6e98a0602	2026-12-23	not-applicable		[read-fonts] Inline the TrueType bytecode decoder (#2586). It changes only read-fonts
+f20fb5f430a401ac4c0572e982ccde37c7a0b817	2026-12-23	not-applicable		ift: Omit unreachable entries in PatchIntersectionChecker (#2576). It changes only incremental-font-transfer
+fe6bc5393dc38296dc677be75835c51b3203a87e	2026-12-23	not-applicable		[skera] Add standalone variation tent rebasing (#2552). It changes only skera
+47dc906e3a90de658fb91de56c12771ee08fd72b	2026-12-24	not-applicable		Release incremental-font-transfer 0.11.2 (#2589). It changes only incremental-font-transfer and Cargo.toml

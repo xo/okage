@@ -702,7 +702,7 @@ The rows of the commits that left it are deleted. A new commit with the
 same patch as a deleted row keeps the status and the okage commit of that
 row, and its note names the old hash (D119).
 
-On 2026-12-18 twenty ledgers exist:
+On 2026-12-25 twenty ledgers exist:
 
 1. `tiny-skia.tsv` holds the three commits after `v0.12.0`. `88c65f6e`
    renames a function in `examples/pattern.rs`, and it is `ported`, because
@@ -740,7 +740,10 @@ On 2026-12-18 twenty ledgers exist:
    with the trait `FontResolver`, and `65db651c` changes that trait. The
    maintainers chose to port both and to drop the old font API of `svg`, and
    okage ported them in one commit (D118). The column `matched` is
-   `d08bae06`, and the Rust oracle links resvg at `d08bae06`.
+   `d08bae06`, and the Rust oracle links resvg at `d08bae06`. On 2026-12-25
+   the ledger holds `41e156d1` of 2026-12-24 too, which shapes text with the
+   crate parley_engine. It is `pending` until the maintainers answer question
+   46 of `PLAN.md`, so the column `matched` stays `d08bae06`.
 3. `strict-num.tsv` holds the 7 commits after the base commit. None of them
    changes code that okage ports, so each one is `not-applicable`, and the
    column `matched` is `76d36feb`.
@@ -822,6 +825,11 @@ On 2026-12-18 twenty ledgers exist:
    tests of krilla again, so these 3 are `not-applicable`. krilla-svg uses
    the new font API of usvg 0.51 since `eaf38bbe`. `pdfsvg` takes the same API
    since okage ported resvg `f0a35db1`. The column `matched` is `f0c59ec0`.
+   On 2026-12-25 the ledger holds 2 more commits, up to `8b288fdb` of
+   2026-12-21. `3f7041ef` sets the resolution and the largest size of a
+   filter in krilla-svg, and it is `ported`. `8b288fdb` changes only the
+   tagging (D62), so it is `not-applicable`. The column `matched` is
+   `8b288fdb`.
    pdf-writer has two commits after `fdf09012`. `a10fe0a3` changes only a
    comment of the forms, which the base port leaves out, so it is
    `not-applicable`. `12549ecf` reserves the capacity of a stream in
@@ -851,7 +859,9 @@ On 2026-12-18 twenty ledgers exist:
    On 2026-11-29 the ledger holds `e8130b79` too, which changes only
    `Cargo.toml`, and it is `not-applicable`. On 2026-12-14 the ledger holds
    2 more commits, which change only `Cargo.toml`. `4b90c33a` stays
-   `pending`, because krilla still takes 1.0.2.
+   `pending`, because krilla still takes 1.0.2. On 2026-12-25 the ledger
+   holds `d03763fe` too, which changes only comments, and it is
+   `not-applicable`.
 10. `write-fonts.tsv` starts at `write-fonts-v0.48.0`, which is
     `9af3f318`. On 2026-11-25 it holds the 882 commits of fontations after
     it, up to 2026-11-23. 12 change a file that the port follows, and they
@@ -866,7 +876,9 @@ On 2026-12-18 twenty ledgers exist:
     The port follows write-fonts 0.56.0, and the column `matched` is
     `2d0832d1`. On 2026-12-18 the ledger holds 53 more commits. None of
     them changes a file that the port follows, so each one is
-    `not-applicable`, and the column `matched` stays `2d0832d1`.
+    `not-applicable`, and the column `matched` stays `2d0832d1`. On
+    2026-12-25 the ledger holds 27 more commits, up to 2026-12-24. The same
+    is true for each of them.
 11. `go-tex-math.tsv` starts at `6a6d2729`, the head of main of go-tex/math
     on 2026-11-18 (D78). On 2026-11-25 it holds the 2 commits after it.
     `6bf53a13` changes only the CI. `e33cf138` raises the version of

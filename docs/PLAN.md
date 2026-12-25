@@ -1122,9 +1122,90 @@ answer 1, which D88 and D89 record, and question 42 with answer 1, which
 D98 records. On 2026-12-14 the maintainers answered question 43 with answer
 2, which D116 records. On the same day they answered question 44 with answer
 1, and D118 is decided. On 2026-12-23 they answered question 45
-with answer 1, which D121 records. No question is open. The next question is
-question 46.
+with answer 1, which D121 records. Question 46 is open. The next question is
+question 47.
 
 The maintainers answered questions 1 to 18 by 2026-11-10, and the decisions
 record the answers. D31 answers question 16, how two images are compared
 within a tolerance.
+
+46. How does okage follow resvg `41e156d1`, which shapes text with
+    parley_engine?
+
+    On 2026-12-24 resvg replaced its shaping of text (#1294). usvg now calls
+    parley_engine 0.14.0, the low-level crate of the text library Parley.
+    The commit is on the main branch of resvg, and no release holds it on
+    2026-12-25. D9 says that okage ports a commit that changes
+    `usvg/src/text`. D40 says that okage then removes its own fallback of
+    D39 and D40. This commit also adds a crate that has no policy yet (D7).
+
+    The commit changes these things:
+
+    1. Each grapheme cluster (what a reader sees as one character) gets a
+       font of its own. Before, one font shaped the whole text, and glyphs of
+       a fallback font replaced the missing ones.
+    2. A run of text ends where the script changes. Before, one run held
+       two scripts, and the shaper used the rules of the first one.
+    3. Spans with the same size, features and variations are shaped together.
+       Spans with different sizes are shaped apart, so no kerning crosses
+       from one size to another.
+    4. Trailing whitespace takes the direction of the paragraph.
+
+    okage at `d08bae06` was compared with the 16 images that the commit adds
+    or changes, on 2026-12-25. 9 pass the limit of 1 percent for text (D31),
+    and 7 fail:
+
+    | Test of resvg | Pixels that differ |
+    | --- | --- |
+    | `text/text/mixed-scripts-in-one-run` | 7.02 percent |
+    | `text/font-family/fallback-for-a-combining-sequence` | 4.12 percent |
+    | `text/tspan/mixed-font-size` | 3.54 percent |
+    | `text/tspan/text-shaping-across-multiple-tspan-2` | 2.59 percent |
+    | `text/font-family/fallback-does-not-depend-on-earlier-text` | 2.12 percent |
+    | `text/font-family/fallback-keeps-supported-characters` | 1.54 percent |
+    | `text/letter-spacing/mixed-scripts` | 1.54 percent |
+
+    The first line is a fault that a reader sees. When Devanagari follows
+    Latin letters in one run, okage does not join the letters of a conjunct.
+    In the second and the sixth line, okage draws characters with the
+    fallback font, although the first font has them. In the fifth line, the
+    fallback font of a character depends on the text before it.
+
+    The new code covers D39. It does not cover D40. usvg leaves U+FE0F out
+    when it looks for a font, so "©️" takes a text font that has ©. It also
+    accepts a font that has each emoji of a sequence but not the sequence as
+    one emoji. This comes from the source of usvg, and no test ran it.
+
+    `typesetting` has the parts under parley_engine: the shaper, the bidi
+    algorithm, the grapheme clusters, the scripts and the decomposition of
+    characters. The logic above them is in files of about 4,700 lines
+    without tests and without `bidi.rs`. usvg uses only a part of it. It
+    does not use the shaping of a changed line, the line breaks or the
+    dictionaries.
+
+    The answers are:
+
+    1. Port the commit, and keep the emoji rule of D40. okage ports the part
+       of parley_engine that usvg calls into a new package
+       `internal/parley`, with the policy `subset`, on top of `typesetting`.
+       It removes the code of D39 and D40 from `shapeText`. The selection of
+       a font for a cluster then gets one more rule: an emoji cluster that
+       the font does not draw as one emoji asks for a fallback font. That
+       rule is the only difference from upstream that stays.
+    2. Port the commit as in answer 1, without the emoji rule. okage then
+       draws the same as resvg. zuzu gets a black © for "©️" again, which was
+       the reason for D40.
+    3. Wait for the release of resvg that holds the commit. The commit stays
+       `pending`, the column `matched` stays `d08bae06`, and okage keeps the
+       faults in the table. usvg has a TODO to remove a part of the new code
+       after the next version of parley_engine.
+
+    With answers 1 and 2, the glyphs of `<text>` elements and of
+    `Renderer.ShapeText` can move or change their font. Text of one script
+    in one font keeps its glyphs, but a position can differ by a rounding
+    step. The Rust oracle then needs Rust 1.96 or later.
+
+    The recommendation is answer 1. It fixes the faults in the table, it
+    follows D9 and D40, and it adds no module to `go.mod`. The emoji rule
+    becomes one condition in one function, where D40 now needs its own
+    ranks for clusters.
