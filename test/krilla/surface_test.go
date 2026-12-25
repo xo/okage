@@ -50,10 +50,11 @@ type opSpec struct {
 	Height    float32      `json:"height"`
 
 	// The fields of the call draw_svg, with Width and Height.
-	File        string     `json:"file"`
-	EmbedText   *bool      `json:"embed_text"`
-	FilterScale *float32   `json:"filter_scale"`
-	Fonts       *fontsSpec `json:"fonts"`
+	File          string     `json:"file"`
+	EmbedText     *bool      `json:"embed_text"`
+	FilterDPI     *float32   `json:"filter_dpi"`
+	FilterMaxSize *uint32    `json:"filter_max_size"`
+	Fonts         *fontsSpec `json:"fonts"`
 }
 
 // paletteSpec is a font palette: the index of the palette and the overrides

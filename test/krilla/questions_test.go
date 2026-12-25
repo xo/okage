@@ -115,13 +115,13 @@ type svgQuestion struct {
 // svgSpec is an SVG file, with the fields of SvgSettings and the settings of
 // the document. A nil field takes the default of krilla.
 type svgSpec struct {
-	File        string         `json:"file"`
-	Width       *float32       `json:"width,omitempty"`
-	Height      *float32       `json:"height,omitempty"`
-	EmbedText   *bool          `json:"embed_text,omitempty"`
-	FilterScale *float32       `json:"filter_scale,omitempty"`
-	Fonts       *fontsSpec     `json:"fonts,omitempty"`
-	Settings    map[string]any `json:"settings,omitempty"`
+	File      string         `json:"file"`
+	Width     *float32       `json:"width,omitempty"`
+	Height    *float32       `json:"height,omitempty"`
+	EmbedText *bool          `json:"embed_text,omitempty"`
+	FilterDPI *float32       `json:"filter_dpi,omitempty"`
+	Fonts     *fontsSpec     `json:"fonts,omitempty"`
+	Settings  map[string]any `json:"settings,omitempty"`
 }
 
 // fontsSpec holds the fonts of the font database of usvg.

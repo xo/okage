@@ -21,7 +21,7 @@ import (
 // (D10). It draws the group with svg, where upstream draws it with resvg.
 //
 // okage: Surface.DrawRaster holds the rest of render: the scale, the
-// pixmap, the limit of 5000 pixels and the image. The writer uses one code
+// pixmap, the limit of its size and the image. The writer uses one code
 // for both (D62 item 10, D68).
 //
 // Render a filter into a surface by rasterizing it with svg and drawing the
@@ -53,7 +53,8 @@ func renderFilter(group *svg.Group, surface *pdf.Surface, pc *processContext) bo
 		return false
 	}
 
-	return surface.DrawRaster(exactRect(layerBBox), pc.svgSettings.filterScale, func(pixmap *okage.Pixmap, t pdf.Transform) {
+	filterSettings := pc.svgSettings.filter
+	return surface.DrawRaster(exactRect(layerBBox), 1, func(pixmap *okage.Pixmap, t pdf.Transform) {
 		initialTransform := t.
 			// This one is a hack because RenderNode will take the absolute
 			// layer bbox into consideration and translate by
@@ -63,7 +64,10 @@ func renderFilter(group *svg.Group, surface *pdf.Surface, pc *processContext) bo
 
 		pm := pixmap.AsMut()
 		svg.RenderNode(group, initialTransform, &pm)
-	}, pdf.WithRasterArea(exactRect(actualBBox)))
+	},
+		pdf.WithRasterArea(exactRect(actualBBox)),
+		pdf.WithRasterDPI(filterSettings.dpi),
+		pdf.WithRasterMaxSize(filterSettings.maxSize))
 }
 
 // exactRect gives the Rect with the edges of r. NonZeroRect.ToRect makes the

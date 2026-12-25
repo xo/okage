@@ -176,7 +176,8 @@ now under Apache-2.0 or MIT, and okage already ports it.
 10. Some things that okage draws have no form in PDF. The writer draws such
     a part with okage into a pixmap, at a scale that an option sets. Then it
     embeds the pixmap as an image. krilla-svg does this for the filters of SVG
-    with the scale `filter_scale`, and the writer uses the same code. The
+    at the resolution of its `FilterSettings`, and the writer uses the same
+    code. Until krilla `3f7041ef`, it used the scale `filter_scale`. The
     mapping of "The PDF writer" in [`../PLAN.md`](../PLAN.md) lists each case.
 11. ivy keeps its own device for PDF output, which maps the calls of its
     display list onto a `pdf.Surface`. okage adds to `pdf` only what that

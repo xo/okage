@@ -74,18 +74,19 @@ const svgOracleTimeout = time.Minute
 // objects, and when it does not answer in time.
 var svgSlowFiles = map[string]string{}
 
-// svgFilterScale is the filter scale of the test svg_impl of krilla.
-const svgFilterScale = 2
+// svgFilterDPI is the resolution of the filters in the test svg_impl of
+// krilla.
+const svgFilterDPI = 144
 
 // svgQuestionFor gives the question of the oracle for an SVG file, with the
 // fonts and the settings of svgFile.
 func svgQuestionFor(file string) svgQuestion {
-	scale := float32(svgFilterScale)
+	dpi := float32(svgFilterDPI)
 	return svgQuestion{Svg: svgSpec{
-		File:        file,
-		FilterScale: &scale,
-		Fonts:       svgFonts(),
-		Settings:    map[string]any{"xmp_metadata": false},
+		File:      file,
+		FilterDPI: &dpi,
+		Fonts:     svgFonts(),
+		Settings:  map[string]any{"xmp_metadata": false},
 	}}
 }
 
@@ -110,7 +111,7 @@ func goSVG(file string) ([]byte, error) {
 	}
 	page := d.StartPage(ps)
 	s := page.Surface()
-	if !pdfsvg.Draw(s, tree, tree.Size(), pdfsvg.WithFilterScale(svgFilterScale)) {
+	if !pdfsvg.Draw(s, tree, tree.Size(), pdfsvg.WithFilterDPI(svgFilterDPI)) {
 		return nil, fmt.Errorf("pdfsvg cannot draw %s", file)
 	}
 	s.Finish()
@@ -461,8 +462,11 @@ func goDrawSVG(s *pdf.Surface, o opSpec) error {
 	if o.EmbedText != nil {
 		opts = append(opts, pdfsvg.WithEmbedText(*o.EmbedText))
 	}
-	if o.FilterScale != nil {
-		opts = append(opts, pdfsvg.WithFilterScale(*o.FilterScale))
+	if o.FilterDPI != nil {
+		opts = append(opts, pdfsvg.WithFilterDPI(*o.FilterDPI))
+	}
+	if o.FilterMaxSize != nil {
+		opts = append(opts, pdfsvg.WithFilterMaxSize(*o.FilterMaxSize))
 	}
 	if !pdfsvg.Draw(s, tree, size, opts...) {
 		return errors.New("pdfsvg cannot draw the tree")
@@ -487,7 +491,15 @@ func TestSceneDrawSVG(t *testing.T) {
 	outlinedText["fonts"] = svgFonts()
 	outlinedText["embed_text"] = false
 	scaled := drawSVG(hueRotate, 50, 50)
-	scaled["filter_scale"] = 1
+	// This resolution divided by 72 is not exact in a float32, so the order
+	// of the product changes the pixels. The limit of the second one applies.
+	scaled["filter_dpi"] = 170.1
+	limited := drawSVG(hueRotate, 50, 50)
+	limited["filter_dpi"] = 300
+	limited["filter_max_size"] = 37
+	unlimited := drawSVG(hueRotate, 50, 50)
+	unlimited["filter_dpi"] = 300
+	unlimited["filter_max_size"] = 0
 	q := sceneQuestion{Krilla: scene{
 		Settings: map[string]any{"xmp_metadata": false},
 		Pages: []pageSpec{{Width: 200, Height: 200, Ops: []op{
@@ -498,6 +510,8 @@ func TestSceneDrawSVG(t *testing.T) {
 			pushTransform(0.5, 0, 0, 0.5, 150, 150),
 			scaled,
 			pop(),
+			limited,
+			unlimited,
 		}}, {Width: 200, Height: 200, Ops: []op{
 			withText,
 			pushTransform(1, 0, 0, 1, 100, 100),

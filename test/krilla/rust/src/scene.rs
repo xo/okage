@@ -19,7 +19,7 @@ use krilla::surface::Surface;
 use krilla::text::{Font, GlyphId, KrillaGlyph, Palette, Tag, TextDirection};
 use krilla::{Document, SerializeSettings};
 use krilla_svg::usvg;
-use krilla_svg::{SurfaceExt, SvgSettings};
+use krilla_svg::{FilterSettings, SurfaceExt, SvgSettings};
 use serde::Deserialize;
 
 /// The fields of `SerializeSettings`. A missing field takes the value of
@@ -117,12 +117,15 @@ struct SvgSpec {
     width: Option<f32>,
     #[serde(default)]
     height: Option<f32>,
-    /// The fields of `SvgSettings`. A missing field takes the value of
-    /// `SvgSettings::default()`.
+    /// The fields of `SvgSettings` and `FilterSettings`. A missing field takes the
+    /// value of `SvgSettings::default()`.
     #[serde(default)]
     embed_text: Option<bool>,
     #[serde(default)]
-    filter_scale: Option<f32>,
+    filter_dpi: Option<f32>,
+    /// 0 is None, for no limit.
+    #[serde(default)]
+    filter_max_size: Option<u32>,
     #[serde(default)]
     fonts: FontsSpec,
 }
@@ -220,7 +223,14 @@ fn svg_settings(s: &SvgSpec) -> SvgSettings {
     let d = SvgSettings::default();
     SvgSettings {
         embed_text: s.embed_text.unwrap_or(d.embed_text),
-        filter_scale: s.filter_scale.unwrap_or(d.filter_scale),
+        filter: FilterSettings {
+            dpi: s.filter_dpi.unwrap_or(d.filter.dpi),
+            max_size: match s.filter_max_size {
+                Some(0) => None,
+                Some(n) => Some(n),
+                None => d.filter.max_size,
+            },
+        },
     }
 }
 

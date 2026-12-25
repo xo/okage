@@ -23,25 +23,48 @@ import (
 // the package comment in doc.go.
 
 // svgSettings is SvgSettings in krilla-svg src/lib.rs. The options
-// WithEmbedText and WithFilterScale set its fields (D20).
+// WithEmbedText, WithFilterDPI and WithFilterMaxSize set its fields (D20).
 //
 // Settings that should be applied when converting a SVG.
 type svgSettings struct {
 	// embedText is whether text should be embedded as properly selectable
 	// text. Otherwise, it will be drawn as outlined paths instead.
 	embedText bool
-	// filterScale is how much filters, which will be converted to bitmaps,
-	// should be scaled. Higher values mean better quality, but also bigger
-	// file sizes.
-	filterScale float32
+	// filter holds the settings for filters, which are rasterized because
+	// they cannot be represented natively in PDF.
+	filter filterSettings
 }
 
 // defaultSVGSettings is the impl Default for SvgSettings in krilla-svg
 // src/lib.rs.
 func defaultSVGSettings() svgSettings {
 	return svgSettings{
-		embedText:   true,
-		filterScale: 4.0,
+		embedText: true,
+		filter:    defaultFilterSettings(),
+	}
+}
+
+// filterSettings is FilterSettings in krilla-svg src/lib.rs.
+//
+// Settings that control how filters are rasterized.
+type filterSettings struct {
+	// dpi is the resolution in dots per inch at which filters are
+	// rasterized. Higher values mean better quality, but also bigger file
+	// sizes.
+	dpi float32
+	// maxSize is the maximum width and height in pixels of a rasterized
+	// filter. If a filter would exceed it at the requested resolution, its
+	// resolution is lowered accordingly. 0 is None of upstream, and means
+	// that there is no limit.
+	maxSize uint32
+}
+
+// defaultFilterSettings is the impl Default for FilterSettings in krilla-svg
+// src/lib.rs.
+func defaultFilterSettings() filterSettings {
+	return filterSettings{
+		dpi:     72.0,
+		maxSize: 5000,
 	}
 }
 
@@ -60,15 +83,30 @@ func WithEmbedText(embed bool) Option {
 	}
 }
 
-// WithFilterScale is the field filter_scale of SvgSettings in krilla-svg
-// src/lib.rs. The default is 4. The raster fallback of a group that PDF
-// cannot express takes the same scale (D62).
+// WithFilterDPI is the field dpi of FilterSettings in krilla-svg src/lib.rs.
+// The default is 72, which gives one pixel for each unit of the page. The
+// raster fallback of a group that PDF cannot express takes the same
+// resolution (D62).
 //
-// How much filters, which will be converted to bitmaps, should be scaled.
-// Higher values mean better quality, but also bigger file sizes.
-func WithFilterScale(scale float32) Option {
+// The resolution in dots per inch at which filters are rasterized. Higher
+// values mean better quality, but also bigger file sizes.
+func WithFilterDPI(dpi float32) Option {
 	return func(s *svgSettings) {
-		s.filterScale = scale
+		s.filter.dpi = dpi
+	}
+}
+
+// WithFilterMaxSize is the field max_size of FilterSettings in krilla-svg
+// src/lib.rs. The default is 5000. A size of 0 is None of upstream, and
+// removes the limit. Keep a limit for a file that you do not trust, because
+// a small file can then ask for a very large image.
+//
+// The maximum width and height in pixels of a rasterized filter. If a filter
+// would exceed it at the requested resolution, its resolution is lowered
+// accordingly.
+func WithFilterMaxSize(pixels uint32) Option {
+	return func(s *svgSettings) {
+		s.filter.maxSize = pixels
 	}
 }
 

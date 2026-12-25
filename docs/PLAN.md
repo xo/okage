@@ -841,7 +841,7 @@ conversion. `pdfsvg` has these functions:
 
 | Go | krilla-svg | What it does |
 | --- | --- | --- |
-| `Draw(s *pdf.Surface, tree *svg.Tree, size pdf.Size, opts ...Option) bool` | `SurfaceExt::draw_svg` | draws a tree onto a surface. `WithEmbedText` and `WithFilterScale` are the fields of `SvgSettings` |
+| `Draw(s *pdf.Surface, tree *svg.Tree, size pdf.Size, opts ...Option) bool` | `SurfaceExt::draw_svg` | draws a tree onto a surface. `WithEmbedText`, `WithFilterDPI` and `WithFilterMaxSize` are the fields of `SvgSettings` and `FilterSettings` |
 | `RenderGlyph` | `render_svg_glyph` | draws an SVG glyph. A program gives it to `pdf.WithSVGGlyphs` |
 
 ivy draws its pages through its display list. Its device for PDF lives in

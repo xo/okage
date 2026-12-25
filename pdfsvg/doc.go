@@ -30,9 +30,9 @@
 //
 // Phase 17 of "The PDF writer" in docs/PLAN.md ports the 9 files of
 // krilla-svg 0.8.1. Each file of src is a file of the same name, and lib.rs
-// is lib.go. Draw is SurfaceExt::draw_svg, the options WithEmbedText and
-// WithFilterScale are the fields of SvgSettings, and RenderGlyph is
-// render_svg_glyph. Each function named render in a module of upstream
+// is lib.go. Draw is SurfaceExt::draw_svg, the options WithEmbedText,
+// WithFilterDPI and WithFilterMaxSize are the fields of SvgSettings and
+// FilterSettings, and RenderGlyph is render_svg_glyph. Each function named render in a module of upstream
 // takes the name of its module as a suffix, such as renderGroup and
 // renderClipPath (D10).
 //

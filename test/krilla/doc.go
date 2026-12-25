@@ -141,17 +141,18 @@
 // with draw_svg of krilla-svg:
 //
 //	{"svg": {"file": "/abs/file.svg", "width": 100, "height": 50,
-//	         "embed_text": true, "filter_scale": 2,
+//	         "embed_text": true, "filter_dpi": 144, "filter_max_size": 5000,
 //	         "fonts": {"dirs": [...], "files": [...], "serif": "Noto Serif",
 //	                   "sans_serif": "Noto Sans", "cursive": "...",
 //	                   "fantasy": "...", "monospace": "..."},
 //	         "settings": S}}
 //
 // Each field except "file" is optional. "width" and "height" give the size
-// of the page, and the default is the size of the tree. "embed_text" and
-// "filter_scale" are the fields of SvgSettings. "fonts" fills the font
-// database of usvg, which is empty by default. The folder of the file is the
-// folder of its resources.
+// of the page, and the default is the size of the tree. "embed_text" is
+// the field of SvgSettings, and "filter_dpi" and "filter_max_size" are the
+// fields of FilterSettings. A "filter_max_size" of 0 means no limit. "fonts"
+// fills the font database of usvg, which is empty by default. The folder of
+// the file is the folder of its resources.
 //
 // S holds the fields of SerializeSettings: "pretty", "ascii_compatible",
 // "compress_content_streams", "no_device_cs", "xmp_metadata" and

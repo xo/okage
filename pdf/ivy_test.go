@@ -426,6 +426,34 @@ func TestDrawRaster(t *testing.T) {
 	if w != 120 || h != 160 {
 		t.Errorf("the pixmap of the area is %dx%d, want 120x160", w, h)
 	}
+
+	for _, c := range []struct {
+		name  string
+		scale float32
+		opts  []RasterOption
+		w, h  uint32
+	}{
+		{"a resolution of 144", 1, []RasterOption{WithRasterDPI(144)}, 60, 80},
+		{"a scale and a resolution", 1.5, []RasterOption{WithRasterDPI(144)}, 90, 120},
+		{"a small limit", 1, []RasterOption{WithRasterDPI(144), WithRasterMaxSize(20)}, 15, 20},
+		{"no limit", 200, []RasterOption{WithRasterMaxSize(0)}, 6000, 8000},
+		{"a pixmap of 2 GiB or more", 1000, []RasterOption{WithRasterMaxSize(0)}, 0, 0},
+		{"no limit and an infinite scale", float32(math.Inf(1)), []RasterOption{WithRasterMaxSize(0)}, 0, 0},
+		{"no limit and a scale that is NaN", float32(math.NaN()), []RasterOption{WithRasterMaxSize(0)}, 0, 0},
+	} {
+		w, h = 0, 0
+		_ = mustIvyFile(t, func(s *Surface) {
+			ok := s.DrawRaster(r, c.scale, func(pm *okage.Pixmap, _ okage.Transform) {
+				w, h = pm.Width(), pm.Height()
+			}, c.opts...)
+			if ok != (c.w != 0) {
+				t.Errorf("%s: DrawRaster returned %v", c.name, ok)
+			}
+		})
+		if w != c.w || h != c.h {
+			t.Errorf("%s: the pixmap is %dx%d, want %dx%d", c.name, w, h, c.w, c.h)
+		}
+	}
 }
 
 func TestPaintFromShader(t *testing.T) {

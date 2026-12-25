@@ -355,7 +355,9 @@ okage also adds APIs that upstream does not have:
     `Surface.PushStrokeAdjustment` for the entry `SA`,
     `Surface.PaintFromShader`, which converts a shader of okage, and
     `Surface.DrawRaster`, which draws a part of a page with okage as an
-    image, with the option `WithRasterArea`. `pdfsvg` draws the filters of
+    image, with the options `WithRasterArea`, `WithRasterDPI` and
+    `WithRasterMaxSize`. It draws nothing when the image needs 2 GiB or
+    more, where krilla-svg has no such limit. `pdfsvg` draws the filters of
     SVG with `Surface.DrawRaster` too. The shaders of okage give their
     parameters with the method `Parameters` for that conversion (D68).
     `NewImageFont` makes a font whose glyphs are images that the caller

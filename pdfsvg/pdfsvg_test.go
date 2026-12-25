@@ -119,7 +119,7 @@ func TestDrawOutlined(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := drawFile(t, data, filepath.Dir(name), WithEmbedText(false), WithFilterScale(1))
+	out, err := drawFile(t, data, filepath.Dir(name), WithEmbedText(false), WithFilterDPI(72))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,7 @@ func FuzzDraw(f *testing.F) {
 		}
 		page := d.StartPage(ps)
 		s := page.Surface()
-		Draw(s, tree, size, WithFilterScale(1))
+		Draw(s, tree, size, WithFilterDPI(72))
 		s.Finish()
 		page.Finish()
 		var buf bytes.Buffer
