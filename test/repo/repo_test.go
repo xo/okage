@@ -230,7 +230,7 @@ func TestTheDecisionIndexIsComplete(t *testing.T) {
 // person. The copyright lines of LICENSE are not documents.
 func TestNoPersonIsNamed(t *testing.T) {
 	t.Parallel()
-	re := regexp.MustCompile(`\b(Ken|Kenneth)\b`)
+	re := regexp.MustCompile(`\b(Ken|Kenneth|Shaw)\b`)
 	for _, doc := range documents(t) {
 		if re.MatchString(read(t, doc)) {
 			t.Errorf("%s names a person. Write \"the maintainers\" or \"a maintainer\"", doc)

@@ -54,7 +54,7 @@ commit of the ledger of go-tex/math that okage matches. xmp-writer came on
 2026-11-25, for the XMP metadata of `pdf` (D99). Its base commit is
 `9498ae2b`, the commit that krilla `7b15610d` takes from git, and its
 column `matched` held the same commit. On 2026-11-29 krilla `70a0aa80` took
-xmp-writer from the fork of LaurenzV, so the row follows the fork, and its
+xmp-writer from a fork, so the row follows that fork, and its
 column `matched` is `a7be4a59` (D109). filtra came on 2026-11-29, for the
 filters of `filter` (D108). Its row covers the four crates of its
 workspace. Its base commit is `3ed2551c`, the head of main on 2026-11-29.
