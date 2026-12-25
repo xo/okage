@@ -141,3 +141,4 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D119 | [A ledger follows an upstream that rewrites its history](D119-a-ledger-follows-an-upstream-that-rewrites-its-history.md) | Decided, amends D12 and D109 |
 | D120 | [texmath puts `\lineskip` between the tall rows of a display](D120-texmath-puts-lineskip-between-the-tall-rows-of-a-display.md) | Decided, amends D78 and D103 |
 | D121 | [A stroke can cover its exact part of each pixel](D121-a-stroke-can-cover-its-exact-part-of-each-pixel.md) | Decided, amends D54 |
+| D122 | [A workflow publishes the release of a version tag](D122-a-workflow-publishes-the-release-of-a-version-tag.md) | Decided |

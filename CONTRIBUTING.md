@@ -95,3 +95,29 @@ stage the change for review. A maintainer commits.
 
 A maintainer makes each release. The first tag, `v0.1.0`, came when the port
 of tiny-skia was done, at the end of phase 5.
+
+The workflow `.github/workflows/release.yml` publishes the release page when
+a version tag arrives on GitHub (D122). To make a release:
+
+1. Make sure that the workflow Test passed on the commit of `main` that you
+   want to release.
+2. Write the release notes to a file outside the repository, such as
+   `/tmp/notes.md`. Start with one sentence that says what the release does.
+3. Make an annotated tag from the file, with the new version in place of
+   `v0.0.0`:
+
+   ```bash
+   git tag -a --cleanup=whitespace -F /tmp/notes.md v0.0.0
+   ```
+
+4. Push the tag:
+
+   ```bash
+   git push origin v0.0.0
+   ```
+
+5. Make sure that the workflow Release passed, on the Actions page of the
+   repository.
+
+Keep `--cleanup=whitespace`. Without it, git deletes each line of the notes
+that starts with `#`, and those lines are the headings.

@@ -27,7 +27,7 @@ on each random scene with no cubic curve. okage has no speed target, and work
 that makes it faster is always welcome (D35, D96). `svg` holds the port of
 usvg and resvg, with the layout of text on go-text (D9), up to the commit
 `d08bae06` of resvg of 2026-12-13. The maintainers accepted the decisions D1
-to D121. The package `html` parses
+to D122. The package `html` parses
 and lays out the HTML-like labels of Graphviz, with `dot` as its oracle
 (D38). It also parses HTML documents, as
 a port of tinyhtml5 (D49). The package `lottie` is the port of
@@ -91,6 +91,7 @@ every other agent read the same rules. Edit this file, not `CLAUDE.md`.
 | writing an option, a logger or an error | D20 and D21 |
 | comparing the images of `svg` with resvg or libvips | D23 and D22 |
 | adding a dependency to the test module, or a comparison with another library | D22 |
+| making a release of okage, or changing its workflow | "Releases" in [CONTRIBUTING.md](CONTRIBUTING.md), then D122 |
 | moving to a new release of Go | "A new release of Go" in [docs/SIMD.md](docs/SIMD.md) |
 | looking for work that is known and not done | [docs/BACKLOG.md](docs/BACKLOG.md) |
 | discussing support for another vector format, such as PDF, EPS or DWG | [docs/FORMATS.md](docs/FORMATS.md) |

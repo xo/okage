@@ -479,7 +479,8 @@ the test module, and the library needs the approval of the maintainers (D22).
 CI runs on GitHub Actions (D24). Each push runs the scalar build and the SIMD
 build on linux amd64, without the oracles. A nightly job runs arm64, s390x
 under QEMU, `wasip1` and TinyGo, the tests of the oracles, the comparison of
-the builds for WebAssembly and the benchmarks.
+the builds for WebAssembly and the benchmarks. A third workflow publishes
+the release of a version tag (D122).
 
 ## TinyGo
 

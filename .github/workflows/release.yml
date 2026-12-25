@@ -1,0 +1,30 @@
+# Publishes the GitHub release of a version tag (D122). The message of the
+# annotated tag holds the release notes.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish
+        required: true
+name: Release
+permissions:
+  contents: write
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Publish the release
+      env:
+        TAG: ${{ inputs.tag || github.ref_name }}
+        GH_TOKEN: ${{ github.token }}
+      # the checkout of a tag can leave a lightweight copy of it, so the first
+      # command fetches the tag itself. A lightweight tag has no message to
+      # take the notes from, and the second command stops the job for it.
+      run: |
+        git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+        test "$(git cat-file -t "refs/tags/$TAG")" = tag
+        gh release create "$TAG" --verify-tag --title "$TAG" --notes-from-tag
