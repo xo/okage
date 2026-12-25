@@ -48,6 +48,10 @@
 //     memory in the square of the number of siblings.
 //   - The flag i of an attribute selector compares with strings.ToLower,
 //     where upstream uses str.lower of Python.
+//   - A relative selector of :has() with more than one combinator, such as
+//     :has(> a > b), goes from the element of :has() to a and from a to b,
+//     as Selectors Level 4 says. Upstream tests a > b on each child, and
+//     finds an a outside the element for :has(a b) (D125).
 //   - The wrappers of one tree keep the result of each relative selector of
 //     :has() for each element (D58). The results are the results of
 //     upstream, and the time of the matching is about linear in the number

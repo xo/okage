@@ -33,26 +33,51 @@ func MaskFromLuminance(pixmap PixmapRef, backdrop Color, opts ...Option) *Mask {
 	lumaBC := float32(backdrop.Red()*0.2126) + float32(backdrop.Green()*0.7152) + float32(backdrop.Blue()*0.0722)
 	pixels := pixmap.Pixels()
 	n := min(pixels.Len(), len(mask.data))
-	for i := range n {
-		p := pixels.At(i)
-		// The same steps as MaskFromPixmap, so that a black backdrop gives
-		// the same bits.
-		r := float32(p.Red()) / 255.0
-		g := float32(p.Green()) / 255.0
-		b := float32(p.Blue()) / 255.0
-		a := float32(p.Alpha()) / 255.0
-		if p.Alpha() != 0 {
-			r /= a
-			g /= a
-			b /= a
-		}
-		luma := float32(r*0.2126) + float32(g*0.7152) + float32(b*0.0722)
-		// The luminance is linear, so the luminance of the pixel over the
-		// backdrop is luma*a + lumaBC*(1-a). A luminance of zero adds zero.
-		v := float32(luma*a) + float32(lumaBC*(1.0-a))
-		mask.data[i] = wide.TruncU8(ceilF32(clampF32(float32(v*255.0), 0.0, 255.0)))
-	}
+	luminance(mask.data[:n], pixels, lumaBC)
 	return mask
+}
+
+// unitU8 holds each byte divided by 255, as a float32.
+var unitU8 = func() (t [256]float32) {
+	for i := range t {
+		t[i] = float32(i) / 255.0
+	}
+	return t
+}()
+
+// luminance sets each byte of dst to the luminance of the pixel of pixels
+// with the same index, over an opaque backdrop of the luminance lumaBC. With
+// a lumaBC of 0, it is the loop of Mask::from_pixmap in tiny-skia src/mask.rs
+// for MaskType::Luminance.
+//
+// Port: upstream divides each channel by 255, and then by the alpha. Go takes
+// the first quotient from unitU8. The alpha of an opaque pixel is 1, so Go
+// leaves out the division by it, and the sum with the backdrop times 0. Both
+// give the same bits (D127).
+func luminance(dst []uint8, pixels PixelSlice, lumaBC float32) {
+	for i := range dst {
+		p := pixels.At(i)
+		// Normalize.
+		r, g, b := unitU8[p.Red()], unitU8[p.Green()], unitU8[p.Blue()]
+		var v float32
+		if p.Alpha() == 255 {
+			v = float32(r*0.2126) + float32(g*0.7152) + float32(b*0.0722)
+		} else {
+			a := unitU8[p.Alpha()]
+			// Demultiply.
+			if p.Alpha() != 0 {
+				r /= a
+				g /= a
+				b /= a
+			}
+			luma := float32(r*0.2126) + float32(g*0.7152) + float32(b*0.0722)
+			// The luminance is linear, so the luminance of the pixel over
+			// the backdrop is luma*a + lumaBC*(1-a). A luminance of zero
+			// adds zero.
+			v = float32(luma*a) + float32(lumaBC*(1.0-a))
+		}
+		dst[i] = wide.TruncU8(ceilF32(clampF32(float32(v*255.0), 0.0, 255.0)))
+	}
 }
 
 // ApplyTransfer changes each value v of the mask to table[v]. It applies

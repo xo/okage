@@ -489,31 +489,28 @@ func TestRenderMetrics(t *testing.T) {
 	}
 }
 
-// An accent sits a small gap over its nucleus: the bottom of its ink is
-// 0.04 em over the top of the nucleus. The source used the depth of the
-// accent, 0 for a glyph over its baseline, so the accent floated a whole
-// accent high.
+// An accent sits over its nucleus as TeX Appendix G, rule 12, says (D124). The
+// source puts the bottom of its ink 0.04 em over the top of the nucleus.
 //
 // The source checks that the box fits on a line of text at 11. Here the
-// height is exact: the height of the nucleus, the gap, and the ink of the
-// accent from its bottom to its top, from the font.
+// height is exact: the height of the accent, which is drawn for a letter as
+// high as AccentBaseHeight, and the height of the nucleus over
+// AccentBaseHeight.
 func TestAccentSitsJustAboveTheNucleus(t *testing.T) {
 	const size = 11
 	face := testFace(t)
 	_, hx, _ := glyphMetrics(t, face, mathItalic('x'), size)
+	raise := hx - min(hx, mathConst(face, font.AccentBaseHeight, size))
 	base := mustLayout(t, `x`, size, Text)
 	for _, c := range []struct {
 		cmd string
 		acc rune
 	}{
-		{`\hat`, 'ˆ'}, {`\bar`, '¯'}, {`\dot`, '˙'}, {`\tilde`, '˜'}, {`\vec`, '⃗'}, {`\check`, 'ˇ'},
+		{`\hat`, 0x302}, {`\bar`, 0x304}, {`\dot`, 0x307}, {`\tilde`, 0x303}, {`\vec`, 0x20D7}, {`\check`, 0x30C},
 	} {
 		m := mustLayout(t, c.cmd+`{x}`, size, Text)
 		_, ha, _ := glyphMetrics(t, face, c.acc, size)
-		e, _ := face.GlyphExtents(glyphOf(t, face, c.acc))
-		inkBot := float64((float64(e.YBearing) + float64(e.Height)) * (size / float64(face.Upem())))
-		want := -(-(hx + float64(size*0.04)) + inkBot) + ha
-		if !near(m.Height, want) {
+		if want := raise + ha; !near(m.Height, want) {
 			t.Errorf("%s{x}: the height is %v, want %v", c.cmd, m.Height, want)
 		}
 		if m.Height <= base.Height {

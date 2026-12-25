@@ -120,9 +120,35 @@ func WithSubSupShiftDown(v float32) Option {
 // A constant that WithMathConstant sets wins over this option: with
 // SubscriptShiftDown, a subscript without a superscript takes that value,
 // and with SpaceAfterScript, the space after a script is that value (D117).
+// The length of WithScriptSpace wins over both spaces (D124).
 func WithTeXScriptMetrics(on bool) Option {
 	return func(cfg *config) {
 		cfg.texScripts = on
+	}
+}
+
+// WithScriptSpace sets the space after each subscript and superscript to v, in
+// the unit of the size of Layout. It is \scriptspace of TeX, a length in
+// points when the size is in points, and plain TeX and LaTeX give it 0.5.
+// The space is the same in each style and at each size, also in the group of
+// a size command such as \large. Primes without scripts take it too, as ' is
+// a superscript in TeX. Limits do not take it. A negative v moves the next
+// atom toward the script, as in TeX.
+//
+// Without this option, the space is SpaceAfterScript of the MATH table, which
+// scales with the font. The option wins over SpaceAfterScript of
+// WithMathConstant and over the space of WithTeXScriptMetrics. A v that is
+// not finite sets no space, and the layout uses the space that it has without
+// this option (D124).
+//
+// It is WithScriptSpace of the source.
+func WithScriptSpace(v float64) Option {
+	return func(cfg *config) {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			cfg.scriptSpace, cfg.hasScriptSpace = 0, false
+			return
+		}
+		cfg.scriptSpace, cfg.hasScriptSpace = v, true
 	}
 }
 
@@ -697,15 +723,15 @@ func groupChar(n Node) (Atom, bool) {
 
 // primed sets n primes at the size of the style st after the nucleus, with
 // its italic correction between them, and attaches sup and sub to the
-// primes, as to one character (D103). With WithTeXScriptMetrics, primes
-// without scripts take the space after a script, as x' is x^{\prime} in
-// TeX and in go-tex/math (D117).
+// primes, as to one character (D103). With WithTeXScriptMetrics or
+// WithScriptSpace, primes without scripts take the space after a script, as
+// x' is x^{\prime} in TeX and in go-tex/math (D117, D124).
 func (l *layout) primed(nuc, sup, sub *box, n int, st Style) *box {
 	pb := l.primeBox(n, st)
 	pb.char = true
 	if sup != nil || sub != nil {
 		pb = l.attachScripts(pb, sup, sub, st)
-	} else if l.cfg.texScripts {
+	} else if l.cfg.texScripts || l.cfg.hasScriptSpace {
 		pb.w += l.scriptSpace(l.px(st))
 	}
 	x := nuc.w

@@ -91,6 +91,10 @@ type config struct {
 	// okage: the script metrics of TeX of WithTeXScriptMetrics (D117).
 	texScripts bool
 
+	// okage: the length of \scriptspace of WithScriptSpace (D124).
+	scriptSpace    float64
+	hasScriptSpace bool
+
 	// The sizes of script and scriptscript style of WithScriptSizes, or 0
 	// for the sizes of the MATH table.
 	scriptSize, scriptScriptSize float64

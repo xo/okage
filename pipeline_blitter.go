@@ -9,6 +9,7 @@ package okage
 import (
 	"encoding/binary"
 	"math"
+	"sync"
 )
 
 // rasterPipelineBlitter is RasterPipelineBlitter in tiny-skia
@@ -291,9 +292,41 @@ func newRasterPipelineBlitter(paint *Paint, mask *subMaskRef, pixmap *subPixmapM
 	}, true
 }
 
+// maskBlitterPool holds the blitters of newRasterPipelineBlitterMask that
+// releaseMask gave back, with their pipelines (D127).
+var maskBlitterPool sync.Pool
+
 // newRasterPipelineBlitterMask is RasterPipelineBlitter::new_mask in
 // tiny-skia src/pipeline/blitter.rs.
+//
+// Port: the stages and the color are the same for each mask, so the blitter
+// comes from maskBlitterPool, and Go compiles its pipelines only when the
+// pool has none. The caller gives it back with releaseMask (D127).
 func newRasterPipelineBlitterMask(pixmap *subPixmapMut) (*rasterPipelineBlitter, bool) {
+	b, ok := maskBlitterPool.Get().(*rasterPipelineBlitter)
+	if !ok {
+		b = compileMaskBlitter()
+	}
+	b.rowTop, b.rowBottom = uint32(max(pixmap.top, 0)), uint32(max(pixmap.bottom, 0))
+	b.colLeft, b.colRight = blitColumns(pixmap)
+	b.pixmap = pixmap
+	return b, true
+}
+
+// releaseMask gives a blitter of newRasterPipelineBlitterMask back to
+// maskBlitterPool. It drops the pixels that the blitter and its pipelines
+// hold. The caller does not use b after the call (D127).
+func (b *rasterPipelineBlitter) releaseMask() {
+	b.pixmap = nil
+	for _, rp := range [...]*rasterPipeline{b.blitAntiHRp, b.blitRectRp, b.blitMaskRp} {
+		rp.highp, rp.lowp = highpPipeline{}, lowpPipeline{}
+	}
+	maskBlitterPool.Put(b)
+}
+
+// compileMaskBlitter compiles the pipelines of a blitter of a mask, as
+// RasterPipelineBlitter::new_mask does. The blitter has no pixmap.
+func compileMaskBlitter() *rasterPipelineBlitter {
 	color := ColorWhite.Premultiply()
 
 	memset2dColor := color.ToColorU8()
@@ -326,22 +359,15 @@ func newRasterPipelineBlitterMask(pixmap *subPixmapMut) (*rasterPipelineBlitter,
 		blitMaskRp = p.compile()
 	}
 
-	colLeft, colRight := blitColumns(pixmap)
 	return &rasterPipelineBlitter{
-		rowTop:           uint32(max(pixmap.top, 0)),
-		rowBottom:        uint32(max(pixmap.bottom, 0)),
-		colLeft:          colLeft,
-		colRight:         colRight,
-		mask:             nil,
 		pixmapSrc:        dummyPixmapSrc(),
-		pixmap:           pixmap,
 		memset2dColor:    memset2dColor,
 		hasMemset2dColor: true,
 		blitAntiHRp:      blitAntiHRp,
 		blitRectRp:       blitRectRp,
 		blitMaskRp:       blitMaskRp,
 		isMask:           true,
-	}, true
+	}
 }
 
 // blitColumns returns the columns that a blitter draws on in pixmap: the

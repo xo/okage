@@ -1,6 +1,6 @@
 # D58. SVG images for a layout, and :has() in linear time
 
-Status: Decided, amends D47 and D50.
+Status: Decided, amends D47 and D50, amended by D125.
 
 The layout of ivy is a port of WeasyPrint (ivy D15). It reads the size of an
 SVG image before it draws the image, and it draws the inline `svg` elements

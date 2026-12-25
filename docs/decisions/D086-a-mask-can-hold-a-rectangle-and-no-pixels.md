@@ -1,6 +1,6 @@
 # D86. A mask can hold a rectangle and no pixels
 
-Status: Decided, amends D60.
+Status: Decided, amends D60, amended by D127.
 
 ## Context
 

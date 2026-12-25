@@ -16,7 +16,6 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/xo/okage/internal/wide"
 	"github.com/xo/okage/path"
 )
 
@@ -76,7 +75,8 @@ func (t MaskType) String() string {
 //
 // Port: a mask of NewRectMask holds a rectangle and no pixels (D86). The
 // first read or write of its pixels makes the pixels of the rectangle, with
-// the layout above.
+// the layout above. IntersectPath makes only the pixels that its path can
+// cover (D127).
 type Mask struct {
 	data   []byte
 	size   path.IntSize
@@ -128,9 +128,10 @@ func NewMask(width, height uint32, opts ...Option) (*Mask, bool) {
 // PixmapMut that draws through the mask gives the same bytes as through a
 // mask that holds those pixels, and runs the stage mask_u8 only on the
 // chunks of pixels at the sides of the rectangle. The first method that
-// reads or writes the pixels of the mask, such as Data, DataMut, FillPath,
-// IntersectPath or Invert, makes its pixels. A rect with no pixel inside
-// the mask gives the mask of NewMask.
+// reads or writes the pixels of the mask, such as Data, DataMut, FillPath
+// or Invert, makes its pixels. IntersectPath makes only the pixels that its
+// path can cover. A rect with no pixel inside the mask gives the mask of
+// NewMask.
 //
 // opts configure the mask, as D20 says.
 func NewRectMask(width, height uint32, rect IntRect, opts ...Option) (*Mask, bool) {
@@ -232,24 +233,7 @@ func MaskFromPixmap(pixmap PixmapRef, maskType MaskType, opts ...Option) *Mask {
 			mask.data[i] = pixels.At(i).Alpha()
 		}
 	case MaskTypeLuminance:
-		for i := range n {
-			p := pixels.At(i)
-			// Normalize.
-			r := float32(p.Red()) / 255.0
-			g := float32(p.Green()) / 255.0
-			b := float32(p.Blue()) / 255.0
-			a := float32(p.Alpha()) / 255.0
-
-			// Demultiply.
-			if p.Alpha() != 0 {
-				r /= a
-				g /= a
-				b /= a
-			}
-
-			luma := float32(r*0.2126) + float32(g*0.7152) + float32(b*0.0722)
-			mask.data[i] = wide.TruncU8(ceilF32(clampF32(float32(luma*a)*255.0, 0.0, 255.0)))
-		}
+		luminance(mask.data[:n], pixels, 0)
 	}
 
 	return mask
@@ -721,13 +705,17 @@ func (m *Mask) FillPath(
 }
 
 // fillPath is the body of Mask::fill_path in tiny-skia src/mask.rs. It
-// draws only on the pixels that data holds (D35).
+// draws only on the pixels that data holds (D35). A rectangle along the axes
+// does not take the scan converter (D127).
 func (m *Mask) fillPath(
 	p *Path,
 	fillRule FillRule,
 	antiAlias bool,
 	transform Transform,
 ) {
+	if m.fillAxisRect(p, antiAlias, transform) {
+		return
+	}
 	if transform.IsIdentity() {
 		// This is sort of similar to SkDraw::drawPath
 
@@ -776,6 +764,7 @@ func (m *Mask) fillPath(
 				} else {
 					fillPathPath(p, fillRule, &clipRect, blitter, m.logger)
 				}
+				blitter.releaseMask()
 
 				ts = path.TransformFromTranslate(float32(tile.X()), float32(tile.Y()))
 				p, tok = p.Transform(ts)
@@ -796,6 +785,7 @@ func (m *Mask) fillPath(
 			} else {
 				fillPathPath(p, fillRule, &clipRect, blitter, m.logger)
 			}
+			blitter.releaseMask()
 		}
 	} else {
 		p, ok := p.Clone().Transform(transform)
@@ -819,14 +809,18 @@ func (m *Mask) fillPath(
 // then takes a time that depends on the size of the path, not on the size
 // of the page. The bytes are the same as upstream (D60). Then data holds
 // only the pixels that the path and the mask both cover, with the margin of
-// padColumns (D35). A mask of NewRectMask first makes its pixels (D86).
+// padColumns (D35). A mask of NewRectMask makes only the pixels that the path
+// can cover inside its rectangle (D127).
 func (m *Mask) IntersectPath(
 	p *Path,
 	fillRule FillRule,
 	antiAlias bool,
 	transform Transform,
 ) {
-	m.unrect()
+	if m.rect {
+		m.intersectRect(p, fillRule, antiAlias, transform)
+		return
+	}
 	w, h := int(m.Width()), int(m.Height())
 	x0, y0, x1, y1 := pathPixelBounds(p, transform, w, h)
 	oldTop, _ := m.rows()
@@ -903,6 +897,32 @@ func (m *Mask) IntersectPath(
 		} else {
 			m.data, m.top, m.left, m.stride = out, outTop, outLeft, outStride
 		}
+	}
+}
+
+// intersectRect is IntersectPath for a mask of NewRectMask. The product of
+// the coverage of the path and 255 is the coverage, so the path is filled
+// into the pixels that it can cover inside the rectangle, and no other mask
+// is needed. The pixels outside the rectangle are 0. It ports no upstream
+// function (D127).
+func (m *Mask) intersectRect(p *Path, fillRule FillRule, antiAlias bool, transform Transform) {
+	x0, y0, x1, y1 := pathPixelBounds(p, transform, int(m.Width()), int(m.Height()))
+	x0, x1 = max(x0, m.rectLeft), min(x1, m.rectRight)
+	y0, y1 = max(y0, m.rectTop), min(y1, m.rectBottom)
+	m.dropRect()
+	if x0 >= x1 || y0 >= y1 {
+		return
+	}
+	left, right := m.padColumns(x0, x1)
+	stride := right - left
+	m.setData(make([]byte, left+stride*(y1-y0)), y0, left, stride)
+	m.fillPath(p, fillRule, antiAlias, transform)
+	// The margin of padColumns is outside the path or the rectangle, and
+	// the path can cover the part of it outside the rectangle.
+	for y := y0; y < y1; y++ {
+		row := m.row(y)
+		clear(row[:x0-left])
+		clear(row[x1-left:])
 	}
 }
 

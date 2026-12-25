@@ -2422,6 +2422,17 @@ func (ph *inCaptionPhase) processEOF() bool {
 	return false
 }
 
+// processSpaceCharacters gives white space to the phase inBody, as
+// processCharacters gives it the other characters.
+//
+// Port: upstream has no such method here, so the phase inserts the text
+// itself. The HTML standard processes white space in a caption as in the
+// body, which drops the newline after <pre>, <listing> and <textarea>, and
+// opens the formatting elements again (D126).
+func (ph *inCaptionPhase) processSpaceCharacters(tok *token) *token {
+	return ph.p.phases.inBody.processSpaceCharacters(tok)
+}
+
 // processCharacters is InCaptionPhase.process_characters in tinyhtml5
 // parser.py.
 func (ph *inCaptionPhase) processCharacters(tok *token) *token {
@@ -2801,6 +2812,15 @@ func (ph *inCellPhase) closeCell() {
 func (ph *inCellPhase) processEOF() bool {
 	ph.p.phases.inBody.processEOF()
 	return false
+}
+
+// processSpaceCharacters gives white space to the phase inBody, as
+// processCharacters gives it the other characters.
+//
+// Port: upstream has no such method here, as in inCaptionPhase. The HTML
+// standard processes white space in a cell as in the body (D126).
+func (ph *inCellPhase) processSpaceCharacters(tok *token) *token {
+	return ph.p.phases.inBody.processSpaceCharacters(tok)
 }
 
 // processCharacters is InCellPhase.process_characters in tinyhtml5

@@ -94,6 +94,9 @@ func TestHasIsLinear(t *testing.T) {
 		{"next sibling", func(c *int) *countingElement { return flatTree(n, c) }, n + 1, "p:has(+ p)", n - 2},
 		{"nested in a balanced tree", func(c *int) *countingElement { return balancedTree(12, c) }, 1<<12 - 1, ":has(:has(:has(*)))", 1<<9 - 1},
 		{"descendant of a sibling", func(c *int) *countingElement { return flatTree(n, c) }, n + 1, ":has(~ p:has(a)), body:has(a)", 1},
+		{"three descendants in a chain", func(c *int) *countingElement { return chainTree(n, c) }, n + 1, ":has(div div a)", n - 2},
+		{"three children in a chain", func(c *int) *countingElement { return chainTree(n, c) }, n + 1, ":has(> div > div > a)", 1},
+		{"three subsequent siblings", func(c *int) *countingElement { return flatTree(n, c) }, n + 1, ":has(~ p ~ p ~ a)", n - 3},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

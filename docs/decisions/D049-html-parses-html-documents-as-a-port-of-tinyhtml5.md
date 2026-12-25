@@ -1,6 +1,6 @@
 # D49. `html` parses HTML documents, as a port of tinyhtml5
 
-Status: Decided, amends D5, D13 and D38.
+Status: Decided, amends D5, D13 and D38, amended by D126.
 
 ivy lays out ebooks and web pages with a port of WeasyPrint, and ivy D21 asks
 okage for the HTML parser of that work. WeasyPrint parses HTML with

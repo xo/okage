@@ -27,7 +27,7 @@ on each random scene with no cubic curve. okage has no speed target, and work
 that makes it faster is always welcome (D35, D96). `svg` holds the port of
 usvg and resvg, with the layout of text on go-text (D9), up to the commit
 `41e156d1` of resvg of 2026-12-24. The maintainers accepted the decisions D1
-to D123. The package `html` parses
+to D127. The package `html` parses
 and lays out the HTML-like labels of Graphviz, with `dot` as its oracle
 (D38). It also parses HTML documents, as
 a port of tinyhtml5 (D49). The package `lottie` is the port of
@@ -68,10 +68,10 @@ every other agent read the same rules. Edit this file, not `CLAUDE.md`.
 | naming a function whose Rust name collides with another | D10 |
 | working on the scan converter, a huge path, or the fast path of `DrawPixmap` | D53, then D107 for a point that is not finite and a hairline at the edge |
 | working on the coverage of a fill, stroke adjustment or the clip of a hairline | D16, then D54 and D121 |
-| working on a `Mask`, a clip, or the stage `mask_u8` | D35 and D60, then D86 for the masks of `NewRectMask` |
+| working on a `Mask`, a clip, or the stage `mask_u8` | D35 and D60, then D86 for the masks of `NewRectMask`, and D127 for the fill of a rectangle and the luminance |
 | working on mesh gradients, the decal spread mode, soft masks or transparency groups | D55 and D56 |
 | working on the radial gradients of `NewRadialGradientExtend`, for the radial shadings of PDF | D64, then D55 |
-| working on the size of an SVG image, a tree from roxmltree, or the cost of `:has()` | D58, then D47, D50 and D105 |
+| working on the size of an SVG image, a tree from roxmltree, or the cost of `:has()` | D58, then D47, D50, D105 and D125 |
 | making the pipeline faster, or measuring the cost of the SIMD build | D17, D35, D96 and D98, then "A new release of Go" in [docs/SIMD.md](docs/SIMD.md) |
 | writing or changing the vector types, or anything with a build tag | [docs/SIMD.md](docs/SIMD.md), then D15 and D16 |
 | writing arithmetic on a `float32` or a `float64` anywhere | "The same bytes in every build" in [docs/PLAN.md](docs/PLAN.md), then D16 and D71 |
@@ -79,12 +79,12 @@ every other agent read the same rules. Edit this file, not `CLAUDE.md`.
 | adding an outside package | D6 |
 | working on images, text or fonts in `svg` | D7, D9, D32, D36, D37, D39, D40, D45, D46, D57, D61, D100, D101, D118 and D123 |
 | working on the HTML-like labels of Graphviz in `html` | D38 |
-| working on the parser of HTML documents in `html` | D49, then D38 |
-| working on the CSS parser of `tinycss2` or the selectors of `cssselect2` | D50, D61 and D105 |
+| working on the parser of HTML documents in `html` | D49, then D38 and D126 |
+| working on the CSS parser of `tinycss2` or the selectors of `cssselect2` | D50, D61, D105 and D125 |
 | working on the fonts in WOFF, WOFF2 and EOT of `webfont` | D45, D51 and D91 |
 | working on the copy of go-text in `typesetting`, or applying a commit of go-text | D52, D59, D61, D63, D65, D67, D70, D71, D72, D73, D76, D77, D81, D83, D84, D87, D90, D92, D93, D97, D101, D111 and D112, then "typesetting" in [docs/UPSTREAM.md](docs/UPSTREAM.md) |
 | working on the PDF writer, or comparing it with krilla | D62, D65, D66, D68, D74, D80, D84, D89, D99, D101, D102, D104, D106 and D109, then "The PDF writer" in [docs/PLAN.md](docs/PLAN.md), then the questions of the oracle in `test/krilla/doc.go` |
-| working on the math layout of `texmath`, the table MATH, or applying a commit of go-tex/math | D78, D95, D103, D112, D113, D114, D115, D116, D117 and D120, then D52 for the reader of the table MATH in `typesetting` |
+| working on the math layout of `texmath`, the table MATH, or applying a commit of go-tex/math | D78, D95, D103, D112, D113, D114, D115, D116, D117, D120 and D124, then D52 for the reader of the table MATH in `typesetting` |
 | working on the filters of `filter`, the port of filtra, or a filter of `svg` or `lottie` | D108, then D88, D79 and D16 |
 | working on the Lottie animations of `lottie` | D41, D42, D43, D44, D75, D79, D82, D85, D91, D94 and D110 |
 | working on the XML parser or the CSS parser of `svg`, or asked to use another package for them | D8, then D47 and D50 |
@@ -272,7 +272,7 @@ When code exists, the code goes here:
 | `testdata/images/` | the reference images of tiny-skia, byte for byte |
 | `svg/testdata/` | the tests, the resources and the fonts of resvg, byte for byte |
 | `html/testdata/tinyhtml5/` | the tests of tinyhtml5, from html5lib-tests, byte for byte (D49) |
-| `tinycss2/testdata/`, `cssselect2/testdata/` | the results of tinycss2 and cssselect2 that the tests compare with, the documents of the tests of cssselect2, and the script `make.py` that writes the results (D50) |
+| `tinycss2/testdata/`, `cssselect2/testdata/` | the results of tinycss2 and cssselect2 that the tests compare with, the documents of the tests of cssselect2, the script `make.py` that writes the results (D50), and `has.txt`, the cases of the Web Platform Tests for `:has()` (D125) |
 | `webfont/testdata/` | the test fonts of `webfont`, which the tests of `svg` also read (D51) |
 | `typesetting/testdata/` | a module of its own, with its own `go.mod` and no Go package, so the module `github.com/xo/okage` does not hold it (D76). It holds the fonts and the test files of `github.com/go-text/typesetting-utils` that the tests of `typesetting` read, byte for byte, with their licenses and a `readme.md` that lists them. The package `typesetting/internal/testfonts` reads them from the disk for the tests, and a test skips when the folder is not there (D63, D76) |
 | `test/` | the test module: the Rust oracle, the vips oracle, the `dot` oracle of `html` (D38), the comparison of `lottie` with velato and ThorVG (D41, D43), the comparison of the builds for WebAssembly and the benchmarks against other libraries (D22), the comparison of the radial gradients of D64 with MuPDF in `test/shading`, and the PDF oracle of krilla, krilla-svg, pdf-writer and subsetter in `test/krilla`, with the reader and the renderers of PDF files (D62), the benchmarks of the speed of `typesetting` on the workloads of ivy in `test/textbench`, the comparison of the shaper of `typesetting` with uharfbuzz and HarfBuzz 15.2.0 in `test/harfbuzz` (D73, D97), and the oracles of the math layout in `test/texmath` (D78), the Rust oracle of `filter`, which links filtra, in `test/filtra` (D108), and the test of the examples of `README.md` in `test/readme` |

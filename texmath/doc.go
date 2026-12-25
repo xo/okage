@@ -158,6 +158,11 @@
 // and the layout then takes SubscriptShiftDown and SpaceAfterScript of the
 // face. A constant of WithMathConstant wins over the option.
 //
+// On 2026-12-25 ivy asked for \scriptspace as a length (D124).
+// WithScriptSpace sets the space after each script in the unit of the size,
+// the same at each size and in each style. It wins over
+// WithTeXScriptMetrics and over SpaceAfterScript of WithMathConstant.
+//
 // Three commits of go-tex/math of 2026-11-28 are ported:
 //
 //   - A glyph of a script is the alternate of the feature ssty of the face.
@@ -330,4 +335,8 @@
 //     U+02C6, centered on the advance of its nucleus, and \vec with a
 //     combining mark of no advance, so the arrow was too far to the left.
 //     An accent is the combining mark of the face, at its attachment point.
+//   - The source puts the bottom of the ink of each accent 0.04 em over
+//     the nucleus. TeX Appendix G, rule 12, moves the accent up by the
+//     height of the nucleus less the x-height, and texmath does so with
+//     AccentBaseHeight of the MATH table (D124).
 package texmath

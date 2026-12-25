@@ -413,8 +413,12 @@ const texScriptSpace = 0.5
 // scriptSpace returns the space after a script box in a style of the size
 // px: \scriptspace of TeX (tex.web §756-§759). It is SpaceAfterScript of the
 // MATH table, at the size px. With WithTeXScriptMetrics, it is
-// texScriptSpace, unless WithMathConstant sets SpaceAfterScript (D117).
+// texScriptSpace, unless WithMathConstant sets SpaceAfterScript (D117). The
+// length of WithScriptSpace wins over both (D124).
 func (l *layout) scriptSpace(px float64) float64 {
+	if l.cfg.hasScriptSpace {
+		return l.cfg.scriptSpace
+	}
 	if l.cfg.texScripts && !l.hasConstant(font.SpaceAfterScript) {
 		return texScriptSpace
 	}
@@ -1130,9 +1134,14 @@ var combiningAccents = map[rune]rune{
 	'˙': 0x307, '¨': 0x308, '˚': 0x30A, 'ˇ': 0x30C,
 }
 
-// accent sets the accent acc over the nucleus. The bottom of the ink of the
-// accent sits a small gap over the nucleus. stretch grows the accent to the
-// width of the nucleus, as \widehat.
+// accent sets the accent acc over the nucleus. stretch grows the accent to
+// the width of the nucleus, as \widehat.
+//
+// okage: the accent moves up by the height of the nucleus less
+// AccentBaseHeight of the MATH table, or does not move over a lower nucleus,
+// as TeX Appendix G, rule 12, says with the x-height. The glyph of the
+// accent is drawn for a letter of that height. The source puts the bottom of
+// the ink of each accent 0.04 em over the nucleus (D124).
 //
 // okage: the accent is the combining mark of the face, and its attachment
 // point sits over the attachment point of a nucleus of one glyph, from the
@@ -1167,20 +1176,23 @@ func (l *layout) accent(nuc *box, acc rune, stretch bool, st Style) *box {
 	if attach || stretch {
 		ax = l.attachment(nuc, attach) - l.attachment(ab, true)
 	}
-	gap := float64(px * 0.04)
-	inkBot := 0.0
-	if len(ab.items) > 0 {
-		inkBot = ab.h
-		for _, it := range ab.items {
-			_, bot := l.gidInk(it.Glyph, px)
-			inkBot = min(inkBot, bot-it.Y)
-		}
-	}
-	ty := -(nuc.h + gap) + inkBot
-	out.h = -ty + ab.h
+	base := l.accentBase(px)
+	ty := -(nuc.h - min(nuc.h, base))
+	// The box covers the nucleus too, as in TeX.
+	out.h = max(-ty+ab.h, nuc.h)
 	place(out, nuc, 0, 0)
 	place(out, ab, ax, ty)
 	return out
+}
+
+// accentBase returns the height of a nucleus that an accent does not move
+// up for: AccentBaseHeight of the MATH table, or the height of x when the
+// table gives none (D124).
+func (l *layout) accentBase(px float64) float64 {
+	if !l.hasConstant(font.AccentBaseHeight) && l.face.MathConstant(font.AccentBaseHeight) <= 0 {
+		return l.exHeight(px)
+	}
+	return l.mc(font.AccentBaseHeight, px)
 }
 
 // attachment returns where an accent goes over b, from the left end of its

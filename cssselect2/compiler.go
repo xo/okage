@@ -362,13 +362,15 @@ func compileNode(selector SelectorNode, depth int) (expr, error) {
 		}
 		var subExpressions []func(el *ElementWrapper) bool
 		for _, relativeSelector := range selector.SelectorList {
-			expression, err := compileNode(relativeSelector.ParsedTree, depth)
+			// Port: upstream walks the elements of the combinator each
+			// time. The port keeps the result for each element (D58).
+			r, err := compileRelation(relativeSelector, depth)
 			if err != nil {
 				return expr{}, err
 			}
-			// Port: upstream walks the elements of the combinator each
-			// time. The port keeps the result for each element (D58).
-			r := &relation{combinator: relativeSelector.Combinator, expression: expression}
+			if r == nil {
+				continue
+			}
 			sub := r.matches
 			subExpressions = append(subExpressions, sub)
 		}

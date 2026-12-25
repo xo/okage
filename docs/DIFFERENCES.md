@@ -46,14 +46,19 @@ okage differs from upstream only where a decision says so:
 10. `html` builds a tree with a node for each run of text, where tinyhtml5
     builds an ElementTree of Python. It goes on where upstream raises an
     error, and options bound the depth, the nodes and the issues of a parse
-    (D49).
+    (D49). It gives white space in a table cell and in a caption to the
+    phase of the body, as the HTML standard says, where upstream keeps the
+    newline after `<pre>` (D126).
 11. `tinycss2` nests at most 256 blocks and `cssselect2` at most 32
     selectors, where upstream has no limit. Where upstream raises an
     exception for a selector or a color, the port returns a `SelectorError`
     or no color (D50). `roxmltree` guesses the number of nodes with the
     text nodes, copies a list of a parse only when a quarter of it is
     spare, and keeps one text buffer for a parse. `cssselect2` makes the
-    wrappers of the children of a parent as one slice (D105).
+    wrappers of the children of a parent as one slice (D105). It matches a
+    relative selector with more than one combinator, such as
+    `:has(> a > b)`, from the element of `:has()`, where upstream tests the
+    whole selector on each child (D125).
 12. A fill clamps each side of the bounds of a path to 2^26 pixels from the
     origin before it rounds them. Upstream panics or leaves out rows for an
     antialiased fill with a point past about 2^29 pixels, and draws nothing
@@ -191,7 +196,11 @@ okage differs from upstream only where a decision says so:
     superscript sub1 of TeX, 0.15 em, and puts `\scriptspace` of TeX, 0.5
     of the unit of the size, after each script, as go-tex/math does. The
     option is off by default, and the layout then takes
-    `SubscriptShiftDown` and `SpaceAfterScript` of the font. Later commits of
+    `SubscriptShiftDown` and `SpaceAfterScript` of the font. On 2026-12-25,
+    D124 moved an accent up by the height of its nucleus less
+    `AccentBaseHeight`, as rule 12 of TeX says, where the source puts it
+    0.04 em over the nucleus. It also added `texmath.WithScriptSpace`,
+    `\scriptspace` as a length. Later commits of
     go-tex/math are ported too: the `\big` family takes a variant at 99% of
     its nominal size, `\\[length]` adds space below a row of an
     environment, `texmath.WithScriptSizes` gives the sizes of the

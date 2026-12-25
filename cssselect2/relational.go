@@ -14,10 +14,58 @@ package cssselect2
 // one cache, so each relative selector tests each element about once.
 
 // relation is a relative selector of :has(): its combinator, and the
-// expression of its selector.
+// expression of its selector. A selector with more than one compound
+// selector is a chain of relations, which compileRelation makes.
 type relation struct {
 	combinator string
 	expression expr
+}
+
+// compileRelation compiles a relative selector of :has(). It returns nil for
+// a selector that matches no element.
+//
+// Port: upstream tests the whole selector on each element that the first
+// combinator reaches from the element of :has(). So :has(> a > b) needs a
+// child b whose parent is a, and never matches, and :has(a b) also finds an
+// a outside the element. Selectors Level 4 reads :has(> a > b) as
+// :scope > a > b: the first combinator goes from the element to a, and the
+// second one from a to b. An element matches :has(> a > b) when it matches
+// :has(> a:has(> b)), and the same holds for each combinator. The port
+// compiles the selector as that chain, from its last compound selector to
+// its first one. Each part of the chain has its own results in the cache of
+// D58 (D125).
+func compileRelation(selector *Selector, depth int) (*relation, error) {
+	var next *relation
+	node := selector.ParsedTree
+	for {
+		if depth > MaxDepth {
+			return nil, newSelectorError(nil, "selectors nested too deep")
+		}
+		combinator, compound := selector.Combinator, node
+		combined, ok := node.(*CombinedSelector)
+		if ok {
+			combinator, compound = combined.Combinator, combined.Right
+		}
+		expression, err := compileNode(compound, depth)
+		if err != nil {
+			return nil, err
+		}
+		if expression.isFalse() {
+			return nil, nil //nolint:nilnil // the selector matches no element
+		}
+		if following := next; following != nil {
+			own := expression
+			expression = fn(func(el *ElementWrapper) bool {
+				return own.eval(el) && following.matches(el)
+			})
+		}
+		next = &relation{combinator: combinator, expression: expression}
+		if !ok {
+			return next, nil
+		}
+		node = combined.Left
+		depth++
+	}
 }
 
 // relationKey is the key of a result in a matchCache.

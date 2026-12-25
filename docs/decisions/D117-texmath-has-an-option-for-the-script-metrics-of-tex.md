@@ -1,6 +1,6 @@
 # D117. texmath has an option for the script metrics of TeX
 
-Status: Decided, amends D78 and D103.
+Status: Decided, amends D78 and D103, amended by D124.
 
 Two commits of go-tex/math set the scripts with fixed values of TeX, where
 `texmath` takes the values of the MATH table of the font:
