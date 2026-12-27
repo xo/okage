@@ -181,6 +181,12 @@
 // between them when one is taller than its strut, and \jot in any other
 // case. The source puts \jot between all rows.
 //
+// On 2026-12-27 ivy asked for the columns of amsmath (D128). Two columns of
+// a matrix and of cases are 1 em apart, and not 0.6 em. The second cell of
+// each pair of aligned and split starts with an empty group, as in amsmath,
+// so an operator at its start has space on both sides. The two cells of a
+// pair touch, where the source puts 0.17 em between them.
+//
 // Later commits of go-tex/math are ported too:
 //
 //   - The \big family takes the first variant that reaches 99% of its

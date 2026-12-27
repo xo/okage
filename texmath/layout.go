@@ -1072,10 +1072,29 @@ func (l *layout) layoutArray(n Node, st Style) *box {
 				rows[i][j] = l.hdotsBox(d, cst)
 				continue
 			}
+			if a.Kind == ArrayAligned && j%2 == 1 {
+				c = afterEmptyGroup(c)
+			}
 			rows[i][j] = l.node(c, cst)
 		}
 	}
 	return l.finishEnv(&a, rows, cst, st)
+}
+
+// afterEmptyGroup returns the cell c after an empty group, {}.
+//
+// okage: the templates of align, aligned and split of amsmath put {} at the
+// start of the second cell of each pair of columns, the cell after an odd &.
+// So a binary operator or a relation at its start has space on both sides.
+// The first cell of a pair and the rows of gather have no {} in amsmath. The
+// source has no empty group, and puts a gap of 0.17 em between the two cells
+// of a pair (D128).
+func afterEmptyGroup(c Node) Node {
+	cell := List{Atom{Class: Ord, Body: List{}}}
+	if items, ok := c.(List); ok {
+		return append(cell, items...)
+	}
+	return append(cell, c)
 }
 
 // layoutColor lays out Body in the color of a Color node. The box keeps the

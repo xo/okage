@@ -208,7 +208,11 @@ okage differs from upstream only where a decision says so:
     Greek letters of the table of symbols in bold. On 2026-12-23, D120 put
     `\lineskip` plus `\jot` between two rows of `aligned`, `split` and
     `gathered` when one is taller than its strut, as amsmath does. The
-    source puts `\jot` there.
+    source puts `\jot` there. On 2026-12-27, D128 put 1 em between the
+    columns of `matrix`, its kin and `cases`, as amsmath does at 10 points,
+    where the source puts 0.6 em. It also put an empty group at the start of
+    the second cell of each pair of `aligned` and `split`, so an operator
+    there has its space, where the source puts 0.17 em between the cells.
 25. A glyph of a TrueType CID font of `pdf` whose text differs from the
     text of its first use takes a second CID, with its own entry in the
     ToUnicode map, where krilla marks the use with ActualText. A

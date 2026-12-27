@@ -97,7 +97,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D75 | [lottie draws image assets in the pixmap sink](D075-lottie-draws-image-assets-in-the-pixmap-sink.md) | Decided, amends D41, amended by D82 |
 | D76 | [The test fonts of go-text are a module of their own](D076-the-test-fonts-of-go-text-are-a-module-of-their-own.md) | Decided, amends D63 |
 | D77 | [shaping shapes a paragraph once for its lines](D077-shaping-shapes-a-paragraph-once-for-its-lines.md) | Decided, amends D70, amended by D93 |
-| D78 | [`texmath` lays out math, as a port of go-tex/math](D078-texmath-lays-out-math-as-a-port-of-go-tex-math.md) | Decided, amends D5, D7, D9 and D13, amended by D95, D113, D114, D115, D117, D120 and D124 |
+| D78 | [`texmath` lays out math, as a port of go-tex/math](D078-texmath-lays-out-math-as-a-port-of-go-tex-math.md) | Decided, amends D5, D7, D9 and D13, amended by D95, D113, D114, D115, D117, D120, D124 and D128 |
 | D79 | [lottie draws text layers, blurs and drop shadows](D079-lottie-draws-text-layers-blurs-and-drop-shadows.md) | Decided, amends D41, amended by D82, D85, D88, D94 and D108 |
 | D80 | [pdf draws a font as paths when its subset fails](D080-pdf-draws-a-font-as-paths-when-its-subset-fails.md) | Decided, amends D62 |
 | D81 | [typesetting skips repeated work in the shaper](D081-typesetting-skips-repeated-work-in-the-shaper.md) | Decided, amends D72, amended by D83 and D90 |
@@ -122,7 +122,7 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D100 | [svg follows the font model of read-fonts 0.46](D100-svg-follows-the-font-model-of-read-fonts-0-46.md) | Decided, amends D32, amended by D101 |
 | D101 | [typesetting normalizes as skrifa, reads long deltas and the null offsets of trak](D101-typesetting-normalizes-as-skrifa-reads-long-deltas-and-null-offsets-of-trak.md) | Decided, amends D84 and D100 |
 | D102 | [`pdf` gives a glyph a second CID for a second text](D102-pdf-gives-a-glyph-a-second-cid-for-a-second-text.md) | Decided, amends D62 |
-| D103 | [texmath sets dots, primes, accent scripts and aligned cells as TeX](D103-texmath-sets-dots-primes-accent-scripts-and-aligned-cells-as-tex.md) | Decided, amends D78, amended by D117, D120 and D124 |
+| D103 | [texmath sets dots, primes, accent scripts and aligned cells as TeX](D103-texmath-sets-dots-primes-accent-scripts-and-aligned-cells-as-tex.md) | Decided, amends D78, amended by D117, D120, D124 and D128 |
 | D104 | [`pdf` links to a named destination by its name alone](D104-pdf-links-to-a-named-destination-by-its-name-alone.md) | Decided, amends D62 |
 | D105 | [roxmltree and cssselect2 allocate less for a large document](D105-roxmltree-and-cssselect2-allocate-less-for-a-large-document.md) | Decided, amends D47 and D50 |
 | D106 | [`pdf` draws glyphs as invisible text](D106-pdf-draws-glyphs-as-invisible-text.md) | Decided, amends D68 |
@@ -147,3 +147,4 @@ The decisions were consolidated on 2026-11-09, before the first commit (D4).
 | D125 | [:has() follows each combinator from its element](D125-has-follows-each-combinator-from-its-element.md) | Decided, amends D50 and D58 |
 | D126 | [White space in a table cell goes to the body phase](D126-white-space-in-a-table-cell-goes-to-the-body-phase.md) | Decided, amends D49 |
 | D127 | [A mask fills a rectangle without the scan converter](D127-a-mask-fills-a-rectangle-without-the-scan-converter.md) | Decided, amends D86 |
+| D128 | [texmath sets the columns of matrices and alignments as amsmath](D128-texmath-sets-the-columns-of-matrices-and-alignments-as-amsmath.md) | Decided, amends D78 and D103 |

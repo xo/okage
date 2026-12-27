@@ -1826,17 +1826,18 @@ func alignedAligns(ncol int) []Align {
 	return a
 }
 
-// alignedGaps gives small gaps inside each pair of columns and wider gaps
-// between the pairs.
+// alignedGaps gives the gaps between the pairs of columns.
+//
+// okage: there is no gap inside a pair, as in amsmath. The empty
+// group of afterEmptyGroup gives the space before an operator at the start of
+// the second cell (D128).
 func alignedGaps(ncol int, px float64) []float64 {
 	if ncol <= 1 {
 		return nil
 	}
 	g := make([]float64, ncol-1)
 	for j := range g {
-		if j%2 == 0 { // between the right and the left half of a pair
-			g[j] = float64(px * 0.17)
-		} else { // between two pairs
+		if j%2 == 1 { // between two pairs
 			g[j] = float64(px * 0.9)
 		}
 	}
@@ -1847,6 +1848,14 @@ func alignedGaps(ncol int, px float64) []float64 {
 // and not a leading, so it takes the ratio of \normalsize in size10.clo of
 // LaTeX, \@setfontsize\normalsize\@xpt{12}: 1.2.
 func bl(p float64) float64 { return float64(1.2 * p) }
+
+// matrixColSep is the space between two columns of matrix and its kin, in em.
+//
+// okage: it is 2\arraycolsep of LaTeX, which is 10pt at 10pt. amsmath
+// takes the space outside the first and the last column away. The \quad
+// between the columns of cases is as wide. The source puts 0.6 em there
+// (D128).
+const matrixColSep = 1.0
 
 // jot is \jot, the leading that \openup adds between the rows of a display
 // of several lines: 3pt at 10pt, which aligned and gathered of amsmath use.
@@ -1912,7 +1921,7 @@ func (l *layout) finishEnv(n *Array, rows [][]*box, cst, st Style) *box {
 		grid.cls = Ord
 		return grid
 	default: // the matrix family
-		grid := l.gridLayout(rows, gridOpts{colGap: float64(p * 0.6),
+		grid := l.gridLayout(rows, gridOpts{colGap: float64(matrixColSep * p),
 			lead: strutLeading{baselineskip: bl(p), stretch: n.Stretch}, hrules: n.HRules, hdash: n.HDashed, axisPx: outer,
 			skips: skips, skipInDepth: true})
 		if n.Open == 0 && n.Close == 0 {
