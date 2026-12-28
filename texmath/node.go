@@ -23,8 +23,9 @@ const (
 	Inner
 )
 
-// Style is one of the four styles of TeX. The source has no cramped style,
-// and the port has none either.
+// Style is one of the four styles of TeX. The source has no cramped style.
+// The layout keeps the cramped form of a style apart from Style, and a
+// caller cannot choose it (D129).
 type Style uint8
 
 // The four styles of TeX.

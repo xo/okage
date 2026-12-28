@@ -279,6 +279,14 @@ type layout struct {
 	middle    float64
 	measuring bool
 
+	// cramped reports that the walk is in a cramped style of TeX: in a
+	// subscript, a denominator, the body of a radical, of \overline or
+	// of an accent, or in a part of one. A superscript in a cramped style
+	// takes SuperscriptShiftUpCramped (Appendix G, rule 18c). A style
+	// command and the cells of an array start a style that is not cramped
+	// (D129).
+	cramped bool
+
 	// ssty holds the subtables of the lookups of the feature ssty of the
 	// face, which sstyRead reports as read, in ssty.go.
 	ssty     []tables.GSUBLookup
@@ -351,6 +359,9 @@ func (l *layout) leave() { l.depth-- }
 //
 //go:noinline
 func (l *layout) node(n Node, st Style) *box {
+	if _, ok := n.(StyleChange); ok && l.cramped {
+		return l.uncramped(n, st)
+	}
 	n, st = unwrapStyle(n, st)
 	switch n.(type) {
 	case nil:
@@ -369,6 +380,17 @@ func (l *layout) node(n Node, st Style) *box {
 	}
 	b := l.nested(n, st)
 	l.leave()
+	return b
+}
+
+// uncramped lays out n in a style that is not cramped, as a style command
+// of TeX, such as \displaystyle, sets one (D129).
+//
+//go:noinline
+func (l *layout) uncramped(n Node, st Style) *box {
+	l.cramped = false
+	b := l.node(n, st)
+	l.cramped = true
 	return b
 }
 
@@ -458,10 +480,11 @@ func (l *layout) nestedMore(n Node, st Style) *box {
 // listFrame is a list whose items the walk reads, with its style and its
 // color.
 type listFrame struct {
-	items List
-	i     int
-	st    Style
-	color okage.Color
+	items   List
+	i       int
+	st      Style
+	color   okage.Color
+	cramped bool
 }
 
 // list lays out the items of a List on one baseline, with the space between
@@ -478,8 +501,8 @@ type listFrame struct {
 func (l *layout) list(node Node, st Style) *box {
 	n, _ := node.(List)
 	var entries []entry
-	saved := l.color
-	stack := []listFrame{{items: n, st: st, color: l.color}}
+	saved, cramped := l.color, l.cramped
+	stack := []listFrame{{items: n, st: st, color: l.color, cramped: l.cramped}}
 	for len(stack) > 0 && l.err == nil {
 		f := &stack[len(stack)-1]
 		if f.i >= len(f.items) {
@@ -490,7 +513,8 @@ func (l *layout) list(node Node, st Style) *box {
 		_, styled := f.items[f.i].(StyleChange)
 		f.i++
 		if items, ok := item.(List); ok && styled {
-			// The items of a StyleChange join this list.
+			// The items of a StyleChange join this list, in a style that
+			// is not cramped (D129).
 			stack = append(stack, listFrame{items: items, st: ist, color: f.color})
 			continue
 		}
@@ -500,10 +524,14 @@ func (l *layout) list(node Node, st Style) *box {
 			if !ok {
 				items = List{c.Body}
 			}
-			stack = append(stack, listFrame{items: items, st: ist, color: c.Color})
+			stack = append(stack, listFrame{items: items, st: ist, color: c.Color, cramped: f.cramped})
 			continue
 		}
-		l.color = f.color
+		l.color, l.cramped = f.color, f.cramped
+		if styled {
+			// A StyleChange around one item, which is not a List.
+			l.cramped = false
+		}
 		switch item.(type) {
 		case nil:
 		case Space:
@@ -517,7 +545,7 @@ func (l *layout) list(node Node, st Style) *box {
 			entries = append(entries, entry{b: l.node(item, ist), st: ist, atom: true})
 		}
 	}
-	l.color = saved
+	l.color, l.cramped = saved, cramped
 	return l.hlist(entries)
 }
 
@@ -649,7 +677,13 @@ func (l *layout) scripts(n Node, st Style) *box {
 		sup = l.node(s.Sup, sst)
 	}
 	if s.Sub != nil {
+		// A subscript is cramped (D129). The callers of node set and
+		// restore the cramped state in their own frames, so that a level
+		// of the walk takes no more stack on TinyGo.
+		cramped := l.cramped
+		l.cramped = true
 		sub = l.node(s.Sub, sst)
+		l.cramped = cramped
 	}
 	// okage: the primes are at the size of the nucleus, after it, and the
 	// scripts attach to them, as \prime in place of ' sets them. The
@@ -758,7 +792,10 @@ func (l *layout) accentScripts(base *box, a Accent, s Scripts, st Style) *box {
 		sup = l.node(s.Sup, sst)
 	}
 	if s.Sub != nil {
+		cramped := l.cramped
+		l.cramped = true
 		sub = l.node(s.Sub, sst)
+		l.cramped = cramped
 	}
 	var scripted *box
 	if s.Primes > 0 {
@@ -883,7 +920,10 @@ func (l *layout) layoutFraction(n Node, st Style) *box {
 	f, _ := n.(Fraction)
 	inner := fracInner(st)
 	num := l.node(f.Num, inner)
+	cramped := l.cramped
+	l.cramped = true
 	den := l.node(f.Den, inner)
+	l.cramped = cramped
 	var b *box
 	if f.NoRule {
 		b = l.binom(num, den, st)
@@ -925,7 +965,10 @@ func alignNumerator(num, den *box, align Align) *box {
 //go:noinline
 func (l *layout) layoutRadical(n Node, st Style) *box {
 	r, _ := n.(Radical)
+	cramped := l.cramped
+	l.cramped = true
 	body := l.node(r.Body, st)
+	l.cramped = cramped
 	var degree *box
 	if r.Degree != nil {
 		degree = l.node(r.Degree, ScriptScript)
@@ -1008,7 +1051,11 @@ func (l *layout) layoutSize(n Node, st Style) *box {
 //go:noinline
 func (l *layout) layoutAccent(n Node, st Style) *box {
 	a, _ := n.(Accent)
-	return l.accent(l.node(a.Base, st), a.Accent, a.Stretch, st)
+	cramped := l.cramped
+	l.cramped = true
+	base := l.node(a.Base, st)
+	l.cramped = cramped
+	return l.accent(base, a.Accent, a.Stretch, st)
 }
 
 // layoutOverUnder lays out an OverUnder. Over and Under are in script style.
@@ -1025,7 +1072,11 @@ func (l *layout) layoutOverUnder(n Node, st Style) *box {
 		b = l.overUnder(b, l.node(o.Over, sst), true, st, o.Class)
 	}
 	if o.Under != nil {
-		b = l.overUnder(b, l.node(o.Under, sst), false, st, o.Class)
+		cramped := l.cramped
+		l.cramped = true
+		under := l.node(o.Under, sst)
+		l.cramped = cramped
+		b = l.overUnder(b, under, false, st, o.Class)
 	}
 	return b
 }
@@ -1035,10 +1086,13 @@ func (l *layout) layoutOverUnder(n Node, st Style) *box {
 //go:noinline
 func (l *layout) layoutBar(n Node, st Style) *box {
 	bar, _ := n.(Bar)
-	b := l.node(bar.Base, st)
 	if bar.Under {
-		return l.underline(b, st)
+		return l.underline(l.node(bar.Base, st), st)
 	}
+	cramped := l.cramped
+	l.cramped = true
+	b := l.node(bar.Base, st)
+	l.cramped = cramped
 	return l.overline(b, st)
 }
 
@@ -1064,6 +1118,10 @@ func (l *layout) layoutArray(n Node, st Style) *box {
 		// them in display style. The source sets them in text style (D103).
 		cst = Display
 	}
+	// Each cell is a formula of its own, in a style that is not cramped,
+	// as the $ of each template of LaTeX and amsmath starts one (D129).
+	cramped := l.cramped
+	l.cramped = false
 	rows := make([][]*box, len(a.Rows))
 	for i, r := range a.Rows {
 		rows[i] = make([]*box, len(r))
@@ -1078,6 +1136,7 @@ func (l *layout) layoutArray(n Node, st Style) *box {
 			rows[i][j] = l.node(c, cst)
 		}
 	}
+	l.cramped = cramped
 	return l.finishEnv(&a, rows, cst, st)
 }
 

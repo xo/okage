@@ -470,7 +470,13 @@ func (l *layout) attachScripts(nuc, sup, sub *box, st Style) *box {
 	}
 	var u, v float64 // the shift of the superscript up and of the subscript down
 	if sup != nil {
-		u = max(l.mc(font.SuperscriptShiftUp, px), dropUp, sup.d+l.mc(font.SuperscriptBottomMin, px))
+		// A superscript in a cramped style takes SuperscriptShiftUpCramped,
+		// σ15 of TeX (Appendix G, rule 18c, D129).
+		shift := font.SuperscriptShiftUp
+		if l.cramped {
+			shift = font.SuperscriptShiftUpCramped
+		}
+		u = max(l.mc(shift, px), dropUp, sup.d+l.mc(font.SuperscriptBottomMin, px))
 	}
 	if sub != nil {
 		// okage: a subscript with a superscript takes the shift of
@@ -1266,7 +1272,11 @@ func (l *layout) radical(body, index *box, st Style) *box {
 	place(out, body, x, 0)
 	l.rule(out, x, ruleY, bw, rt)
 	out.w = x + bw
-	out.h = max(-ruleY+rt+asc, degreeTop)
+	// okage: the top of the rule is -ruleY over the baseline, and
+	// RadicalExtraAscender is the kern over it, the top kern θ of
+	// Appendix G, rule 11. The source adds the thickness of the rule
+	// twice, so the box was 1 thickness taller than in TeX (D129).
+	out.h = max(-ruleY+asc, degreeTop)
 	out.d = max(bd, ty+sd)
 	return out
 }

@@ -187,6 +187,14 @@
 // so an operator at its start has space on both sides. The two cells of a
 // pair touch, where the source puts 0.17 em between them.
 //
+// On the same day ivy asked for the radicals of pdfLaTeX (D129). The box of
+// a radical counts its rule once, as Appendix G, rule 11, says. The source
+// counts it twice. The layout also follows the cramped styles of TeX, which
+// the source does not have. The body of a radical, a denominator, a
+// subscript, a lower limit and the body of \overline and of an accent are
+// cramped, and a superscript in them takes SuperscriptShiftUpCramped. A
+// style command and the cells of an array are not cramped.
+//
 // Later commits of go-tex/math are ported too:
 //
 //   - The \big family takes the first variant that reaches 99% of its

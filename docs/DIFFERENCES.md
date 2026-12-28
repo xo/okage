@@ -213,6 +213,10 @@ okage differs from upstream only where a decision says so:
     where the source puts 0.6 em. It also put an empty group at the start of
     the second cell of each pair of `aligned` and `split`, so an operator
     there has its space, where the source puts 0.17 em between the cells.
+    On the same day, D129 counted the rule of a radical once in its height,
+    where the source counts it twice. It also set the body of a radical, a
+    denominator, a subscript and the body of `\overline` and of an accent
+    in the cramped styles of TeX, where the source has no cramped style.
 25. A glyph of a TrueType CID font of `pdf` whose text differs from the
     text of its first use takes a second CID, with its own entry in the
     ToUnicode map, where krilla marks the use with ActualText. A
